@@ -1,0 +1,754 @@
+/* Mathside V12: archive workflow, class reuse, grouped submissions,
+   safer destructive actions, and mobile quality-of-life updates. */
+(() => {
+  'use strict';
+
+  const archiveState = {
+    assignmentIds: [],
+    classId: null,
+    deleteClassId: null,
+    clearSubmissionId: null,
+  };
+
+  const activeSections = () => (state.sections || []).filter(section => !section.archived_at);
+  const archivedSections = () => (state.sections || []).filter(section => Boolean(section.archived_at));
+  const isArchivedAssignment = assignment => assignment?.status === 'archived';
+
+  // ---------------------------------------------------------------
+  // PASSWORD VISIBILITY
+  // ---------------------------------------------------------------
+  const passwordInput = document.getElementById('authPasswordInput');
+  const passwordToggle = document.getElementById('toggleAuthPassword');
+  passwordToggle?.addEventListener('click', () => {
+    if (!passwordInput) return;
+    const reveal = passwordInput.type === 'password';
+    passwordInput.type = reveal ? 'text' : 'password';
+    passwordToggle.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+    passwordToggle.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    passwordToggle.classList.toggle('is-visible', reveal);
+  });
+
+  // ---------------------------------------------------------------
+  // CLASS HELPERS / RENDERING
+  // ---------------------------------------------------------------
+  classCard = function(section, dashboard = false) {
+    const studentCount = studentsForSection(section.id).length;
+    const sectionAssignments = state.assignments.filter(a => a.section_id === section.id);
+    const activeAssignmentCount = sectionAssignments.filter(a => a.status !== 'archived').length;
+    const archivedAssignmentCount = sectionAssignments.filter(a => a.status === 'archived').length;
+    const archived = Boolean(section.archived_at);
+    return `<article class="class-card ${archived ? 'class-card-archived' : ''}" data-class-card-id="${section.id}" ${dashboard ? 'data-dashboard-class="true"' : ''}>
+      <div class="class-card-top">
+        <div class="class-card-heading">
+          <span class="class-icon">${iconSvg('class', 'class-card-icon')}</span>
+          <div class="class-card-copy"><small>${archived ? 'ARCHIVED CLASS' : 'CLASS'}</small><h3 title="${esc(section.name)}">${esc(section.name)}</h3></div>
+        </div>
+        <span class="grade-pill">Grade ${esc(section.grade_level)}</span>
+      </div>
+      <footer><span><b>${studentCount}</b> student${studentCount === 1 ? '' : 's'}</span><span>${activeAssignmentCount} active${archivedAssignmentCount ? ` · ${archivedAssignmentCount} archived` : ''}</span></footer>
+      <div class="class-card-actions">
+        <button class="btn btn-light class-view-students-btn" type="button" data-view-class-students="${section.id}">${iconSvg('people', 'btn-icon')}View students</button>
+        ${dashboard ? '' : `${archived
+          ? `<button class="btn btn-unarchive" type="button" data-unarchive-class="${section.id}">Unarchive</button><button class="btn btn-light" type="button" data-create-from-archive="${section.id}">Reuse students</button>`
+          : `<button class="btn btn-danger-outline" type="button" data-archive-class="${section.id}">Archive class</button>`}
+          <button class="btn btn-danger" type="button" data-delete-class="${section.id}">Delete class</button>`}
+      </div>
+    </article>`;
+  };
+
+  renderClasses = function() {
+    const grid = $('#classGrid');
+    if (!grid) return;
+    const active = activeSections();
+    grid.innerHTML = active.length
+      ? `<div class="class-grid-group">${active.map(section => classCard(section)).join('')}</div>`
+      : `<div class="class-empty"><span>${iconSvg('class', 'empty-icon')}</span><h3>No active classes</h3><p>Create a class for the current term. Archived classes are available in the Archived panel.</p><button class="btn btn-orange" data-empty-create-class>Create class</button></div>`;
+  };
+
+  function populateArchivedImportOptions(preselect = '') {
+    const select = document.getElementById('importArchivedSection');
+    if (!select) return;
+    const sources = [...(state.sections || [])].sort((a,b) => {
+      const aa = a.archived_at ? 1 : 0, bb = b.archived_at ? 1 : 0;
+      if (aa !== bb) return aa - bb;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    select.innerHTML = `<option value="">No — start with an empty class</option>` + sources.map(section => {
+      const status = section.archived_at ? 'Archived' : 'Active';
+      return `<option value="${section.id}">${esc(section.name)} · Grade ${esc(section.grade_level)} · ${studentsForSection(section.id).length} students · ${status}</option>`;
+    }).join('');
+    if (preselect && sources.some(section => section.id === preselect)) select.value = preselect;
+  }
+
+  populateAssignmentSections = function() {
+    const list = $('#assignmentSectionChecklist');
+    if (!list) return;
+    const sections = activeSections();
+    if (!sections.length) {
+      list.innerHTML = '<p class="class-checklist-empty">Create an active class first.</p>';
+      return;
+    }
+    list.innerHTML = sections.map((section, index) => `
+      <label class="class-check-option">
+        <input type="checkbox" name="assignment_sections" value="${section.id}" ${sections.length === 1 && index === 0 ? 'checked' : ''}>
+        <span><b>${esc(section.name)}</b><small>Grade ${esc(section.grade_level)}</small></span>
+      </label>`).join('');
+  };
+
+  renderTeacher = function() {
+    const active = activeSections();
+    const activeIds = new Set(active.map(section => section.id));
+    const uniqueStudents = new Set(state.members.filter(m => activeIds.has(m.section_id)).map(m => m.student_id)).size;
+    $('#studentTotal').textContent = uniqueStudents;
+    $('#classTotal').textContent = active.length;
+    $('#assignmentTotal').textContent = groupedAssignmentsForDisplay().filter(group => group.some(a => a.status !== 'archived')).length;
+    $('#dashboardClassGrid').innerHTML = active.length
+      ? active.map(section => classCard(section, true)).join('')
+      : `<div class="class-empty"><span>${iconSvg('class', 'empty-icon')}</span><h3>No active classes yet</h3><p>Create your current-term class or reuse students from an archived class.</p><button class="btn btn-orange" data-empty-create-class>Create class</button></div>`;
+    renderClasses();
+    renderAssignments();
+    renderSubmissions();
+    populateAssignmentSections();
+    populateArchivedImportOptions();
+    window.renderArchiveCenter?.();
+  };
+
+  document.addEventListener('click', event => {
+    const reuse = event.target.closest('[data-create-from-archive]');
+    if (reuse) {
+      $('#sectionForm')?.reset();
+      if ($('#sectionGrade')) $('#sectionGrade').value = String(sectionById(reuse.dataset.createFromArchive)?.grade_level || 7);
+      populateArchivedImportOptions(reuse.dataset.createFromArchive);
+      openDialog('sectionModal');
+      return;
+    }
+    const create = event.target.closest('#createClassBtn, #dashboardCreateClass, [data-empty-create-class]');
+    if (create) setTimeout(() => populateArchivedImportOptions(), 0);
+  });
+
+  // Capture the class form submit so the existing handler does not create a duplicate.
+  document.getElementById('sectionForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!requireSupabase()) return;
+    const formElement = event.currentTarget;
+    const submitBtn = formElement.querySelector('button[type="submit"]');
+    const form = new FormData(formElement);
+    const grade = Number(form.get('grade_level'));
+    const name = String(form.get('name') || '').trim();
+    const themeId = String(form.get('theme_id') ?? '0');
+    const sourceSectionId = String(form.get('import_archived_section') || '').trim();
+    const colors = { 7:'#ff6b00', 8:'#ff8f00', 9:'#ff4f81', 10:'#3e8ef7', 11:'#7b61c8', 12:'#2c9c78' };
+    if (!name) return toast('Enter a class name.', 'orange');
+    if (!/^(?:[0-9]|1[0-5])$/.test(themeId)) return toast('Select a valid class design.', 'orange');
+    if (!window.MathsideActionButton?.start(submitBtn, 'Creating…')) return;
+    try {
+      let created;
+      await withLoading('Creating class…', sourceSectionId ? 'Creating the class and enrolling existing student accounts.' : `Setting up ${name} for Grade ${grade}.`, async () => {
+        const { data, error } = await db.from('mathside_sections').insert({
+          teacher_id: state.user.id,
+          grade_level: grade,
+          name,
+          theme_id: themeId,
+          color: colors[grade] || '#ff6b00'
+        }).select().single();
+        if (error) throw error;
+        created = data;
+        if (sourceSectionId) {
+          const { data: imported, error: importError } = await db.rpc('mathside_import_archived_students', {
+            p_source_section_id: sourceSectionId,
+            p_target_section_id: data.id
+          });
+          if (importError) throw importError;
+          data.imported_count = Number(imported || 0);
+        }
+        activeSectionId = data.id;
+        await refreshTeacher();
+        showTeacherView('classes');
+      });
+      await window.MathsideActionButton.done(submitBtn, 'Done');
+      closeDialog('sectionModal');
+      toast(sourceSectionId ? `Class created. ${Number(created?.imported_count || 0)} existing student account${Number(created?.imported_count || 0) === 1 ? '' : 's'} enrolled.` : 'Class created.', 'success');
+    } catch (error) {
+      window.MathsideActionButton?.reset(submitBtn);
+      console.error(error);
+      toast(friendlyErrorMessage(error, 'Could not create the class.'), 'orange');
+    }
+  }, true);
+
+  
+// ---------------------------------------------------------------
+  // ASSIGNMENT RENDERING + ARCHIVE ACTIONS
+  // ---------------------------------------------------------------
+  updateAssignmentBulkToolbar = function() {
+    const validIds = state.assignments.map(assignment => assignment.id);
+    [...selectedAssignmentIds].forEach(id => { if (!validIds.includes(id)) selectedAssignmentIds.delete(id); });
+    const groups = groupedAssignmentsForDisplay();
+    const selectedGroups = groups.filter(group => group.length && group.every(assignment => selectedAssignmentIds.has(assignment.id)));
+    const count = selectedGroups.length;
+    $('#selectedAssignmentCount') && ($('#selectedAssignmentCount').textContent = `${count} selected`);
+    $('#bulkDeleteAssignmentsBtn') && ($('#bulkDeleteAssignmentsBtn').disabled = count === 0);
+    $('#bulkArchiveAssignmentsBtn') && ($('#bulkArchiveAssignmentsBtn').disabled = count === 0 || !selectedGroups.some(group => group.some(a => a.status !== 'archived')));
+    $('#bulkUnarchiveAssignmentsBtn') && ($('#bulkUnarchiveAssignmentsBtn').disabled = count === 0 || !selectedGroups.some(group => group.some(a => a.status === 'archived')));
+    const selectAll = $('#selectAllAssignments');
+    if (selectAll) {
+      selectAll.checked = count > 0 && count === groups.length;
+      selectAll.indeterminate = count > 0 && count < groups.length;
+    }
+  };
+
+  renderAssignments = function() {
+    const list = $('#assignmentList');
+    if (!list) return;
+    if (!state.assignments.length) {
+      selectedAssignmentIds.clear();
+      list.innerHTML = `<div class="assignment-empty v9-empty"><span class="v9-empty-icon" aria-hidden="true">${iconSvg('assignment','assignment-line-icon')}</span><b>No assignments yet</b><p>Create your first Mathematics activity to get started.</p><button class="btn btn-orange" type="button" data-v9-new-assignment>＋ New assignment</button></div>`;
+      return;
+    }
+    const groups = groupedAssignmentsForDisplay();
+    const cards = groups.map(group => {
+      const assignment = group[0];
+      const groupIds = group.map(item => item.id);
+      const groupIdsAttr = groupIds.join(',');
+      const sectionLabels = assignmentGroupSectionLabels(group);
+      const questions = questionsFor(assignment.id);
+      const missingAnswers = questions.filter(question => !(keyFor(question.id)?.correct_answer || '').trim()).length;
+      const scheduled = assignment.status === 'draft' && assignment.publish_at && new Date(assignment.publish_at).getTime() > Date.now();
+      const archived = group.every(item => item.status === 'archived');
+      const selected = group.every(item => selectedAssignmentIds.has(item.id));
+      const classSummary = sectionLabels.length === 1 ? `<span class="meta-chip">${esc(sectionLabels[0])}</span>` : `<span class="meta-chip assignment-group-count">${sectionLabels.length} classes</span>`;
+      const classList = sectionLabels.length > 1 ? `<div class="assignment-class-list" aria-label="Classes">${sectionLabels.map(label => `<span>${esc(label)}</span>`).join('')}</div>` : '';
+      return `<article class="assignment-card assignment-group-card ${selected ? 'is-selected' : ''} ${scheduled ? 'assignment-scheduled' : ''} ${archived ? 'assignment-archived' : ''}">
+        <label class="assignment-select-check"><input class="row-check" type="checkbox" data-select-assignment="${assignment.id}" data-assignment-group-ids="${esc(groupIdsAttr)}" ${selected ? 'checked' : ''}><span class="sr-only">Select ${esc(assignment.title)}</span></label>
+        <div class="assignment-thumb">${assignment.image_url ? activityReferenceMarkup(assignment) : iconSvg('assignment', 'assignment-line-icon')}</div>
+        <div class="assignment-card-body"><div class="assignment-title-line"><h3>${esc(assignment.title)}</h3>${group.length > 1 ? '<span class="shared-assignment-badge">Shared assignment</span>' : ''}${scheduled ? '<span class="scheduled-badge">Scheduled</span>' : ''}${archived ? '<span class="archived-badge">Archived</span>' : ''}</div><p>${esc(assignment.instructions || 'Mathematics assignment')}</p>${classList}<div class="assignment-meta">${classSummary}${scheduled ? `<span class="meta-chip scheduled-chip">Posts ${esc(formatDeadlineDate(assignment.publish_at))}</span>` : ''}${missingAnswers ? `<span class="meta-chip answer-key-warning">${missingAnswers} answer${missingAnswers===1?'':'s'} pending</span>` : ''}</div></div>
+        <div class="assignment-card-actions"><button class="btn btn-light" data-preview-assignment="${assignment.id}">Preview</button>${archived ? `<button class="btn btn-unarchive" data-unarchive-assignment-group="${esc(groupIdsAttr)}">Unarchive</button>` : `<button class="btn btn-light" data-edit-assignment="${assignment.id}">Edit</button><button type="button" class="btn btn-light" data-duplicate-assignment="${assignment.id}" title="Duplicate activity" aria-label="Duplicate activity"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button class="btn btn-archive" data-archive-assignment-group="${esc(groupIdsAttr)}">Archive</button>`}<button class="btn btn-danger-outline" data-delete-assignment-group="${esc(groupIdsAttr)}">Delete</button></div>
+      </article>`;
+    }).join('');
+    list.innerHTML = `<div class="bulk-toolbar assignment-bulk-toolbar"><label class="bulk-select-all"><input id="selectAllAssignments" class="row-check" type="checkbox"><span>Select all activities</span></label><span class="bulk-selected-count" id="selectedAssignmentCount">0 selected</span><div class="bulk-actions"><button class="btn btn-archive" id="bulkArchiveAssignmentsBtn" type="button" disabled>Archive selected</button><button class="btn btn-unarchive" id="bulkUnarchiveAssignmentsBtn" type="button" disabled>Unarchive selected</button><button class="btn btn-danger" id="bulkDeleteAssignmentsBtn" type="button" disabled>Delete selected</button></div></div>${cards}`;
+    updateAssignmentBulkToolbar();
+  };
+
+  // V24.12 — Queue-aware cleanup. Retain failed paths in Supabase so a
+  // network interruption cannot silently leak the uploaded student files.
+  // Archive queues from the old schema are acknowledgements only. Evidence
+  // remains in private storage and the R2 registry, never routine-deleted.
+  async function finishArchivedStorageCleanup({ notify = false } = {}) {
+    const {data:pending,error:listError}=await db.from('mathside_archive_cleanup_queue')
+      .select('id').limit(1000);
+    if(listError) throw listError;
+    if(pending?.length) {
+      const {error}=await db.from('mathside_archive_cleanup_queue').delete().in('id',pending.map(r=>r.id));
+      if(error) throw error;
+    }
+    if(notify) toast('Student evidence retained in private storage.', 'success');
+    return 0;
+  }
+
+  $('#retryArchiveCleanupBtn')?.addEventListener('click', async () => {
+    const btn = $('#retryArchiveCleanupBtn');
+    if (btn?.disabled) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Cleaning…'; }
+    try { await finishArchivedStorageCleanup({ notify: true }); }
+    catch (error) { console.error(error); toast(friendlyErrorMessage(error, 'Could not complete file cleanup.'), 'orange', 'Cleanup failed'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = 'Retry file cleanup'; } }
+  });
+
+  const archiveAck = $('#archiveDeletionAck');
+  archiveAck?.addEventListener('change', () => {
+    const confirm = $('#confirmArchiveAssignmentBtn');
+    if (confirm) confirm.disabled = !archiveAck.checked;
+  });
+
+  function openArchiveAssignments(ids) {
+    const valid = [...new Set((ids || []).filter(id => assignmentById(id) && assignmentById(id).status !== 'archived'))];
+    const assignments = valid.map(id => assignmentById(id)).filter(Boolean);
+    const allPerformance = assignments.length > 0 && assignments.every(isPerformanceTask);
+    if (!valid.length) return toast(allPerformance ? 'The selected performance task is already archived.' : 'The selected activity is already archived.', 'orange');
+    archiveState.assignmentIds = valid;
+    const first = assignments[0];
+    const kindPlural = allPerformance ? 'performance tasks' : 'activities';
+    const title = valid.length === 1 ? first?.title || (allPerformance ? 'Performance Task' : 'Activity') : `${valid.length} ${kindPlural}`;
+    const modal = $('#archiveAssignmentModal');
+    const eyebrow = $('.eyebrow', modal);
+    const warning = $('.archive-warning span', modal);
+    if (eyebrow) eyebrow.textContent = allPerformance ? 'ARCHIVE PERFORMANCE TASK' : 'ARCHIVE ACTIVITY';
+    if (warning) warning.textContent = allPerformance
+      ? 'Archiving permanently deletes submitted response records, checked work, feedback, group memberships and participation ratings. Uploaded pictures remain in private storage; unarchiving cannot restore the old responses.'
+      : 'Archiving permanently deletes submitted answers, checked work and feedback. Uploaded pictures remain in private storage; unarchiving cannot restore the old response.';
+    if (archiveAck) archiveAck.checked = false;
+    if ($('#confirmArchiveAssignmentBtn')) $('#confirmArchiveAssignmentBtn').disabled = true;
+    $('#archiveAssignmentTitle').textContent = `Archive ${title}?`;
+    $('#archiveAssignmentText').textContent = 'The Class Record will keep each student’s scores and recorded statuses. No file will download automatically.';
+    openDialog('archiveAssignmentModal');
+  }
+
+  async function unarchiveAssignments(ids) {
+    const stayInArchive = Boolean($('#view-archive')?.classList.contains('active'));
+    const valid = [...new Set((ids || []).filter(id => assignmentById(id)?.status === 'archived'))];
+    if (!valid.length) return toast('The selected activity is already active.', 'orange');
+    const assignments = valid.map(id => assignmentById(id)).filter(Boolean);
+    const allPerformance = assignments.length > 0 && assignments.every(isPerformanceTask);
+    const targetView = allPerformance ? 'performance' : 'assignments';
+    try {
+      await withLoading(
+        allPerformance ? 'Unarchiving performance task…' : 'Unarchiving activity…',
+        'Reopening for students without a recorded submission only. Existing Class Record scores and statuses stay protected.',
+        async () => {
+          const {data: version, error: migrationError} = await db.rpc('mathside_missing_only_restore_version');
+          if (migrationError || version !== 'missing-only-restore-v1') throw new Error('Install sql/Mathside-Missing-Only-Restore.sql in Supabase before restoring activities.');
+          const now = Date.now();
+          const scheduledIds = assignments
+            .filter(a => a.publish_at && new Date(a.publish_at).getTime() > now)
+            .map(a => a.id);
+          const publishedIds = assignments
+            .filter(a => !scheduledIds.includes(a.id))
+            .map(a => a.id);
+          if (scheduledIds.length) {
+            const { error } = await db.from('mathside_assignments')
+              .update({ status: 'draft', archived_at: null })
+              .in('id', scheduledIds);
+            if (error) throw error;
+          }
+          if (publishedIds.length) {
+            const { error } = await db.from('mathside_assignments')
+              .update({ status: 'published', archived_at: null })
+              .in('id', publishedIds);
+            if (error) throw error;
+          }
+          valid.forEach(id => selectedAssignmentIds.delete(id));
+          await refreshTeacher();
+          showTeacherView(stayInArchive ? 'archive' : targetView);
+        }
+      );
+      toast(
+        allPerformance ? 'Performance task reopened for students without a record only.' : 'Activity reopened for students without a record only.',
+        'success',
+        'Unarchived'
+      );
+    } catch (error) {
+      console.error(error);
+      toast(friendlyErrorMessage(error, 'Could not unarchive the selected activity.'), 'orange', 'Unarchive failed');
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const unarchive = event.target.closest('[data-unarchive-assignment-group]');
+    if (unarchive) return unarchiveAssignments(String(unarchive.dataset.unarchiveAssignmentGroup || '').split(',').filter(Boolean));
+    if (event.target.closest('#bulkUnarchiveAssignmentsBtn')) {
+      const ids = [...selectedAssignmentIds].filter(id => assignmentById(id)?.status === 'archived');
+      return unarchiveAssignments(ids);
+    }
+    const button = event.target.closest('[data-archive-assignment-group]');
+    if (button) return openArchiveAssignments(String(button.dataset.archiveAssignmentGroup || '').split(',').filter(Boolean));
+    if (event.target.closest('#bulkArchiveAssignmentsBtn')) {
+      const ids = [...selectedAssignmentIds].filter(id => assignmentById(id)?.status !== 'archived');
+      openArchiveAssignments(ids);
+    }
+  });
+
+  $('#confirmArchiveAssignmentBtn')?.addEventListener('click', async () => {
+    const ids = archiveState.assignmentIds.filter(id => {
+      const assignment = assignmentById(id);
+      return assignment && assignment.status !== 'archived';
+    });
+    if (!ids.length) return closeDialog('archiveAssignmentModal');
+    if (!state.archiveHistoryAvailable) {
+      return toast('Archive paused to protect students’ submission counts. Run sql/Mathside-Archive-Progress-History.sql in Supabase, then reload Mathside before archiving.', 'orange', 'Install progress history first');
+    }
+    if (!archiveAck?.checked) return toast('Please acknowledge that submitted response records will be permanently deleted.', 'orange', 'Confirmation required');
+    // Never allow destructive archiving using an older RPC that does not
+    // snapshot ALL class-record values (including auto-scored written work).
+    let retentionVersion = null;
+    try {
+      const { data, error } = await db.rpc('mathside_class_record_retention_version');
+      if (!error) retentionVersion = data;
+    } catch (guardError) {
+      console.warn('Class Record archive protection verification failed:', guardError);
+    }
+    if (retentionVersion !== 'class-record-retention-v1') {
+      return toast('Archiving paused to protect your Class Record. First run sql/Mathside-Class-Record-Archive-Retention-Fix.sql in Supabase, then reload Mathside.', 'orange', 'Class Record protection required');
+    }
+    const assignments = ids.map(id => assignmentById(id)).filter(Boolean);
+    const allPerformance = assignments.length > 0 && assignments.every(isPerformanceTask);
+    const kindSingular = allPerformance ? 'performance task' : 'activity';
+    const targetView = allPerformance ? 'performance' : 'assignments';
+    try {
+      closeDialog('archiveAssignmentModal');
+      await withLoading(
+        allPerformance ? 'Archiving performance task…' : 'Archiving activity…',
+        'Saving Class Record scores and statuses and removing student responses; uploaded pictures are retained.',
+        async () => {
+          // Secure server-side transaction preserves graded scores and removes
+          // submissions/answer rows/groups before the status becomes archived.
+          const { data: archivedResult, error } = await db.rpc('mathside_archive_assignments_clean', { p_assignment_ids: ids });
+          if (error) {
+            if (String(error.code) === 'PGRST202' || String(error.message || '').includes('mathside_archive_assignments_clean'))
+              throw new Error('Install sql/Mathside-V24-12-Archive-Cleanup-Scores.sql in your Mathside Supabase project first. No work was deleted.');
+            throw error;
+          }
+          selectedAssignmentIds.clear();
+          archiveState.assignmentIds = [];
+          let remainingCleanup = 0;
+          try { remainingCleanup = await finishArchivedStorageCleanup(); }
+          catch (cleanupError) {
+            console.warn('Archive completed but storage cleanup needs retry:', cleanupError);
+            remainingCleanup = Number(archivedResult?.files_queued || 1);
+          }
+          await refreshTeacher();
+          showTeacherView(targetView);
+          if (remainingCleanup) {
+            toast('Archive saved and Class Record entries preserved. Some archive acknowledgements still need processing; use Archived → Retry file cleanup.', 'orange', 'Finish file cleanup');
+          } else {
+            toast(`Archive complete. ${Number(archivedResult?.deleted_submissions || 0)} responses permanently removed; Class Record scores/statuses preserved.`, 'success', 'Archived');
+          }
+        }
+      );
+    } catch (error) {
+      console.error(error);
+      toast(friendlyErrorMessage(error, `Could not archive the selected ${kindSingular}.`), 'orange', 'Archive failed');
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // CLASS UNARCHIVING
+  // ---------------------------------------------------------------
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-unarchive-class]');
+    if (!button) return;
+    const section = sectionById(button.dataset.unarchiveClass);
+    if (!section || !section.archived_at) return;
+    if (!window.MathsideActionButton?.start(button, 'Restoring…')) return;
+    try {
+      await withLoading('Unarchiving class…', 'Restoring the class to the active Classes panel while keeping its student roster.', async () => {
+        const { error } = await db.from('mathside_sections')
+          .update({ archived_at: null })
+          .eq('id', section.id)
+          .eq('teacher_id', state.user.id);
+        if (error) throw error;
+        await refreshTeacher();
+        showTeacherView('archive');
+      });
+      await window.MathsideActionButton.done(button, 'Done');
+      toast('Class restored to the Classes panel.', 'success', 'Class unarchived');
+    } catch (error) {
+      window.MathsideActionButton?.reset(button);
+      console.error(error);
+      toast(friendlyErrorMessage(error, 'Could not unarchive this class.'), 'orange', 'Unarchive failed');
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // CLASS ARCHIVING
+  // ---------------------------------------------------------------
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-archive-class]');
+    if (!button) return;
+    const section = sectionById(button.dataset.archiveClass);
+    if (!section || section.archived_at) return;
+    archiveState.classId = section.id;
+    const assignments = state.assignments.filter(a => a.section_id === section.id);
+    $('#archiveClassTitle').textContent = `Archive ${section.name}?`;
+    $('#archiveClassText').textContent = `${sectionLabel(section)} has ${studentsForSection(section.id).length} students and ${assignments.length} task${assignments.length === 1 ? '' : 's'}.`;
+    openDialog('archiveClassModal');
+  });
+
+  $('#confirmArchiveClassBtn')?.addEventListener('click', async () => {
+    const section = sectionById(archiveState.classId);
+    if (!section || section.archived_at) return closeDialog('archiveClassModal');
+    const ids = state.assignments.filter(a => a.section_id === section.id).map(a => a.id);
+    try {
+      closeDialog('archiveClassModal');
+      await withLoading('Archiving class…', 'Removing class tasks and keeping the student accounts and roster.', async () => {
+        if (ids.length) {
+          const { data: sessionData, error: sessionError } = await db.auth.getSession();
+          if (sessionError) throw sessionError;
+          const accessToken = sessionData?.session?.access_token;
+          if (!accessToken) throw new Error('Your teacher session has expired. Please sign in again.');
+          for (const assignmentId of ids) {
+            await deleteAssignmentThroughFunction(assignmentId, accessToken);
+          }
+        }
+        const { error } = await db.rpc('mathside_archive_class', { p_section_id: section.id });
+        if (error) throw error;
+        archiveState.classId = null;
+        activeSectionId = null;
+        await refreshTeacher();
+        showTeacherView('classes');
+      });
+      toast('Class archived. Student accounts were kept and can be reused in a new class.', 'success', 'Class archived');
+    } catch (error) {
+      console.error(error);
+      toast(friendlyErrorMessage(error, 'Could not archive this class.'), 'orange', 'Archive failed');
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // PERMANENT CLASS DELETION
+  // ---------------------------------------------------------------
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-delete-class]');
+    if (!button) return;
+    const section = sectionById(button.dataset.deleteClass);
+    if (!section) return;
+    archiveState.deleteClassId = section.id;
+    const assignments = state.assignments.filter(a => a.section_id === section.id);
+    const studentCount = studentsForSection(section.id).length;
+    $('#deleteClassTitle').textContent = `Delete ${section.name}?`;
+    $('#deleteClassText').textContent = `${sectionLabel(section)} has ${studentCount} student${studentCount === 1 ? '' : 's'} and ${assignments.length} activity/performance-task record${assignments.length === 1 ? '' : 's'}.`;
+    openDialog('deleteClassModal');
+  });
+
+  $('#confirmDeleteClassBtn')?.addEventListener('click', async () => {
+    const button = $('#confirmDeleteClassBtn');
+    const section = sectionById(archiveState.deleteClassId);
+    if (!section) return closeDialog('deleteClassModal');
+    if (!window.MathsideActionButton?.start(button, 'Deleting…')) return;
+
+    try {
+      const assignmentIds = state.assignments.filter(a => a.section_id === section.id).map(a => a.id);
+      if (assignmentIds.length) {
+        const { data: sessionData, error: sessionError } = await db.auth.getSession();
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) throw new Error('Your teacher session has expired. Please sign in again.');
+
+        for (const assignmentId of assignmentIds) {
+          await deleteAssignmentThroughFunction(assignmentId, accessToken);
+        }
+      }
+
+      const { data: deletedSection, error: deleteError } = await db
+        .from('mathside_sections')
+        .delete()
+        .eq('id', section.id)
+        .select('id')
+        .maybeSingle();
+      if (deleteError) throw deleteError;
+      if (!deletedSection?.id) throw new Error('Class could not be deleted or you no longer have permission to delete it.');
+
+      if (activeSectionId === section.id) activeSectionId = null;
+      archiveState.deleteClassId = null;
+      await refreshTeacher();
+      showTeacherView('classes');
+      await window.MathsideActionButton.done(button, 'Deleted');
+      closeDialog('deleteClassModal');
+      toast('Class deleted permanently. Student login accounts were kept.', 'success', 'Class deleted');
+    } catch (error) {
+      console.error(error);
+      window.MathsideActionButton?.reset(button);
+      toast(friendlyErrorMessage(error, 'Could not delete this class.'), 'orange', 'Delete failed');
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // CLEAR SUBMISSION: REASONS + ATOMIC STUDENT NOTIFICATION
+  // ---------------------------------------------------------------
+  // The backend validates the same reason codes before clearing.  Do not
+  // fall back to the older one-argument RPC: that would erase the response
+  // without reliably notifying the student.
+  const CLEAR_SUBMISSION_REASONS = Object.freeze({
+    unclear_photo: 'Blurry or unreadable solution image',
+    incomplete_work: 'Incomplete answers or solution steps',
+    wrong_file: 'Wrong file or activity submitted',
+    missing_attachment: 'Missing required solution or attachment',
+    instructions: 'Submission does not follow the instructions',
+    resubmission: 'Teacher requests a corrected submission',
+    other: 'Other reason',
+  });
+  const clearSubmissionReasonSelect = $('#clearSubmissionReason');
+  const clearSubmissionNoteInput = $('#clearSubmissionNote');
+  const clearSubmissionNoteCount = $('#clearSubmissionNoteCount');
+  const confirmClearSubmissionBtn = $('#confirmClearSubmissionBtn');
+  let clearSubmissionBusy = false;
+
+  // Keep reason validation and the character counter active without a visible bell preview.
+  function updateClearSubmissionReasonState() {
+    if (!clearSubmissionReasonSelect) return;
+    const code = clearSubmissionReasonSelect.value;
+    const selectedText = CLEAR_SUBMISSION_REASONS[code];
+    const note = (clearSubmissionNoteInput?.value || '').trim();
+    if (clearSubmissionNoteCount) clearSubmissionNoteCount.textContent = `${clearSubmissionNoteInput?.value.length || 0} / 280 characters`;
+    if (confirmClearSubmissionBtn) confirmClearSubmissionBtn.disabled = clearSubmissionBusy || !selectedText || (code === 'other' && !note);
+  }
+  clearSubmissionReasonSelect?.addEventListener('change', updateClearSubmissionReasonState);
+  clearSubmissionNoteInput?.addEventListener('input', updateClearSubmissionReasonState);
+
+  $('#clearSubmissionBtn')?.addEventListener('click', () => {
+    const submission = state.submissions.find(s => s.id === activeSubmissionId);
+    if (!submission) return;
+    const assignment = assignmentById(submission.assignment_id);
+    const student = studentById(submission.student_id);
+    archiveState.clearSubmissionId = submission.id;
+    const isPerformance = isPerformanceTask(assignment);
+    const itemKind = isPerformance ? 'performance task' : 'activity';
+    $('#clearSubmissionText').textContent = `Clear ${student?.display_name || 'this student'}’s submission for “${assignment?.title || `this ${itemKind}`}”?`;
+    const warning = $('.archive-warning span', $('#clearSubmissionModal'));
+    if (warning) warning.textContent = isPerformance
+      ? 'The current score, feedback, and submission record will be cleared. Output pictures remain in private storage. The performance task itself is not deleted. The team leader can submit again only if the task is still open.'
+      : 'The student’s current answers, score and feedback will be cleared. Submitted pictures remain in private storage. The activity itself is not deleted. The student can resubmit only while it is still open.';
+    if (clearSubmissionReasonSelect) clearSubmissionReasonSelect.value = '';
+    if (clearSubmissionNoteInput) clearSubmissionNoteInput.value = '';
+    updateClearSubmissionReasonState();
+    openDialog('clearSubmissionModal');
+  });
+
+  $('#confirmClearSubmissionBtn')?.addEventListener('click', async () => {
+    if (clearSubmissionBusy) return;
+    const submission = state.submissions.find(s => s.id === archiveState.clearSubmissionId);
+    if (!submission) return closeDialog('clearSubmissionModal');
+    const reasonCode = clearSubmissionReasonSelect?.value || '';
+    const teacherNote = (clearSubmissionNoteInput?.value || '').trim();
+    if (!CLEAR_SUBMISSION_REASONS[reasonCode]) {
+      toast('Please select a reason before clearing the submission.', 'orange', 'Reason required');
+      clearSubmissionReasonSelect?.focus();
+      return;
+    }
+    if (reasonCode === 'other' && !teacherNote) {
+      toast('Please explain the reason in the additional note.', 'orange', 'Explanation required');
+      clearSubmissionNoteInput?.focus();
+      return;
+    }
+    clearSubmissionBusy = true;
+    let deletionAndNotificationSaved = false;
+    if (confirmClearSubmissionBtn) confirmClearSubmissionBtn.disabled = true;
+    try {
+      const assignment = assignmentById(submission.assignment_id);
+      await withLoading(
+        'Clearing submission and notifying student…',
+        '',
+        async () => {
+          const { error } = await db.rpc('mathside_clear_submission_with_reason', {
+            p_submission_id: submission.id,
+            p_reason_code: reasonCode,
+            p_teacher_note: teacherNote || null,
+          });
+          if (error) throw error;
+          deletionAndNotificationSaved = true;
+          // The database notification and deletion have committed together.
+          // Submitted pictures are retained instead of routinely deleted.
+          archiveState.clearSubmissionId = null;
+          activeSubmissionId = null;
+          closeDialog('clearSubmissionModal');
+          closeDialog('reviewSubmissionModal');
+          await refreshTeacher();
+          showTeacherView('submissions');
+        }
+      );
+      toast('Submission cleared.', 'success');
+    } catch (error) {
+      console.error(error);
+      if (deletionAndNotificationSaved) {
+        closeDialog('clearSubmissionModal');
+        closeDialog('reviewSubmissionModal');
+        toast('The submission was cleared and the student notification was saved, but the teacher list could not refresh. Reload Mathside to see the latest list.', 'orange', 'Refresh needed');
+        return;
+      }
+      const missingRpc = /mathside_clear_submission_with_reason|pgrst202|could not find the function|function does not exist/i.test(String(error?.message || error));
+      toast(missingRpc
+        ? 'Database update required: run sql/Mathside-V24.37-Cleared-Submitted-Status.sql in the Supabase SQL Editor before clearing submissions.'
+        : friendlyErrorMessage(error, 'Submission was not cleared. Please try again.'),
+        'orange', 'Clear failed');
+      // Preserve the selected reason and note if the operation fails.
+    } finally {
+      clearSubmissionBusy = false;
+      updateClearSubmissionReasonState();
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // SUBMISSIONS: SECTION -> ACTIVITY -> STUDENTS
+  // ---------------------------------------------------------------
+  renderSubmissionSectionTabs = function() {
+    const tabs = $('#submissionSectionTabs');
+    if (!tabs) return;
+    const counts = submissionSectionCounts();
+    const visibleSections = activeSections();
+    if (submissionSectionId !== 'all' && !visibleSections.some(s => s.id === submissionSectionId)) submissionSectionId = 'all';
+    tabs.innerHTML = `<button type="button" class="submission-section-tab ${submissionSectionId === 'all' ? 'active' : ''}" data-submission-section="all"><b>All</b><span>${state.submissions.length}</span></button>` +
+      visibleSections.map(section => `<button type="button" class="submission-section-tab ${submissionSectionId === section.id ? 'active' : ''}" data-submission-section="${section.id}"><b>${esc(section.name)}</b><small>Grade ${esc(section.grade_level)}</small><span>${counts.get(section.id) || 0}</span></button>`).join('');
+  };
+
+  function sortedSubmissionRows(rows) {
+    return [...rows].sort((a,b) => {
+      if (submissionSort === 'oldest') return new Date(a.submitted_at || 0) - new Date(b.submitted_at || 0);
+      if (submissionSort === 'name') return String(studentById(a.student_id)?.display_name || '').localeCompare(String(studentById(b.student_id)?.display_name || ''), undefined, { sensitivity:'base' });
+      if (submissionSort === 'gender') {
+        const order = { Male:0, Female:1, 'Prefer not to say':2, 'Not specified':3 };
+        const ga = String(studentById(a.student_id)?.gender || 'Not specified');
+        const gb = String(studentById(b.student_id)?.gender || 'Not specified');
+        return (order[ga]??9)-(order[gb]??9) || String(studentById(a.student_id)?.display_name || '').localeCompare(String(studentById(b.student_id)?.display_name || ''), undefined, { sensitivity:'base' });
+      }
+      return new Date(b.submitted_at || 0) - new Date(a.submitted_at || 0);
+    });
+  }
+
+  function submissionCard(s) {
+    const a = assignmentById(s.assignment_id);
+    const student = studentById(s.student_id);
+    const section = sectionById(a?.section_id);
+    const total = a ? totalPoints(a.id) : 0;
+    const shownScore = s.teacher_score ?? s.auto_score ?? 0;
+    const genderClass = student?.gender === 'Male' ? 'submission-male' : student?.gender === 'Female' ? 'submission-female' : 'submission-other';
+    return `<article class="submission-card ${genderClass}"><div class="submission-status-icon">${s.status === 'graded' ? iconSvg('check','assignment-line-icon') : iconSvg('inbox','assignment-line-icon')}</div><div class="submission-card-body"><div class="submission-student-row"><button type="button" class="submission-student-name" data-track-student-from-submissions="${student?.id || ''}" data-track-section="${section?.id || ''}">${esc(student?.display_name || 'Student')}</button><span class="gender-pill">${esc(student?.gender || 'Not specified')}</span></div><div class="submission-meta-grid"><span><small>Status</small><b>${esc(s.status)}</b></span><span><small>Score</small><b>${Number(shownScore || 0)}/${total}</b></span><span><small>Attempt</small><b>${Number(s.attempt_count || 1)}</b></span><span><small>Submitted</small><b>${esc(formatStudentDate(s.submitted_at) || '')}</b></span></div></div><button class="btn btn-orange submission-review-btn" data-review-submission="${s.id}">Review</button></article>`;
+  }
+
+  renderSubmissions = function() {
+    const list = $('#submissionList');
+    if (!list) return;
+    renderSubmissionSectionTabs();
+    if ($('#submissionSort')) $('#submissionSort').value = submissionSort;
+    let rows = state.submissions.filter(sub => submissionSectionId === 'all' || assignmentById(sub.assignment_id)?.section_id === submissionSectionId);
+    const uniqueStudents = new Set(rows.map(sub => sub.student_id)).size;
+    const selectedSection = submissionSectionId === 'all' ? null : sectionById(submissionSectionId);
+    const summary = $('#submissionSectionSummary');
+    if (summary) summary.innerHTML = `<span><b>${rows.length}</b> submission${rows.length === 1 ? '' : 's'}</span><span><b>${uniqueStudents}</b> learner${uniqueStudents === 1 ? '' : 's'}</span>${selectedSection ? `<span><b>${esc(selectedSection.name)}</b> · Grade ${esc(selectedSection.grade_level)}</span>` : '<span>Grouped by section, then activity</span>'}`;
+    if (!rows.length) {
+      list.innerHTML = `<div class="assignment-empty v9-empty"><b>${selectedSection ? `No submissions yet from ${esc(selectedSection.name)}.` : 'No student submissions yet'}</b><p>Student work will be grouped by class and activity here.</p></div>`;
+      return;
+    }
+    const sectionMap = new Map();
+    rows.forEach(sub => {
+      const assignment = assignmentById(sub.assignment_id);
+      if (!assignment) return;
+      if (!sectionMap.has(assignment.section_id)) sectionMap.set(assignment.section_id, new Map());
+      const assignmentMap = sectionMap.get(assignment.section_id);
+      if (!assignmentMap.has(assignment.id)) assignmentMap.set(assignment.id, []);
+      assignmentMap.get(assignment.id).push(sub);
+    });
+    const sectionIds = [...sectionMap.keys()].sort((a,b) => sectionLabel(sectionById(a)).localeCompare(sectionLabel(sectionById(b))));
+    list.innerHTML = sectionIds.map(sectionId => {
+      const section = sectionById(sectionId);
+      const assignmentMap = sectionMap.get(sectionId);
+      const assignmentIds = [...assignmentMap.keys()].sort((a,b) => String(assignmentById(a)?.title || '').localeCompare(String(assignmentById(b)?.title || ''), undefined, { sensitivity:'base' }));
+      const groups = assignmentIds.map(assignmentId => {
+        const assignment = assignmentById(assignmentId);
+        const subs = sortedSubmissionRows(assignmentMap.get(assignmentId));
+        return `<section class="submission-activity-group"><header><div><span>ACTIVITY</span><h3>${esc(assignment?.title || 'Activity')}</h3></div><div><b>${subs.length}</b><small>submission${subs.length===1?'':'s'}</small></div></header><div class="submission-activity-list">${subs.map(submissionCard).join('')}</div></section>`;
+      }).join('');
+      return `<section class="submission-section-group"><div class="submission-section-group-title"><span>${iconSvg('class','btn-icon')}</span><div><p>SECTION</p><h2>${esc(section?.name || 'Class')}</h2><small>Grade ${esc(section?.grade_level || '')}</small></div></div>${groups}</section>`;
+    }).join('');
+  };
+
+  // ---------------------------------------------------------------
+  // ARCHIVED ACTIVITY SAFETY ON STUDENT DEVICES
+  // ---------------------------------------------------------------
+  document.addEventListener('click', event => {
+    const answerButton = event.target.closest('[data-answer-assignment]');
+    if (!answerButton) return;
+    const assignment = assignmentById(answerButton.dataset.answerAssignment);
+    if (assignment?.status !== 'archived') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    toast('This activity has been archived. You can still review it, but uploading and submitting are disabled.', 'orange', 'Activity archived');
+  }, true);
+
+  // ---------------------------------------------------------------
+  // MOBILE ROSTER BUTTON VISIBILITY + INITIAL SYNC
+  // ---------------------------------------------------------------
+  setTimeout(() => {
+    populateArchivedImportOptions();
+    if (state.profile?.role === 'teacher') renderTeacher();
+    if (state.profile?.role === 'student') renderStudentAssignments();
+  }, 0);
+})();
