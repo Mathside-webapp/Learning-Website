@@ -550,7 +550,8 @@ function clearAuthPassword() {
 function resetState() {
   window.ProfilePhoto?.clear();
   window.MathsideV10?.resetNotifications?.();
-  ['accountsModal','resetPasswordsModal','resetPasswordsCompleteModal'].forEach(closeDialog);
+  ['accountsModal','resetPasswordsModal','resetPasswordsCompleteModal','studentModal','registerLrnModal','classStudentsModal'].forEach(closeDialog);
+  rosterLrnRequest++;rosterLrnRegistered.clear();rosterLrnReady=false;rosterLrnTarget=null;$('#studentEntryBody')?.replaceChildren();
   clearGeneratedCredentials();
   clearResetCredentials();
   clearResetInput();
@@ -1440,9 +1441,25 @@ document.addEventListener('click', event => {
 const rosterGroupState = {Male:true,Female:true,Other:true};
 let rosterGenderFilter = 'All';
 const rosterIcon = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+let rosterLrnRegistered = new Set();
+let rosterLrnReady = false;
+let rosterLrnRequest = 0;
+let rosterLrnTarget = null;
 function rosterLRN(student) {
-  const value = String(student.lrn ?? '').trim();
-  return /^\d{12}$/.test(value) ? value : '';
+  return rosterLrnRegistered.has(student.id) ? 'Registered' : '';
+}
+async function refreshRosterLrns(sectionId) {
+  const request=++rosterLrnRequest, owner=state.user?.id;
+  rosterLrnReady=false; rosterLrnRegistered.clear();
+  try {
+    const result=await invokeTeacherFunction('create-students',{action:'lrn_status',section_id:sectionId});
+    if(request!==rosterLrnRequest||owner!==state.user?.id||sectionId!==activeRosterSectionId)return;
+    rosterLrnRegistered=new Set(result.registered||[]);rosterLrnReady=true;
+  } catch(_) {
+    if(request!==rosterLrnRequest||owner!==state.user?.id)return;
+    rosterLrnReady=false;
+  }
+  if(request===rosterLrnRequest&&owner===state.user?.id&&sectionId===activeRosterSectionId&&$('#classStudentsModal')?.open)renderClassStudentsModal();
 }
 function rosterSortStudents(students) {
   return [...students].sort((a,b)=>String(a.display_name||'').localeCompare(String(b.display_name||''),undefined,{sensitivity:'base'}));
@@ -1452,7 +1469,7 @@ function currentRosterStudents() {
   const query = studentRosterSearch.trim().toLowerCase();
   return rosterSortStudents(studentsForSection(activeRosterSectionId).filter(s=>{
     const group = s.gender === 'Male' || s.gender === 'Female' ? s.gender : 'Other';
-    return (rosterGenderFilter==='All'||rosterGenderFilter===group) && (!query || `${s.display_name||''} ${s.username||''} ${rosterLRN(s)}`.toLowerCase().includes(query));
+    return (rosterGenderFilter==='All'||rosterGenderFilter===group) && (!query || `${s.display_name||''} ${s.username||''}`.toLowerCase().includes(query));
   }));
 }
 function updateRosterBulkUI() {
@@ -1494,7 +1511,7 @@ function renderClassStudentsModal() {
       <span class="rg-number">${i+1}.</span>
       <button class="rg-person" type="button" data-track-student="${id}" title="Track student" aria-label="Track ${name}"><span class="rg-avatar">${esc((student.display_name||'S').trim().charAt(0).toUpperCase())}</span><span class="rg-name">${name}</span></button>
       <span class="rg-gender">${esc(student.gender||'Not specified')}</span>
-      <span class="rg-lrn"><span>LRN:</span> ${lrn?esc(lrn):'<span class="rg-unregistered">Not registered</span>'}</span>
+      <span class="rg-lrn"><span>LRN:</span> ${lrn?'Registered':rosterLrnReady?'<button type="button" class="btn btn-light" data-register-lrn="'+id+'" title="Register learner reference number">Add LRN</button>':'<span class="rg-unregistered">Status unavailable</span>'}</span>
       <div class="rg-actions"><button class="rg-icon rg-track" type="button" data-track-student="${id}" title="Track student" aria-label="Track ${name}">${rosterIcon('M4 19h16M6 16v-4h3v4M11 16V6h3v10M16 16V9h3v7')}</button><button class="rg-icon rg-delete" type="button" data-delete-student="${id}" title="Remove or delete student" aria-label="Remove or delete ${name}">${rosterIcon('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7')}</button></div></article>`;
     }).join('');
     return `<details class="rg-group rg-${tone}" data-roster-group="${key}" ${rosterGroupState[key]?'open':''}><summary><span>${label} <span class="rg-group-count">(${members.length===total?total:members.length+'/'+total})</span></span>${rosterIcon('m6 9 6 6 6-6')}</summary><div class="rg-rows">${rows}</div></details>`;
@@ -1510,7 +1527,9 @@ function openClassStudentsModal(sectionId) {
   $('#classStudentSearch').value='';
   document.querySelectorAll('[data-roster-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rosterFilter==='All')));
   $('#rosterManagementTools').hidden=true;$('#rosterToolsToggle').setAttribute('aria-expanded','false');
+  rosterLrnReady=false;rosterLrnRegistered.clear();
   renderClassStudentsModal();$('#classStudentsList').scrollTop=0;openDialog('classStudentsModal');
+  refreshRosterLrns(sectionId);
 }
 $('#rosterToolsToggle')?.addEventListener('click',()=>{
   const panel=$('#rosterManagementTools');panel.hidden=!panel.hidden;$('#rosterToolsToggle').setAttribute('aria-expanded',String(!panel.hidden));
@@ -1551,6 +1570,15 @@ $('#selectAllStudents')?.addEventListener('change', event => {
   renderClassStudentsModal();
 });
 $('#classStudentsList')?.addEventListener('click', event => {
+  const registerBtn=event.target.closest('[data-register-lrn]');
+  if(registerBtn){
+    const student=studentsForSection(activeRosterSectionId).find(s=>s.id===registerBtn.dataset.registerLrn);
+    if(!student||state.profile?.role!=='teacher'||!rosterLrnReady)return;
+    rosterLrnTarget={studentId:student.id,sectionId:activeRosterSectionId,owner:state.user?.id};
+    $('#lrnStudentName').textContent=student.display_name||'Student';
+    $('#existingLrnInput').value='';$('#existingLrnMessage').textContent='';
+    openDialog('registerLrnModal');return;
+  }
   const deleteBtn = event.target.closest('[data-delete-student]');
   if (deleteBtn) {
     openDeleteStudentModal(activeRosterSectionId, deleteBtn.dataset.deleteStudent);
@@ -1558,6 +1586,25 @@ $('#classStudentsList')?.addEventListener('click', event => {
   }
   const trackBtn = event.target.closest('[data-track-student]');
   if (trackBtn) openStudentTrackingModal(activeRosterSectionId, trackBtn.dataset.trackStudent);
+});
+$('#registerLrnModal')?.addEventListener('close',()=>{
+  rosterLrnTarget=null;$('#existingLrnInput').value='';$('#existingLrnMessage').textContent='';
+});
+$('#registerLrnForm')?.addEventListener('submit',async event=>{
+  event.preventDefault();const target=rosterLrnTarget;
+  if(!target||target.owner!==state.user?.id||state.profile?.role!=='teacher')return;
+  const input=$('#existingLrnInput'),lrn=input.value.trim(),button=$('#registerLrnSave');
+  if(!looksLikeLrn(lrn)){ $('#existingLrnMessage').textContent='Enter exactly 12 digits.';return; }
+  if(button.disabled)return;
+  button.disabled=true;$('#existingLrnMessage').textContent='Saving…';
+  try{
+    await invokeTeacherFunction('create-students',{action:'set_lrn',section_id:target.sectionId,student_id:target.studentId,lrn});
+    if(rosterLrnTarget!==target||state.user?.id!==target.owner)return;
+    closeDialog('registerLrnModal');toast('LRN registered. Existing account and class records are unchanged.','success');
+    await refreshRosterLrns(target.sectionId);
+  }catch(error){
+    if(rosterLrnTarget===target&&state.user?.id===target.owner)$('#existingLrnMessage').textContent=error.message||'Could not register LRN.';
+  }finally{button.disabled=false;}
 });
 $('#bulkRemoveStudentsBtn')?.addEventListener('click', () => {
   const ids = studentsForSection(activeRosterSectionId).map(s => s.id).filter(id => selectedStudentIds.has(id));
@@ -2068,7 +2115,7 @@ function normalizeStudentNameKey(value) {
 }
 
 function looksLikeLrn(value) {
-  return /^\d{12}$/.test(studentImportCell(value).replace(/[^0-9]/g, ''));
+  return /^[0-9]{12}$/.test(studentImportCell(value));
 }
 
 function looksLikeStudentName(value) {
@@ -2083,11 +2130,14 @@ function findStudentHeader(rows) {
   for (let r = 0; r < limit; r += 1) {
     const cells = (rows[r] || []).map(studentImportCell);
     const normalized = cells.map(value => value.toLowerCase().replace(/\s+/g, ' ').trim());
-    const lrnCol = normalized.findIndex(value => /^lrn\b/.test(value));
+    const lrnCol = normalized.findIndex(value => /^lrn\b|learner reference (number|no)/.test(value));
     const nameCol = normalized.findIndex(value => /^name\b/.test(value) || /^(student|learner)\s+name\b/.test(value) || /^full\s+name\b/.test(value));
     const sexCol = normalized.findIndex(value => /^sex\b/.test(value) || /^gender\b/.test(value));
-    if (nameCol >= 0 && (lrnCol >= 0 || sexCol >= 0)) {
-      return { row: r, lrnCol, nameCol, sexCol };
+    const lastCol=normalized.findIndex(value=>/^(last name|surname|family name)\b/.test(value));
+    const firstCol=normalized.findIndex(value=>/^(first name|given name)\b/.test(value));
+    const middleCol=normalized.findIndex(value=>/^middle name\b/.test(value));
+    if ((nameCol >= 0 || (lastCol>=0&&firstCol>=0)) && (lrnCol >= 0 || sexCol >= 0)) {
+      return { row: r, lrnCol, nameCol, sexCol,lastCol,firstCol,middleCol };
     }
   }
   return null;
@@ -2114,13 +2164,12 @@ function extractStudentRecordsFromRows(sourceRows) {
       if (rowText.includes('TOTAL FEMALE') || rowText.includes('COMBINED')) break;
 
       let lrnCol = header?.lrnCol ?? -1;
-      if (lrnCol < 0 || !looksLikeLrn(rowCells[lrnCol])) {
-        lrnCol = rowCells.findIndex(looksLikeLrn);
-      }
-      if (lrnCol < 0) continue;
+      if (lrnCol < 0) lrnCol = rowCells.findIndex(looksLikeLrn);
+      if (lrnCol < 0 && !header) continue;
 
       let name = header?.nameCol >= 0 ? studentImportCell(rowCells[header.nameCol]) : '';
-      if (!looksLikeStudentName(name)) {
+      if (!looksLikeStudentName(name) && header?.lastCol>=0 && header?.firstCol>=0) name=[rowCells[header.lastCol],rowCells[header.firstCol],header.middleCol>=0?rowCells[header.middleCol]:''].filter(Boolean).join(', ');
+      if (!looksLikeStudentName(name) && !header) {
         for (let c = lrnCol + 1; c < Math.min(rowCells.length, lrnCol + 6); c += 1) {
           if (looksLikeStudentName(rowCells[c])) {
             name = studentImportCell(rowCells[c]);
@@ -2134,18 +2183,18 @@ function extractStudentRecordsFromRows(sourceRows) {
       if (!gender) {
         gender = rowCells.map(normalizeImportedGender).find(Boolean) || groupGender || 'Not specified';
       }
-      records.push({ name, gender, lrn: studentImportCell(rowCells[lrnCol]).replace(/[^0-9]/g, '') });
+      records.push({ name, gender, lrn: studentImportCell(rowCells[lrnCol]) });
     }
     if (records.length) return { records, format: 'DepEd SF1' };
   }
 
-  if (header?.nameCol >= 0) {
+  if (header && (header.nameCol>=0 || (header.lastCol>=0&&header.firstCol>=0))) {
     for (let r = header.row + 1; r < rows.length; r += 1) {
       const row = rows[r] || [];
-      const name = studentImportCell(row[header.nameCol]);
+      const name = header.nameCol>=0?studentImportCell(row[header.nameCol]):[row[header.lastCol],row[header.firstCol],header.middleCol>=0?row[header.middleCol]:''].map(studentImportCell).filter(Boolean).join(', ');
       if (!looksLikeStudentName(name)) continue;
       const gender = header.sexCol >= 0 ? normalizeImportedGender(row[header.sexCol]) : '';
-      records.push({ name, gender: gender || 'Not specified' });
+      records.push({ name, gender: gender || 'Not specified',lrn:studentImportCell(row[header.lrnCol]) });
     }
     if (records.length) return { records, format: 'Excel list' };
   }
@@ -2179,7 +2228,7 @@ function mathsideSpreadsheetRows(sheet) {
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       if (col > 120) throw new Error('The spreadsheet has too many columns (maximum 120).');
       while (cells.length < col) cells.push('');
-      cells[col - 1] = mathsidePlainCell(cell.value);
+      cells[col - 1] = typeof cell.value==='number' && Number.isSafeInteger(cell.value) && cell.value>=0 && /^0{12}$/.test(String(cell.numFmt||'')) ? String(cell.value).padStart(12,'0') : mathsidePlainCell(cell.value);
     });
     result[number - 1] = cells;
   });
@@ -2247,8 +2296,9 @@ function updateStudentEntryCount() {
 function currentStudentEntryRows() {
   return [...($('#studentEntryBody')?.querySelectorAll('tr') || [])].map(row => ({
     name: row.querySelector('.student-name-input')?.value.trim() || '',
-    gender: row.querySelector('.student-gender-input')?.value || 'Not specified'
-  })).filter(student => student.name);
+    gender: row.querySelector('.student-gender-input')?.value || 'Not specified',
+    lrn: row.querySelector('.student-lrn-input')?.value.trim() || ''
+  })).filter(student => student.name || student.lrn);
 }
 
 function openStudentModal(sectionId) {
@@ -2277,7 +2327,7 @@ function addStudentEntryRow(student = {}, silent = false) {
   const row = document.createElement('tr');
   const index = body.children.length + 1;
   const gender = ['Female', 'Male', 'Prefer not to say', 'Not specified'].includes(student.gender) ? student.gender : 'Not specified';
-  row.innerHTML = `<td>${index}</td><td><input class="student-name-input" placeholder="Student full name" value="${esc(student.name || '')}"></td><td><select class="student-gender-input"><option value="Female">Female</option><option value="Male">Male</option><option value="Prefer not to say">Prefer not to say</option><option value="Not specified">Not specified</option></select></td><td><button class="table-remove" type="button">Remove</button></td>`;
+  row.innerHTML = `<td>${index}</td><td><input class="student-name-input" placeholder="Student full name" value="${esc(student.name || '')}"></td><td><select class="student-gender-input"><option value="Female">Female</option><option value="Male">Male</option><option value="Prefer not to say">Prefer not to say</option><option value="Not specified">Not specified</option></select></td><td><input class="student-lrn-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" pattern="[0-9]{12}" aria-label="Learner Reference Number for row ${index}" placeholder="12 digits" value="${esc(student.lrn || '')}"></td><td><button class="table-remove" type="button">Remove</button></td>`;
   body.append(row);
   row.querySelector('.student-gender-input').value = gender;
   row.querySelector('.table-remove').addEventListener('click', () => {
@@ -2292,20 +2342,13 @@ function addStudentEntryRow(student = {}, silent = false) {
 function fillStudentEntryRows(imported, formatName) {
   const body = $('#studentEntryBody');
   const existingManual = currentStudentEntryRows();
-  const currentClassNames = new Set(studentsForSection(activeSectionId).map(student => normalizeStudentNameKey(student.display_name)));
-  const seen = new Set();
-  const combined = [];
-  let duplicateCount = 0;
-
-  for (const student of [...existingManual, ...imported]) {
-    const key = normalizeStudentNameKey(student.name);
-    if (!key) continue;
-    if (seen.has(key) || currentClassNames.has(key)) {
-      duplicateCount += 1;
-      continue;
-    }
-    seen.add(key);
-    combined.push({ name: student.name, gender: student.gender || 'Not specified' });
+  const combined=[...existingManual,...imported].filter(student=>student.name||student.lrn)
+    .map(student=>({name:student.name||'',gender:student.gender||'Not specified',lrn:student.lrn||''}));
+  const seen=new Set();let duplicateCount=0,invalidCount=0;
+  for(const student of combined){
+    if(!looksLikeLrn(student.lrn))invalidCount++;
+    else if(seen.has(student.lrn))duplicateCount++;
+    else seen.add(student.lrn);
   }
 
   const importGenderOrder = { Male: 0, Female: 1, 'Prefer not to say': 2, 'Not specified': 3 };
@@ -2323,20 +2366,24 @@ function fillStudentEntryRows(imported, formatName) {
   updateStudentEntryCount();
 
   const notes = [`Loaded ${limited.length} learner${limited.length === 1 ? '' : 's'} from ${formatName}.`];
-  if (duplicateCount) notes.push(`${duplicateCount} duplicate${duplicateCount === 1 ? '' : 's'} skipped.`);
+  if (duplicateCount) notes.push(`${duplicateCount} duplicate LRN${duplicateCount === 1 ? '' : 's'} found. Remove or correct duplicate rows.`);
   if (trimmedCount) notes.push(`${trimmedCount} learner${trimmedCount === 1 ? '' : 's'} skipped because the limit is ${MAX_STUDENTS_PER_ADD}.`);
-  if (formatName === 'DepEd SF1') notes.push('LRNs are used only to identify SF1 learner rows; Mathside does not store the LRN.');
+  if(invalidCount) notes.push(`${invalidCount} missing or invalid LRN(s). Correct them before saving.`);
+  notes.push('Review names and LRNs. Existing accounts with verified LRNs are reused.');
   $('#studentImportStatus').textContent = notes.join(' ');
 }
 
+$('#studentModal')?.addEventListener('close',()=>{$('#studentEntryBody')?.replaceChildren();if($('#studentsFileInput'))$('#studentsFileInput').value='';});
 $('#addStudentRowBtn').addEventListener('click', () => addStudentEntryRow());
 $('#importStudentsFileBtn')?.addEventListener('click', () => $('#studentsFileInput')?.click());
 $('#studentsFileInput')?.addEventListener('change', async event => {
   const file = event.target.files?.[0];
   if (!file) return;
+  const owner=state.user?.id, sectionId=activeSectionId;
   try {
     $('#studentImportStatus').textContent = `Reading ${file.name}…`;
     const sheets = await mathsideReadImport(file, { allowCsv: true });
+    if(owner!==state.user?.id||sectionId!==activeSectionId||!$('#studentModal')?.open)return;
     const parsed = parseStudentWorkbook(sheets);
     if (!parsed.records.length) {
       throw new Error('No learner rows were detected. For a regular Excel file, use a Name column and a Sex or Gender column.');
@@ -2344,7 +2391,8 @@ $('#studentsFileInput')?.addEventListener('change', async event => {
     fillStudentEntryRows(parsed.records, parsed.format);
     toast(`${parsed.records.length} learner row${parsed.records.length === 1 ? '' : 's'} detected from ${parsed.format}. Review the list before generating accounts.`, 'success');
   } catch (error) {
-    console.error('STUDENT IMPORT ERROR', error);
+    console.warn('Student import failed.');
+    if(owner!==state.user?.id||sectionId!==activeSectionId||!$('#studentModal')?.open)return;
     $('#studentImportStatus').textContent = error.message || 'Could not read this student list.';
     toast(friendlyErrorMessage(error, 'Could not import the student list.'), 'orange');
   } finally {
@@ -2354,25 +2402,28 @@ $('#studentsFileInput')?.addEventListener('change', async event => {
 
 $('#saveStudentsBtn').addEventListener('click', async () => {
   if (!requireSupabase() || !activeSectionId) return;
-  const credentialOwner=state.user?.id; if(!credentialOwner||state.profile?.role!=='teacher')return;
+  const credentialOwner=state.user?.id, targetSectionId=activeSectionId; if(!credentialOwner||state.profile?.role!=='teacher')return;
   const students = currentStudentEntryRows();
   if (!students.length) return toast('Enter at least one student name.', 'orange');
+  if(students.some(s=>!s.name||!looksLikeLrn(s.lrn)))return toast('Each learner needs a name and a valid 12-digit LRN. Correct the rows before saving.','orange');
+  if(new Set(students.map(s=>s.lrn)).size!==students.length)return toast('Duplicate LRNs in this list. Review the rows before saving.','orange');
   if (students.length > MAX_STUDENTS_PER_ADD) return toast(`You can generate up to ${MAX_STUDENTS_PER_ADD} student accounts at a time.`, 'orange');
   const submitBtn = $('#saveStudentsBtn');
   if (!startActionButton(submitBtn, 'Creating accounts…')) return;
 
   try {
-    let result = { created: [], failures: [], section: null };
+    let result = { created: [], enrolled: [], failures: [], section: null };
     await withLoading('Creating student accounts…', `Generating ${students.length} secure student account${students.length === 1 ? '' : 's'}.`, async () => {
       for (let start = 0; start < students.length; start += STUDENT_CREATE_BATCH_SIZE) {
-        if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
+        if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||targetSectionId!==activeSectionId)return;
         const batch = students.slice(start, start + STUDENT_CREATE_BATCH_SIZE);
         try {
           const partial = await invokeTeacherFunction('create-students', {
-            section_id: activeSectionId,
+            section_id: targetSectionId,
             students: batch
           });
           result.created.push(...(partial?.created || []));
+          result.enrolled.push(...(partial?.enrolled || []));
           result.failures.push(...(partial?.failures || []));
           if (!result.section && partial?.section) result.section = partial.section;
         } catch (batchError) {
@@ -2385,9 +2436,11 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
       await refreshTeacher();
     });
 
-    if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'){resetActionButton(submitBtn);return;}
+    if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||targetSectionId!==activeSectionId){resetActionButton(submitBtn);return;}
     const created = result.created || [];
     const failures = result.failures || [];
+    const enrolled = result.enrolled || [];
+    if(enrolled.length)toast(`${enrolled.length} existing learner account(s) recognized; no passwords changed.`,'success');
     if (created.length) {
       lastGeneratedAccounts = created.map(item => ({ ...item }));
       lastGeneratedSection = result.section || sectionById(activeSectionId) || null;
@@ -2400,6 +2453,7 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
       openDialog('accountsModal');
     } else {
       resetActionButton(submitBtn);
+      if(enrolled.length&&!failures.length)closeDialog('studentModal');
     }
     if (failures.length) {
       const details = failures.map(f => `${f.name || 'Student'}: ${f.error || 'Account creation failed.'}`).join('\n');

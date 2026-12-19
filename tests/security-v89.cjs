@@ -16,11 +16,11 @@ async function testWorker(){
   let response;events.fetch({request:req,respondWith:p=>response=p});
   return response?await response:null;
  }
- assert(await request('/js/app.js?v=89-security'));assert.equal(put.length,1);
+ assert(await request('/js/app.js?v=95-lrn'));assert.equal(put.length,1);
  assert.equal(await request('/unknown?token=test'),null);
  assert.equal(await request('/downloads/Mathside.apk'),null);
- assert.equal(await request('/js/app.js?v=89-security',{headers:{Authorization:'Bearer fake'}}),null);
- fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=89-security');assert.equal(put.length,1);
+ assert.equal(await request('/js/app.js?v=95-lrn',{headers:{Authorization:'Bearer fake'}}),null);
+ fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=95-lrn');assert.equal(put.length,1);
  await request('/?push_notification=private-test',{navigate:true});assert.equal(put.length,1);
  let pending;
  events.push({data:{json:()=>({title:'Synthetic student name',body:'Synthetic grade 90',relatedAssignmentId:'secret',notificationId:'11111111-1111-1111-1111-111111111111'})},waitUntil:p=>pending=p});await pending;
@@ -96,3 +96,6 @@ async function testNotificationRace(){
  console.log('PASS bell: stale response cannot overwrite new account; reset clears old notifications');
 }
 (async()=>{await testWorker();await testStorage();await testPush();await testNotificationRace()})().catch(e=>{console.error(e);process.exitCode=1});
+
+
+require("./lrn-v95.cjs");

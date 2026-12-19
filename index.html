@@ -799,11 +799,11 @@ body {
 <button aria-label="Close" class="modal-close" data-close="studentModal">×</button>
 <p class="eyebrow">ADD STUDENTS</p>
 <h2 id="studentModalTitle">Class</h2>
-<p class="muted">Enter student names and gender, or import a DepEd SF1 / Excel class list. Mathside will generate a username and temporary password for each learner.</p>
+<p class="muted">Enter names, gender and 12-digit LRNs, or import a DepEd SF1 / Excel class list. Existing verified learner accounts are reused; new learners receive login credentials.</p>
 <div class="student-import-panel">
 <div class="student-import-copy">
 <strong>Import SF1 / Excel</strong>
-<span>Supports DepEd SF1 <b>.xlsx</b> and simple .xlsx or .csv lists with Name + Sex/Gender columns. Convert legacy .xls to .xlsx before importing. Up to 60 learners.</span>
+<span>Supports DepEd SF1 <b>.xlsx</b> and simple .xlsx or .csv lists with Name, LRN and Sex/Gender columns. Convert legacy .xls to .xlsx before importing. Up to 60 learners.</span>
 </div>
 <button class="btn btn-light" id="importStudentsFileBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>Import file</button>
 <input accept=".xlsx,.csv" hidden="" id="studentsFileInput" type="file"/>
@@ -814,7 +814,7 @@ body {
 </div>
 <div class="student-table-wrap">
 <table class="student-entry-table">
-<thead><tr><th>#</th><th>Name</th><th>Gender</th><th></th></tr></thead>
+<thead><tr><th>#</th><th>Name</th><th>Gender</th><th>LRN (12 digits)</th><th></th></tr></thead>
 <tbody id="studentEntryBody"></tbody>
 </table>
 </div>
@@ -824,6 +824,18 @@ body {
 </div>
 </div>
 </dialog>
+<!-- REGISTER AN EXISTING STUDENT LRN -->
+<dialog class="modal" id="registerLrnModal" aria-labelledby="registerLrnTitle">
+<div class="modal-box">
+<button aria-label="Close" class="modal-close" data-close="registerLrnModal" type="button">×</button>
+<h2 id="registerLrnTitle">Register learner LRN</h2>
+<p class="muted" id="lrnStudentName"></p>
+<form id="registerLrnForm">
+<label>Learner Reference Number<input id="existingLrnInput" type="text" inputmode="numeric" pattern="[0-9]{12}" autocomplete="off" spellcheck="false" required placeholder="12 digits"></label>
+<p class="muted">Check the learner’s official school record before saving. This links the LRN to the existing account, without changing grades or passwords.</p>
+<p id="existingLrnMessage" role="status" aria-live="polite"></p>
+<div class="modal-actions"><button class="btn btn-light" type="button" data-close="registerLrnModal">Cancel</button><button class="btn btn-orange" type="submit" id="registerLrnSave">Register LRN</button></div>
+</form></div></dialog>
 <!-- GENERATED ACCOUNTS MODAL -->
 <dialog class="modal wide-modal" id="accountsModal">
 <div class="modal-box">
@@ -1398,7 +1410,7 @@ body {
 
 <script src="js/student-notebook.js?v=94-verified-math"></script>
 <script src="js/r2-storage.js?v=89-security"></script>
-<script src="js/app.js?v=89-security"></script>
+<script src="js/app.js?v=95-lrn"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
