@@ -11,5 +11,7 @@ let observer,frames=[];
 const document={readyState:'complete',body:{nodeType:1,closest:()=>null,querySelectorAll:()=>nodes}};
 vm.runInNewContext(icons,{document,MutationObserver:class{constructor(f){observer=f}observe(){}},requestAnimationFrame:f=>{frames.push(f);return frames.length}});
 assert(nodes[0].classes.has('ms-ai-sparkles'));assert(!nodes[1].classes.has('ms-action-icon'));assert(nodes[2].classes.has('ms-ai-download'));assert(!nodes[3].classes.has('ms-action-icon'));assert(!nodes[4].classes.has('ms-action-icon'));assert(nodes[5].classes.has('ms-ai-clearfilter'));assert(!nodes[6].classes.has('ms-action-icon'));assert(nodes[7].classes.has('ms-ai-filter'));for(const b of nodes.slice(8))assert(!b.classes.has('ms-action-icon'));
+assert(icons.includes('.ms32-action-menu,.pm-account-menu,.side-link'));
+assert(fs.readFileSync('css/action-icons-v101.css','utf8').includes('.ms32-action-menu>button::before'));
 assert.equal(nodes[2].attrs['aria-label'],'Export Excel');assert.equal(nodes[2].textContent,'Export Excel');
 console.log('PASS: shared/individual reset payloads, batch/skip guards, accessible action icons, and protected critical controls.');
