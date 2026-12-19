@@ -1,0 +1,22 @@
+name: Mathside security regression checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, security-v89-review]
+permissions:
+  contents: read
+jobs:
+  security-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check source syntax
+        run: |
+          set -e
+          for script in js/*.js service-worker.js; do node --check "$script"; done
+      - name: Security regression tests
+        run: node tests/security-v89.cjs

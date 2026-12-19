@@ -3,13 +3,13 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v87-platform-selection';
+const CACHE_NAME = 'mathside-pwa-v89-security';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
-  "./js/r2-storage.js?v=83-cleanup",
+  "./js/r2-storage.js?v=89-security",
   "./css/profile-photo.css?v=70",
   "./js/profile-photo.js?v=83-cleanup",
   "./css/scientific-calculator.css?v=66",
@@ -20,10 +20,10 @@ const APP_SHELL = [
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
   "./js/student-notebook.js?v=84-safe-updates",
-  "./js/app.js?v=83-cleanup",
+  "./js/app.js?v=89-security",
   "./js/competency-tracker.js?v=83-cleanup",
   "./js/v15-performance-tasks.js?v=82-photo-management",
-  "./js/v10-features.js?v=83-cleanup",
+  "./js/v10-features.js?v=89-security",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
   "./assets/portal/exi-home.webp",
@@ -272,7 +272,7 @@ const APP_SHELL = [
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
   "./js/pwa.js?v=87-platform-selection",
-  "./js/push-notifications.js?v=83-cleanup",
+  "./js/push-notifications.js?v=89-security",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
   "./css/v15-performance-calendar.css?v=15.11",
@@ -323,48 +323,40 @@ self.addEventListener('message', (event) => {
   })());
 });
 
+// Only known public app-shell files are eligible for offline storage.
+// Never cache query-bearing navigations, arbitrary API responses or private downloads.
+const publicAssetUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
+function cacheablePublicAsset(request, response) {
+  if (!publicAssetUrls.has(request.url) || !response?.ok || response.redirected) return false;
+  if (/\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') || '')) return false;
+  if (request.headers.has('Authorization') || request.headers.has('Range')) return false;
+  return true;
+}
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-
-  // Supabase/CDN/other third-party requests stay network-controlled.
   if (url.origin !== self.location.origin) return;
-  // Download the current signed APK directly; never serve a stale cached installer.
   if (url.pathname.endsWith('/downloads/Mathside.apk')) return;
-
-  // Page navigations: use the network when Mathside is healthy.
-  // If the website cannot be reached (or returns an error response), show the
-  // dedicated maintenance screen instead of silently reopening a stale app shell.
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(request, {cache:'no-cache'});
-        if (!fresh || !fresh.ok) {
-          return (await caches.match('./offline.html')) || fresh || Response.error();
-        }
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, fresh.clone());
-        return fresh;
+        return fresh?.ok ? fresh : ((await caches.match('./offline.html')) || fresh || Response.error());
       } catch (_) {
-        return (await caches.match('./offline.html'))
-          || new Response('Mathside is temporarily unavailable.', {
-            status: 503,
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-          });
+        return (await caches.match('./offline.html')) || new Response('Mathside is temporarily unavailable.', {
+          status: 503, headers: {'Content-Type':'text/plain; charset=utf-8'}
+        });
       }
     })());
     return;
   }
-
-  // Same-origin assets: network first so CSS/JS edits appear quickly, cache as fallback.
+  if (!publicAssetUrls.has(request.url) || request.headers.has('Authorization') || request.headers.has('Range')) return;
   event.respondWith((async () => {
     try {
-      const fresh = await fetch(request, {cache: 'no-cache'});
-      if (fresh && fresh.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, fresh.clone());
+      const fresh = await fetch(request, {cache:'no-cache'});
+      if (cacheablePublicAsset(request, fresh)) {
+        try { const cache = await caches.open(CACHE_NAME); await cache.put(request, fresh.clone()); } catch (_) {}
       }
       return fresh;
     } catch (_) {
@@ -372,7 +364,6 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
-
 
 // ---------------------------------------------------------------------------
 // Step 6.9.3: Web Push notifications + final mobile roster polish.
@@ -386,20 +377,16 @@ self.addEventListener('push', (event) => {
       payload = { body: event.data ? event.data.text() : '' };
     }
 
-    const title = payload.title || 'Mathside';
+    const title = 'Mathside';
     const data = {
-      notificationId: payload.notificationId || '',
-      type: payload.type || 'update',
-      relatedAssignmentId: payload.relatedAssignmentId || '',
-      relatedSubmissionId: payload.relatedSubmissionId || '',
-      url: payload.url || './'
+      notificationId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(payload.notificationId || '')) ? String(payload.notificationId) : ''
     };
 
     await self.registration.showNotification(title, {
-      body: payload.body || 'You have a new Mathside update.',
+      body: 'You have a new update. Open Mathside to view it.',
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',
-      tag: payload.tag || `mathside-${data.notificationId || Date.now()}`,
+      tag: `mathside-${data.notificationId || Date.now()}`,
       renotify: false,
       data,
       actions: [{ action: 'open', title: 'Open Mathside' }]
@@ -413,13 +400,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const params = new URLSearchParams();
     if (data.notificationId) params.set('push_notification', data.notificationId);
-    if (data.type) params.set('push_type', data.type);
-    if (data.relatedAssignmentId) params.set('assignment', data.relatedAssignmentId);
     const target = `./${params.toString() ? `?${params.toString()}` : ''}`;
 
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = windows.find(client => {
-      try { return new URL(client.url).origin === self.location.origin; } catch (_) { return false; }
+      try { return client.url.startsWith(self.registration.scope) && new URL(client.url).origin === self.location.origin; } catch (_) { return false; }
     });
     if (existing) {
       await existing.focus();

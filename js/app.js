@@ -526,8 +526,35 @@ function requireSupabase() {
   return false;
 }
 
+function clearGeneratedCredentials() {
+  lastGeneratedAccounts = [];
+  lastGeneratedSection = null;
+  $('#generatedAccountsBody')?.replaceChildren();
+}
+function clearResetCredentials() {
+  latestResetPasswordExport = null;
+  $('#resetPasswordsCompleteBody')?.replaceChildren();
+  if ($('#downloadResetPasswordsExcelBtn')) $('#downloadResetPasswordsExcelBtn').disabled = true;
+}
+function clearResetInput() {
+  resetPasswordStudentIds = [];
+  $('#resetPasswordRows')?.replaceChildren();
+  if ($('#showResetPasswords')) $('#showResetPasswords').checked = false;
+}
+function clearAuthPassword() {
+  const input = $('#authPasswordInput');
+  if (input) { input.value = ''; input.type = 'password'; }
+  $('#toggleAuthPassword')?.setAttribute('aria-pressed','false');
+  $('#toggleAuthPassword')?.setAttribute('aria-label','Show password');
+}
 function resetState() {
   window.ProfilePhoto?.clear();
+  window.MathsideV10?.resetNotifications?.();
+  ['accountsModal','resetPasswordsModal','resetPasswordsCompleteModal'].forEach(closeDialog);
+  clearGeneratedCredentials();
+  clearResetCredentials();
+  clearResetInput();
+  clearAuthPassword();
   stopStudentGradeWatcher();
   studentLoginAlertsShownFor = null;
   studentWorkspacePollBusy = false;
@@ -885,6 +912,8 @@ function setAuthMode(mode, requestedRole = '') {
   $('#roleField').hidden = true;
   $('#roleSelect').value = requestedRole || 'teacher';
   $('#authSubmit').textContent = signup ? 'Create teacher account' : 'Log in';
+  const pass = $('#authPasswordInput');
+  if (pass) { pass.minLength = signup ? 12 : 8; pass.placeholder = signup ? 'At least 12 characters' : 'Your password'; pass.autocomplete = signup ? 'new-password' : 'current-password'; }
   $('#switchAuth').textContent = signup ? 'Already have an account? Log in' : 'Teacher without an account? Sign up';
 }
 
@@ -908,6 +937,7 @@ $('#authForm').addEventListener('submit', async event => {
 
   if (authMode === 'signup') {
     if (!login.includes('@')) return toast('Teacher accounts must use an email address.', 'orange');
+    if (password.length < 12) return toast('Choose a password with at least 12 characters.', 'orange');
     try {
       await withLoading('Creating your account…', 'Preparing your Mathside workspace.', async () => {
         const { data, error } = await db.auth.signUp({
@@ -952,7 +982,7 @@ $('#authForm').addEventListener('submit', async event => {
     console.error(error);
     if(studentSigningIn && window.StudentUI) StudentUI.message(friendlyErrorMessage(error, 'Could not sign in.'),'danger','Unable to sign in');
     else toast(friendlyErrorMessage(error, 'Could not sign in.'), 'orange');
-  } finally {studentSigningIn = false;}
+  } finally {studentSigningIn = false; clearAuthPassword();}
 });
 
 $$('[data-close]').forEach(btn => btn.addEventListener('click', () => {
@@ -997,11 +1027,11 @@ async function signOut(message) {
   if (!db) returnPublic();
   try {
     await withLoading('Signing you out…', message, async () => {
-      // Start push cleanup while the current session is still available,
-      // but do not make the user wait for that network request to finish.
+      // Attempt push cleanup before revoking the current session. Do not trap
+      // a user in the workspace merely because the network is unreachable.
       try {
         const cleanup = window.MathsidePush?.unregisterForCurrentUser?.({ unsubscribe: true });
-        if (cleanup?.catch) cleanup.catch(() => {});
+        if (cleanup) await Promise.race([cleanup, new Promise(resolve => setTimeout(resolve, 4500))]);
       } catch (_) {}
 
       // Mathside should sign out only this browser/device. Supabase's default
@@ -1015,6 +1045,7 @@ async function signOut(message) {
     toast('Signed out successfully.', 'success');
   } catch (error) {
     console.error(error);
+    window.MathsidePush?.resumeAfterSignOutFailure?.();
     toast(friendlyErrorMessage(error, 'Could not sign out.'), 'orange');
   }
 }
@@ -1599,6 +1630,7 @@ async function buildResetPasswordsExcel(accounts, section) {
 }
 function isIOSDevice(){return /iPad|iPhone|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function downloadPreparedResetExcel(exportFile){
+  if(state.profile?.role!=='teacher'||!$('#resetPasswordsCompleteModal')?.open)return;
   if(!exportFile?.blob||!exportFile?.filename)return toast('The reset Excel file is not ready. Please reset the password again.','orange','Download unavailable');
   if(!window.confirm('This Excel file contains REAL student passwords. Save it only on your private device, do not upload it to GitHub or shared folders, and give each student only their own password. Download now?'))return;
   const url=URL.createObjectURL(exportFile.blob);
@@ -1611,6 +1643,10 @@ function downloadPreparedResetExcel(exportFile){
 }
 let resetPasswordStudentIds=[];
 let latestResetPasswordExport=null;
+$('#authDialog')?.addEventListener('close', clearAuthPassword);
+$('#accountsModal')?.addEventListener('close', clearGeneratedCredentials);
+$('#resetPasswordsModal')?.addEventListener('close', clearResetInput);
+$('#resetPasswordsCompleteModal')?.addEventListener('close', clearResetCredentials);
 function openResetPasswordsModal(section,ids){
   const selected=(ids||[]).map(studentById).filter(Boolean); if(!section||!selected.length)return;
   resetPasswordStudentIds=selected.map(student=>student.id);
@@ -1632,6 +1668,7 @@ $('#showResetPasswords')?.addEventListener('change',event=>{const type=event.cur
 $('#bulkResetPasswordsBtn')?.addEventListener('click',()=>{const section=sectionById(activeRosterSectionId);if(!section)return toast('Open a class roster first.','orange');const ids=studentsForSection(activeRosterSectionId).map(student=>student.id).filter(id=>selectedStudentIds.has(id));if(!ids.length)return toast('Select at least one student first.','orange');openResetPasswordsModal(section,ids);});
 $('#resetPasswordsForm')?.addEventListener('submit',async event=>{
   event.preventDefault(); const section=sectionById(activeRosterSectionId); if(!section)return toast('Open a class roster first.','orange');
+  const credentialOwner=state.user?.id; if(!credentialOwner||state.profile?.role!=='teacher')return;
   const passwordResets=resetPasswordStudentIds.map(studentId=>{const input=document.querySelector(`#resetPasswordRows input[data-reset-password-id="${CSS.escape(studentId)}"]`);return{student_id:studentId,password:String(input?.value||'').trim()};});
   const invalid=passwordResets.find(item=>item.password.length<12||item.password.length>72); if(invalid){const student=studentById(invalid.student_id);return toast(`Enter a password with 12 to 72 characters for ${student?.display_name||'every selected student'}.`,'orange','Password required');}
   const submitBtn=$('#confirmResetPasswordsBtn');
@@ -1640,12 +1677,15 @@ $('#resetPasswordsForm')?.addEventListener('submit',async event=>{
     let result=null,exportError=null; latestResetPasswordExport=null;
     await withLoading('Resetting passwords…',`Applying the password${passwordResets.length===1?'':'s'} you chose.`,async()=>{
       result=await invokeTeacherFunction('reset-student-passwords',{section_id:section.id,password_resets:passwordResets});
+      if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
       const reset=result?.reset||[];
-      if(reset.length){$('#loadingTitle').textContent='Preparing Excel…';$('#loadingMessage').textContent='Creating the reset-password file for download.';try{latestResetPasswordExport=await buildResetPasswordsExcel(reset,section);}catch(error){exportError=error;console.error('RESET PASSWORD EXCEL ERROR',error);}}
+      if(reset.length){$('#loadingTitle').textContent='Preparing Excel…';$('#loadingMessage').textContent='Creating the reset-password file for download.';try{const prepared=await buildResetPasswordsExcel(reset,section);if(state.user?.id===credentialOwner&&state.profile?.role==='teacher')latestResetPasswordExport=prepared;}catch(error){exportError=error;console.error('RESET PASSWORD EXCEL ERROR',error);}}
     });
+    if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'){resetActionButton(submitBtn);return;}
     const reset=result?.reset||[],failures=result?.failures||[];
     if(reset.length){
       await finishActionButton(submitBtn,'Done');
+      if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
       selectedStudentIds.clear();resetPasswordStudentIds=[];closeDialog('resetPasswordsModal');renderClassStudentsModal();renderResetPasswordsComplete(reset,section,exportError);
     }else{
       resetActionButton(submitBtn);
@@ -1865,6 +1905,8 @@ function excelTimestamp(date = new Date()) {
 async function downloadGeneratedAccountsExcel() {
   if (!window.confirm('This Excel file contains REAL student passwords. Keep it private, do not commit or share the complete file, and give each student only their own credentials. Download now?')) return;
   if (!window.ExcelJS) return toast('Excel export could not load. Check your internet connection and try again.', 'orange');
+  const credentialOwner=state.user?.id;
+  if (!credentialOwner || state.profile?.role!=='teacher' || !$('#accountsModal')?.open) return;
   if (!lastGeneratedAccounts.length) return toast('There are no newly generated student credentials to download.', 'orange');
 
   const section = lastGeneratedSection || sectionById(activeSectionId) || {};
@@ -1975,6 +2017,7 @@ async function downloadGeneratedAccountsExcel() {
 
   try {
     const buffer = await workbook.xlsx.writeBuffer();
+    if (state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||!$('#accountsModal')?.open) return;
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -2306,6 +2349,7 @@ $('#studentsFileInput')?.addEventListener('change', async event => {
 
 $('#saveStudentsBtn').addEventListener('click', async () => {
   if (!requireSupabase() || !activeSectionId) return;
+  const credentialOwner=state.user?.id; if(!credentialOwner||state.profile?.role!=='teacher')return;
   const students = currentStudentEntryRows();
   if (!students.length) return toast('Enter at least one student name.', 'orange');
   if (students.length > MAX_STUDENTS_PER_ADD) return toast(`You can generate up to ${MAX_STUDENTS_PER_ADD} student accounts at a time.`, 'orange');
@@ -2316,6 +2360,7 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
     let result = { created: [], failures: [], section: null };
     await withLoading('Creating student accounts…', `Generating ${students.length} secure student account${students.length === 1 ? '' : 's'}.`, async () => {
       for (let start = 0; start < students.length; start += STUDENT_CREATE_BATCH_SIZE) {
+        if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
         const batch = students.slice(start, start + STUDENT_CREATE_BATCH_SIZE);
         try {
           const partial = await invokeTeacherFunction('create-students', {
@@ -2335,6 +2380,7 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
       await refreshTeacher();
     });
 
+    if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'){resetActionButton(submitBtn);return;}
     const created = result.created || [];
     const failures = result.failures || [];
     if (created.length) {
@@ -2344,6 +2390,7 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
     $('#generatedAccountsBody').innerHTML = created.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.gender)}</td><td><b>${esc(s.username)}</b></td><td><b>${esc(s.temporary_password)}</b></td></tr>`).join('');
     if (created.length) {
       await finishActionButton(submitBtn, 'Done');
+      if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
       closeDialog('studentModal');
       openDialog('accountsModal');
     } else {

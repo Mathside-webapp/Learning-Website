@@ -15,6 +15,14 @@
   const PUSH_SYNC_KEY = 'mathside_push_last_sync_v1';
   const PUSH_SYNC_TTL_MS = 6 * 60 * 60 * 1000;
   let pushSyncPromise = null;
+  let registered = null; // verified server save for this account and endpoint in this page
+  let registrationEpoch = 0;
+  let suspending = false;
+  let pendingPushOpen = null;
+  const readLocal = key => {try{return localStorage.getItem(key)||''}catch{return ''}};
+  const writeLocal = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
+  const removeLocal = key => {try{localStorage.removeItem(key)}catch{}};
+  const optedInUser = () => readLocal(PUSH_SYNC_KEY).split(':')[0];
   let busy = false;
   let promptTimer = null;
   let registrationFailure = null;
@@ -109,7 +117,7 @@
     }
     const ok = await subscription.unsubscribe();
     if (!ok) throw errorWithStage('stale-subscription', new Error('Chrome could not replace the old push subscription.'));
-    localStorage.removeItem(PUSH_SYNC_KEY);
+    removeLocal(PUSH_SYNC_KEY);
   }
 
   function describeFailure(error, stage) {
@@ -127,11 +135,12 @@
     return message || 'Mathside could not activate notifications.';
   }
 
+  const safeErrorMessage=error=>String(error?.message||error||'').replace(/https?:\/\/[^\s]+/gi,'[link removed]').replace(/Bearer\s+[^\s]+/gi,'[token removed]').slice(0,400);
   function failureDiagnostic(error, stage) {
     return {
       stage,
       errorName: String(error?.name || 'Error'),
-      errorMessage: String(error?.message || error || '').slice(0, 400),
+      errorMessage: safeErrorMessage(error),
       permission: supported() ? Notification.permission : 'unsupported',
       standalone: isStandalone(),
       secureContext: Boolean(window.isSecureContext),
@@ -187,7 +196,8 @@
         button.disabled = true; button.textContent = 'Repairing…';
         try {
           const reg = await getRegistration({ refresh: true });
-          const key = await fetchVapidPublicKey();
+          if (repair) vapidCache=null;
+      const key = await fetchVapidPublicKey();
           const existing = await reg.pushManager.getSubscription();
           if (existing && !keysMatch(existing, key)) await removeStaleSubscription(existing);
           dlg.close();
@@ -197,15 +207,15 @@
       });
     }
     dlg.querySelector('#mathsidePushRepairExplanation').textContent = describeFailure(error, stage);
-    dlg.querySelector('#mathsidePushRepairStage').textContent = `Failed at: ${stage}. ${error?.name || 'Error'}: ${String(error?.message || '').slice(0, 150)}`;
+    dlg.querySelector('#mathsidePushRepairStage').textContent = `Failed at: ${stage}. ${error?.name || 'Error'}: ${safeErrorMessage(error).slice(0,150)}`;
     const prompt = document.getElementById('mathsidePushPrompt');
     if (prompt?.open) prompt.close();
     if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
   }
 
-  async function saveSubscription(subscription) {
+  async function saveSubscription(subscription, expectedUser, epoch) {
     const user = await currentUser();
-    if (!user) throw new Error('Sign in before enabling app notifications.');
+    if (!user || user.id!==expectedUser || registrationEpoch!==epoch || suspending) throw new Error('Sign in before enabling app notifications.');
     const json = subscription.toJSON();
     const endpoint = String(json.endpoint || subscription.endpoint || '');
     const p256dh = String(json.keys?.p256dh || '');
@@ -220,42 +230,35 @@
       p_platform: navigator.platform || null
     });
     if (error) throw error;
+    if(registrationEpoch!==epoch || suspending || (await currentUser())?.id!==expectedUser) throw new Error('The signed-in account changed.');
+    registered={userId:expectedUser,endpoint};
+    writeLocal(PUSH_SYNC_KEY, `${expectedUser}:${Date.now()}`);
   }
 
   async function syncExistingSubscription({ force = false } = {}) {
-    if (!supported() || Notification.permission !== 'granted') return false;
+    if (suspending || busy || !supported() || Notification.permission !== 'granted') return false;
     const user = await currentUser();
-    if (!user) return false;
+    // Never transfer a device opted in by one account to another silently.
+    if (!user || optedInUser()!==user.id) return false;
+    const epoch=registrationEpoch;
     const registration = await getRegistration();
     const subscription = await registration.pushManager.getSubscription();
-    if (!subscription) return false;
-
-    const syncValue = localStorage.getItem(PUSH_SYNC_KEY) || '';
-    const [syncUserId, syncTime] = syncValue.split(':');
-    const lastSync = syncUserId === user.id ? Number(syncTime || 0) : 0;
-    if (!force && lastSync && Date.now() - lastSync < PUSH_SYNC_TTL_MS) {
-      updateUi();
-      return true;
-    }
+    if (!subscription || suspending || epoch!==registrationEpoch) return false;
+    const lastSync=Number(readLocal(PUSH_SYNC_KEY).split(':')[1]||0);
+    if (!force && registered?.userId===user.id && registered.endpoint===subscription.endpoint && Date.now()-lastSync<PUSH_SYNC_TTL_MS) return true;
     if (pushSyncPromise) return pushSyncPromise;
-
-    pushSyncPromise = (async () => {
-      await saveSubscription(subscription);
-      localStorage.setItem(PUSH_SYNC_KEY, `${user.id}:${Date.now()}`);
-      updateUi();
-      return true;
+    const job=(async()=>{
+      try { await saveSubscription(subscription,user.id,epoch); updateUi(); return true; }
+      catch(error) { if(epoch===registrationEpoch) registered=null; updateUi(); throw error; }
     })();
-
-    try {
-      return await pushSyncPromise;
-    } finally {
-      pushSyncPromise = null;
-    }
+    pushSyncPromise=job;
+    try{return await job}finally{if(pushSyncPromise===job)pushSyncPromise=null}
   }
 
   async function enable({ quiet = false, repair = false } = {}) {
-    if (busy) return false;
+    if (busy || suspending) return false;
     busy = true;
+    const epoch=registrationEpoch;
     let stage = 'compatibility';
     updateUi();
     try {
@@ -292,17 +295,17 @@
         });
       }
       stage = 'database';
-      await saveSubscription(subscription);
-      localStorage.setItem(PUSH_SYNC_KEY, `${user.id}:${Date.now()}`);
-      localStorage.removeItem(PROMPT_KEY);
-      if (studentSession()) localStorage.setItem(studentOfferKey(user), '1');
+      await saveSubscription(subscription,user.id,epoch);
+      removeLocal(PROMPT_KEY);
+      writeLocal(studentOfferKey(user), '1');
       registrationFailure = null;
       if (!quiet && typeof toast === 'function') toast('App alerts enabled on this device.', 'success', 'Notifications enabled');
       updateUi();
       return true;
     } catch (error) {
       stage = error?.mathsideStage || stage;
-      console.warn('Mathside notification registration failed:', stage, error?.name, error?.message);
+      if(epoch===registrationEpoch)registered=null;
+      console.warn('Mathside notification registration failed:', stage, error?.name);
       if (!quiet) showFailureDialog(error, stage);
       updateUi();
       return false;
@@ -313,57 +316,71 @@
   }
 
   async function unregisterForCurrentUser({ unsubscribe = true } = {}) {
-    if (!supported() || typeof db === 'undefined' || !db) return;
+    suspending=true;
+    const cleanupUser=(await currentUser())?.id;
+    registrationEpoch++;
+    registered=null;
+    removeLocal(PUSH_SYNC_KEY);
+    // Stop local delivery promptly, even if the database is unreachable.
+    let localOK=true, serverOK=true;
     try {
-      const registration = await getRegistration();
-      const subscription = await registration.pushManager.getSubscription();
-      const endpoint = subscription?.endpoint || null;
-      if (endpoint) {
-        await db.rpc('mathside_remove_push_subscription', { p_endpoint: endpoint });
-        if (unsubscribe) await subscription.unsubscribe().catch(() => {});
+      if(supported()){
+        const reg=await navigator.serviceWorker.getRegistration();
+        const subscription=await reg?.pushManager.getSubscription();
+        const endpoint=subscription?.endpoint;
+        if(endpoint){
+          if(unsubscribe) {
+            try { localOK=await subscription.unsubscribe() || !(await reg.pushManager.getSubscription()); }
+            catch { localOK=false; }
+          }
+          // A running sync must finish before removing the endpoint, so it cannot
+          // re-create a just-deleted registration. Bound the wait in sign-out.
+          if(pushSyncPromise)await pushSyncPromise.catch(()=>{});
+          if(typeof db!=='undefined'&&db&&cleanupUser&&(await currentUser())?.id===cleanupUser){
+            try {const {error}=await db.rpc('mathside_remove_push_subscription',{p_endpoint:endpoint});serverOK=!error}
+            catch {serverOK=false}
+          }
+        }
       }
-    } catch (error) {
-      console.warn('Mathside push cleanup:', error);
-    }
-    localStorage.removeItem(PUSH_SYNC_KEY);
+    }catch{localOK=false;serverOK=false}
     updateUi();
+    return {localOK,serverOK};
   }
 
   async function disable() {
-    if (busy) return;
-    busy = true;
-    updateUi();
+    if (busy) return false;
+    busy=true;
     try {
-      await unregisterForCurrentUser({ unsubscribe: true });
-      localStorage.setItem(PROMPT_KEY, '1');
-      if (studentSession()) {
-        const user = await currentUser();
-        if (user) localStorage.setItem(studentOfferKey(user), '1');
+      const result=await unregisterForCurrentUser({unsubscribe:true});
+      const user=await currentUser();
+      if(user)writeLocal(studentOfferKey(user),'1');
+      if(result.localOK && result.serverOK) {
+        if(typeof toast==='function')toast('App notifications were turned off on this device.','success','Notifications off');
+        return true;
       }
-      localStorage.removeItem(PUSH_SYNC_KEY);
-      if (typeof toast === 'function') toast('App notifications were turned off on this device.', 'success', 'Notifications off');
-    } finally {
-      busy = false;
-      updateUi();
-    }
+      if(typeof toast==='function')toast('Alert cleanup could not be fully confirmed. Check device notification settings and retry.','orange','Alerts need attention');
+      return false;
+    }finally{suspending=false;busy=false;updateUi()}
   }
 
   async function status() {
-    if (!supported()) return { supported: false, enabled: false, permission: 'unsupported' };
-    const registration = await getRegistration();
-    const subscription = await registration.pushManager.getSubscription();
+    if (!supported()) return {supported:false,enabled:false,permission:'unsupported',subscribed:false};
+    const registration=await getRegistration();
+    const subscription=await registration.pushManager.getSubscription();
+    const user=await currentUser();
     return {
-      supported: true,
-      enabled: Notification.permission === 'granted' && Boolean(subscription),
-      permission: Notification.permission,
-      standalone: isStandalone()
+      supported:true,
+      enabled: Notification.permission==='granted' && Boolean(subscription) && Boolean(user) && registered?.userId===user.id && registered.endpoint===subscription.endpoint && !suspending,
+      subscribed:Boolean(subscription),
+      permission:Notification.permission,
+      standalone:isStandalone()
     };
   }
 
   function setStudentPushHint(message) {
     const hint = document.getElementById('mathsideStudentPushHint');
     if (!hint) return;
-    hint.hidden = !studentSession();
+    hint.hidden = false;
     hint.querySelector('span').textContent = message;
   }
 
@@ -385,7 +402,7 @@
     if (!button) return;
     if (!supported()) {
       // Keep setup guidance discoverable for students on unsupported browsers.
-      button.hidden = !studentSession();
+      button.hidden = false;
       button.disabled = false;
       button.classList.remove('push-enabled');
       labelAlerts(button, iosDevice() && !isStandalone() ? 'Set up iPhone alerts' : 'Phone alerts help');
@@ -433,11 +450,7 @@
       </div>`;
     document.body.appendChild(dialog);
     dialog.querySelector('#mathsidePushLaterBtn')?.addEventListener('click', async () => {
-      localStorage.setItem(PROMPT_KEY, '1');
-      if (studentSession()) {
-        const user = await currentUser();
-        if (user) localStorage.setItem(studentOfferKey(user), '1');
-      }
+      const user=await currentUser();if(user)writeLocal(studentOfferKey(user),'1');
       dialog.close();
     });
     dialog.querySelector('#mathsidePushEnableBtn')?.addEventListener('click', async () => {
@@ -450,16 +463,17 @@
     clearTimeout(promptTimer);
     promptTimer = setTimeout(async () => {
       try {
-        const student = studentSession();
-        if ((!isStandalone() && !student) || !supported() || Notification.permission === 'denied') return;
+        if (!supported() || Notification.permission === 'denied' || suspending) return;
         const user = await currentUser();
         if (!user) return;
-        if (student ? localStorage.getItem(studentOfferKey(user)) === '1' : localStorage.getItem(PROMPT_KEY) === '1') return;
+        if(optedInUser()===user.id){await syncExistingSubscription().catch(()=>{});}
+        if (readLocal(studentOfferKey(user))==='1') return;
         const info = await status();
         if (info.enabled) {
           await syncExistingSubscription().catch(() => {});
           return;
         }
+        if(document.querySelector('dialog[open]'))return;
         ensurePromptDialog();
         const dialog = document.getElementById('mathsidePushPrompt');
         if (dialog && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
@@ -470,49 +484,36 @@
   }
 
   async function handlePushOpen(detail = {}) {
-    const notificationId = String(detail.notificationId || '');
-    try {
-      let storedNotice = null;
-      if (notificationId && typeof db !== 'undefined' && db) {
-        // The trusted stored notification supplies the destination. Do not put
-        // private clearing reasons into the push payload or query string.
-        const { data } = await db.from('mathside_notifications')
-          .select('id,title,type').eq('id', notificationId)
-          .eq('user_id', (await currentUser())?.id || '').maybeSingle();
-        storedNotice = data;
-        await db.rpc('mathside_mark_notifications_read', { p_ids: [notificationId] });
-      }
-      await window.MathsideV10?.refreshNotifications?.();
-      if (storedNotice && typeof window.MathsideV10?.routeNotification === 'function') {
-        window.MathsideV10.routeNotification(storedNotice);
-        return;
-      }
-      if (detail.type === 'feedback' && typeof showStudentPanel === 'function' && state?.profile?.role === 'student') {
-        showStudentPanel('feedback');
-      } else if (detail.relatedAssignmentId && state?.profile?.role === 'student') {
-        showStudentPanel('todo');
-      } else if (state?.profile?.role === 'teacher' && typeof showTeacherView === 'function') {
-        showTeacherView('submissions');
-      }
-    } catch (error) {
-      console.warn('Mathside push deep link:', error);
+    const notificationId=String(detail.notificationId||'');
+    const user=await currentUser();
+    if(!user || typeof state==='undefined' || state.user?.id!==user.id || !state.profile){
+      if(notificationId)pendingPushOpen={notificationId};
+      return;
     }
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(notificationId)){
+      await window.MathsideV10?.refreshNotifications?.({force:true});return;
+    }
+    try{
+      const {data,error}=await db.from('mathside_notifications').select('id,title,type').eq('id',notificationId).eq('user_id',user.id).maybeSingle();
+      if(error||!data||state.user?.id!==user.id)return;
+      const result=await db.rpc('mathside_mark_notifications_read',{p_ids:[notificationId]});
+      if(result.error||state.user?.id!==user.id)return;
+      await window.MathsideV10?.refreshNotifications?.({force:true});
+      if(state.user?.id===user.id)window.MathsideV10?.routeNotification?.(data);
+    }catch(error){console.warn('Mathside push deep link:',error?.name)}
   }
-
-  function consumePushQuery() {
-    const url = new URL(location.href);
-    const notificationId = url.searchParams.get('push_notification');
-    if (!notificationId) return;
-    const detail = {
-      notificationId,
-      type: url.searchParams.get('push_type') || '',
-      relatedAssignmentId: url.searchParams.get('assignment') || ''
-    };
-    url.searchParams.delete('push_notification');
-    url.searchParams.delete('push_type');
-    url.searchParams.delete('assignment');
-    history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
-    setTimeout(() => handlePushOpen(detail), 1800);
+  function consumePushQuery(){
+    const url=new URL(location.href);
+    const notificationId=url.searchParams.get('push_notification');
+    if(!notificationId)return;
+    url.searchParams.delete('push_notification');url.searchParams.delete('push_type');url.searchParams.delete('assignment');
+    history.replaceState({},'',url.pathname+url.search+url.hash);
+    pendingPushOpen={notificationId};
+    settlePendingPush();
+  }
+  function settlePendingPush(){
+    if(!pendingPushOpen||typeof state==='undefined'||!state.user||!state.profile)return;
+    const detail=pendingPushOpen;pendingPushOpen=null;handlePushOpen(detail);
   }
 
   function bindNotificationButton() {
@@ -528,6 +529,7 @@
         return;
       }
       try {
+        if(Notification.permission==='default'){await enable();return;}
         const info = await status();
         if (info.enabled) await disable();
         else await enable();
@@ -555,20 +557,17 @@
     consumePushQuery();
     // Re-offer opt-in once for signed-in students, including browser users.
     // Never call Notification.requestPermission without a button tap.
-    const studentApp = document.getElementById('studentApp');
-    if (studentApp) {
-      new MutationObserver(() => {
-        if (!studentApp.hidden && studentSession()) maybeOfferPush();
-      }).observe(studentApp, { attributes: true, attributeFilter: ['hidden'] });
+    for(const app of [document.getElementById('studentApp'),document.getElementById('teacherApp')]){
+      if(app)new MutationObserver(()=>{if(!app.hidden){settlePendingPush();maybeOfferPush();}}).observe(app,{attributes:true,attributeFilter:['hidden']});
     }
-    setTimeout(() => { if (studentSession()) maybeOfferPush(); }, 3000);
+    setTimeout(()=>{settlePendingPush();maybeOfferPush()},3000);
   });
 
   document.getElementById('studentNotificationBtn')?.addEventListener('click', () => setTimeout(updateUi, 10));
   window.addEventListener('appinstalled', () => maybeOfferPush());
   window.addEventListener('focus', () => {
     updateUi();
-    if (Notification.permission === 'granted') syncExistingSubscription().catch(() => {});
+    if (supported() && Notification.permission === 'granted') syncExistingSubscription().catch(() => {});
   });
   navigator.serviceWorker?.addEventListener('message', event => {
     if (event.data?.type === 'MATHSIDE_PUSH_OPEN') handlePushOpen(event.data);
@@ -577,13 +576,18 @@
   if (typeof db !== 'undefined' && db) {
     db.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+        if(event==='SIGNED_IN'||event==='INITIAL_SESSION')suspending=false;
         setTimeout(() => {
           syncExistingSubscription().catch(() => {});
           maybeOfferPush();
           updateUi();
         }, 1000);
       }
-      if (event === 'SIGNED_OUT') updateUi();
+      if(event==='SIGNED_OUT'){
+        registrationEpoch++;registered=null;suspending=false;removeLocal(PUSH_SYNC_KEY);pendingPushOpen=null;
+        for(const id of ['mathsidePushPrompt','mathsidePushRepairDialog']){const dlg=document.getElementById(id);if(dlg?.open)dlg.close()}
+        updateUi();
+      }
     });
   }
 
@@ -594,6 +598,7 @@
     syncExistingSubscription,
     unregisterForCurrentUser,
     maybeOfferPush,
+    resumeAfterSignOutFailure:()=>{suspending=false;updateUi()},
     getDiagnostic: () => registrationFailure
   };
 })();
