@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v83-cleanup';
+const CACHE_NAME = 'mathside-pwa-v84-safe-updates';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -19,7 +19,7 @@ const APP_SHELL = [
   "./js/student-popups.js?v=83-cleanup",
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
-  "./js/student-notebook.js?v=80-note-equations",
+  "./js/student-notebook.js?v=84-safe-updates",
   "./js/app.js?v=83-cleanup",
   "./js/competency-tracker.js?v=83-cleanup",
   "./js/v15-performance-tasks.js?v=82-photo-management",
@@ -271,7 +271,7 @@ const APP_SHELL = [
   "./assets/empty-states/archive.png",
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
-  "./js/pwa.js?v=58-loading",
+  "./js/pwa.js?v=84-safe-updates",
   "./js/push-notifications.js?v=83-cleanup",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
@@ -302,9 +302,25 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (!['MATHSIDE_APPLY_UPDATE', 'SKIP_WAITING'].includes(event.data?.type)) return;
+  // Activating a waiting worker affects every tab in its scope. Acknowledge
+  // only when the requester is the sole open Mathside window.
+  event.waitUntil((async () => {
+    try {
+      const source = event.source;
+      if (!source || !source.id) return;
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const others = windows.filter(client => client.id !== source.id
+        && client.url.startsWith(self.registration.scope));
+      if (others.length) {
+        source.postMessage({ type: 'MATHSIDE_UPDATE_BLOCKED' });
+        return;
+      }
+      await self.skipWaiting();
+    } catch (_) {
+      event.source?.postMessage({ type: 'MATHSIDE_UPDATE_FAILED' });
+    }
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -343,7 +359,7 @@ self.addEventListener('fetch', (event) => {
   // Same-origin assets: network first so CSS/JS edits appear quickly, cache as fallback.
   event.respondWith((async () => {
     try {
-      const fresh = await fetch(request);
+      const fresh = await fetch(request, {cache: 'no-cache'});
       if (fresh && fresh.ok) {
         const cache = await caches.open(CACHE_NAME);
         cache.put(request, fresh.clone());
