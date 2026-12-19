@@ -241,7 +241,7 @@
             <span aria-hidden="true" class="pwa-platform-arrow">›</span>
           </button>
           <p id="pwaDesktopInstallHint" role="status" hidden>If no install prompt appears, choose Install app or Add to Home screen from your browser menu.</p>
-          <p class="pwa-platform-footer">Official Mathside download</p>
+          <p class="pwa-platform-footer">Official Mathside download · Android APK is for Android only.</p><div class="ms-policy-install ms-privacy"><p>Install only on a device you are allowed to use. Optional device permissions can be changed in settings.</p><nav class="ms-policy-links"><a href="./privacy.html#privacy" target="_blank" rel="noopener">Privacy policy</a><a href="./privacy.html#terms" target="_blank" rel="noopener">Terms &amp; conditions</a></nav></div>
         </div>`;
       document.body.appendChild(dialog);
       dialog.querySelector('#pwaInstallHelpCloseBtn').addEventListener('click', () => dialog.close());
