@@ -1894,7 +1894,7 @@
       const links = await signedLinks('mathside-submission-proofs', submissionOutputPaths(submission), 1800);
       const wrap = $('#reviewProofWrap');
       if ($('#reviewProofLabel')) $('#reviewProofLabel').textContent = 'PERFORMANCE TASK OUTPUT';
-      $('#reviewProofLinks').innerHTML = links.map((x,i)=>`<a class="btn btn-light" href="${esc(x.url)}" target="_blank" rel="noopener">Open output picture ${i+1}</a>`).join('') + performanceClassResourceLinks(submission);
+      $('#reviewProofLinks').innerHTML = links.map((x,i)=>`<a class="btn btn-light" data-proof-path="${esc(x.path)}" href="${esc(x.url)}" target="_blank" rel="noopener">Open output picture ${i+1}</a>`).join('') + performanceClassResourceLinks(submission);
       wrap.hidden = !links.length && !(a.collaboration_mode === 'class' && (submission.class_video_url || submission.class_project_url));
       if (a.collaboration_mode === 'class') await loadClassScoresForReview(a.id, submission.status === 'graded');
       const allowAgainBtn = $('#allowResubmissionBtn');

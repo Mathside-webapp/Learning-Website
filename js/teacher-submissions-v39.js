@@ -95,7 +95,7 @@
   function createLayout() {
     const box = dialog.querySelector('.modal-box');
     layout=document.createElement('div'); layout.className='ms39-review-layout';
-    layout.innerHTML=`<div class="ms39-review-top"><div class="ms39-review-identity"></div><div class="ms39-review-actions"><span id="ms39ReviewStatus"></span><button type="button" id="ms39Close" title="Close review" aria-label="Close review">×</button></div></div><div class="ms39-review-tabs"><button type="button" data-ms39-tab="submission" class="active">Submission</button><button type="button" data-ms39-tab="questions">Question scores</button><button type="button" data-ms39-tab="history">Details</button><button type="button" data-ms39-tab="remarks">Remarks</button></div><div class="ms39-review-grid"><div class="ms39-image-side"><div class="ms39-viewer" id="ms39Viewer"><div id="ms39Media"></div><div class="ms39-viewer-tools"><button type="button" data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button><span id="ms39Zoom">100%</span><button type="button" data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button><a id="ms39External" target="_blank" rel="noopener" title="Open original file" aria-label="Open original file">↗</a></div><button type="button" class="ms39-image-prev" id="ms39ImagePrev" title="Previous image" aria-label="Previous image">‹</button><button type="button" class="ms39-image-next" id="ms39ImageNext" title="Next image" aria-label="Next image">›</button></div><div id="ms39Thumbs" class="ms39-thumbs"></div><div class="ms39-original-links"></div><div class="ms39-detail" hidden></div></div><div class="ms39-grade-side"><div class="ms39-score-head"><h3>Checking &amp; scoring</h3><span id="ms39LiveScore"></span></div><div class="ms39-answers"></div><div class="ms39-team"></div><div class="ms39-grade"></div></div></div>`;
+    layout.innerHTML=`<div class="ms39-review-top"><div class="ms39-review-identity"></div><div class="ms39-review-actions"><span id="ms39ReviewStatus"></span><button type="button" id="ms39Close" title="Close review" aria-label="Close review">×</button></div></div><div class="ms39-review-tabs"><button type="button" data-ms39-tab="submission" class="active">Submission</button><button type="button" data-ms39-tab="questions">Question scores</button><button type="button" data-ms39-tab="history">Details</button><button type="button" data-ms39-tab="remarks">Remarks</button></div><div class="ms39-review-grid"><div class="ms39-image-side"><div class="ms39-viewer" id="ms39Viewer"><div id="ms39Media"></div><div class="ms39-viewer-tools"><button type="button" data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button><span id="ms39Zoom">100%</span><button type="button" data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button><a id="ms39External" target="_blank" rel="noopener" title="Open original file" aria-label="Open original file">↗</a></div><button type="button" class="ms39-image-prev" id="ms39ImagePrev" title="Previous image" aria-label="Previous image">‹</button><button type="button" class="ms39-image-next" id="ms39ImageNext" title="Next image" aria-label="Next image">›</button></div><div id="ms39Thumbs" class="ms39-thumbs"></div><div id="ms82PhotoAction"></div><div class="ms39-original-links"></div><div class="ms39-detail" hidden></div></div><div class="ms39-grade-side"><div class="ms39-score-head"><h3>Checking &amp; scoring</h3><span id="ms39LiveScore"></span></div><div class="ms39-answers"></div><div class="ms39-team"></div><div class="ms39-grade"></div></div></div>`;
     box.append(layout);
     const id=layout.querySelector('.ms39-review-identity');
     move('reviewSubmissionStudentName',id); move('reviewSubmissionTitle',id); move('reviewSubmissionMeta',id);
@@ -126,6 +126,7 @@
     }
     by('ms39ImagePrev').disabled=imageIndex===0;by('ms39ImageNext').disabled=imageIndex>=gallery.length-1;
     by('ms39Thumbs').innerHTML=gallery.map((g,i)=>`<button type="button" data-ms39-image="${i}" aria-label="Open file ${i+1}" class="${i===imageIndex?'active':''}">${g.pdf?'PDF':`<img alt="" src="${safe(g.href)}">`}<span>${i+1}</span></button>`).join('')+(gallery.length?`<small>${gallery.length} file${gallery.length===1?'':'s'}</small>`:'');applyZoom();
+    window.MathsidePhotoManagement?.renderReviewControl(by('ms82PhotoAction'),current,state.submissions.find(s=>s.id===selected));
   }
   function compactQuestions() {
     dialog.querySelectorAll('#reviewSubmissionAnswers [data-review-question]').forEach((row,i)=>{
@@ -162,7 +163,7 @@
     const s=state.submissions.find(s=>s.id===activeSubmissionId); if(!s)return;
     selected=s.id;dirty=false;imageIndex=0;zoom=1;
     window.ProfilePhoto?.review(by('reviewSubmissionStudentName'),studentById(s.student_id));
-    gallery=Array.from(by('reviewProofLinks').querySelectorAll('a[href]')).filter(a=>/^Open (solution|output picture)/i.test(a.textContent.trim())).map(a=>({href:a.href,pdf:/\.pdf(?:\?|$)/i.test(a.href)}));
+    gallery=Array.from(by('reviewProofLinks').querySelectorAll('a[href]')).filter(a=>/^Open (solution|output picture)/i.test(a.textContent.trim())).map(a=>({href:a.href,path:a.dataset.proofPath,pdf:/\.pdf(?:\?|$)/i.test(a.href)}));
     by('ms39ReviewStatus').innerHTML=status(s)+(late(s)?tag(s,'late','Late'):'');
     renderMedia();compactQuestions();updateScore();updateQuestionOptions();drawQueue();
     const rubric=assignment(s)?.rubric_path, details=layout.querySelector('.ms39-original-links');
@@ -204,5 +205,12 @@
   dialog.addEventListener('click',e=>{if(isInline()&&dirty&&e.target.closest('[data-close="reviewSubmissionModal"]')&&!window.confirm('Discard unsaved checking changes?')){e.preventDefault();e.stopImmediatePropagation();}},true);
   // Sign-out must not leave a previous account's selected work in the DOM.
   db?.auth?.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'&&isInline()){closeDialog('reviewSubmissionModal');by('reviewProofLinks').replaceChildren();by('reviewSubmissionAnswers').replaceChildren();by('teacherScoreInput').value='';by('teacherFeedbackInput').value='';}});
-  window.MathsideSubmissionsV39={isReviewOpen:()=>opening||(isInline()&&dialog.open)};
+  window.MathsideSubmissionsV39={isReviewOpen:()=>opening||(isInline()&&dialog.open),
+    detachPhoto(path){
+      if(!isInline()||!dialog.open)return;
+      Array.from(by('reviewProofLinks').querySelectorAll('[data-proof-path]')).filter(a=>a.dataset.proofPath===path).forEach(a=>a.remove());
+      if(!gallery.some(g=>g.path===path))return;
+      gallery=gallery.filter(g=>g.path!==path);imageIndex=Math.max(0,Math.min(imageIndex,gallery.length-1));zoom=1;renderMedia();
+    }
+  };
 })();

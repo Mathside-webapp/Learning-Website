@@ -96,6 +96,9 @@
       xhr.send(file);
     });
   }
-  window.MathsideR2={from,transfer};
+  window.MathsideR2={from,transfer,
+    listPhotos(filters={}) { return request("list-photos","mathside-submission-proofs","",{extra:filters}); },
+    deletePhoto(path) { return request("delete-photo","mathside-submission-proofs",path); }
+  };
 })();
 function mathsideStorage(bucket) { return window.MathsideR2.from(bucket); }
