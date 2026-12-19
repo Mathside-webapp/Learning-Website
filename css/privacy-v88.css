@@ -33,3 +33,5 @@
 .ms-privacy-status{min-height:20px;color:#734720;font-size:13px;overflow-wrap:anywhere}
 .ms-policy-install{font-size:12px;margin-top:10px;text-align:center;color:#705947}
 @media(max-width:520px){.ms-privacy-footer{flex-direction:column;align-items:flex-start}.ms-privacy-footer nav{justify-content:flex-start}.ms-privacy-dialog{border-radius:19px}.ms-privacy-head h2{font-size:24px}}
+
+.ms-cookie-note[hidden]{display:none!important}
