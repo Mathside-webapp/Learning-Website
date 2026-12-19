@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v92-status';
+const CACHE_NAME = 'mathside-pwa-v93-account';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -77,7 +77,7 @@ const APP_SHELL = [
   "./js/teacher-submissions-v39.js?v=82-photo-management",
   "./",
   "./index.html",
-  "./css/teacher-pixelmatch-v27.css?v=27.2",
+  "./css/teacher-pixelmatch-v27.css?v=93-account",
   "./css/teacher-fixed-sidebar-v28.css?v=28.0",
   "./css/teacher-compact-v29.css?v=29.0",
   "./css/teacher-live-submissions-v30.css?v=30.0",
@@ -103,7 +103,7 @@ const APP_SHELL = [
   "./assets/teacher-pixelmatch/mathside-sidebar-waves-v31.png",
   "./assets/teacher-pixelmatch/mathside-hero-desk-fitted-v31.png",
   "./js/teacher-live-submissions-v30.js?v=70",
-  "./js/teacher-pixelmatch-v27.js?v=44.0",
+  "./js/teacher-pixelmatch-v27.js?v=93-account",
   "./assets/teacher-pixelmatch/class-orange.png",
   "./assets/teacher-pixelmatch/class-green.png",
   "./assets/teacher-pixelmatch/class-blue.png",

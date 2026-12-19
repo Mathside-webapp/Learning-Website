@@ -99,19 +99,41 @@
  }
  // Accessible search and original teacher workflows stay delegated to existing app.js.
  $('pmSidebarNotifications')?.addEventListener('click',()=>$('teacherNotificationBtn')?.click());
- $('pmAccountNotifications')?.addEventListener('click',()=>{$('pmAccountMenu').hidden=true;$('teacherNotificationBtn')?.click();});
- $('pmAccountSignout')?.addEventListener('click',()=>$('teacherSignout')?.click());
- $('pmAccountToggle')?.addEventListener('click',()=>{
-   const menu=$('pmAccountMenu');menu.hidden=!menu.hidden;
-   $('pmAccountToggle').setAttribute('aria-expanded',String(!menu.hidden));
+ const accountMenu=$('pmAccountMenu'),accountToggle=$('pmAccountToggle');
+ function syncAccountIdentity(){
+   if(!active()||!accountMenu||accountMenu.hidden)return;
+   const name=String(state.profile?.display_name||'Teacher').trim()||'Teacher';
+   $('pmAccountName').textContent=name;
+   $('pmAccountEmail').textContent=String(state.user?.email||'Teacher account');
+   const source=$('teacherPhotoFace'),avatar=$('pmAccountAvatar');
+   avatar.textContent=name.split(/\s+/).slice(0,2).map(word=>word[0]?.toUpperCase()||'').join('');
+   const portrait=source?.querySelector('img.mp-image');
+   if(portrait){const img=portrait.cloneNode(false);img.removeAttribute('id');img.alt='';avatar.append(img);}
+ }
+ function closeAccount(returnFocus=false){
+   if(!accountMenu||accountMenu.hidden)return;
+   accountMenu.hidden=true;accountToggle?.setAttribute('aria-expanded','false');
+   if(returnFocus)accountToggle?.focus({preventScroll:true});
+ }
+ $('pmAccountSignout')?.addEventListener('click',()=>{closeAccount();$('teacherSignout')?.click();});
+ accountToggle?.addEventListener('click',e=>{
+   if(!accountMenu)return;
+   if(!accountMenu.hidden){closeAccount();return;}
+   accountMenu.hidden=false;accountToggle.setAttribute('aria-expanded','true');syncAccountIdentity();
+   if(e.detail===0)accountMenu.querySelector('button')?.focus({preventScroll:true});
  });
- document.addEventListener('click',e=>{
-   if(!e.target.closest('#pmAccountToggle,#pmAccountMenu')){
-     const menu=$('pmAccountMenu');if(menu)menu.hidden=true;
-     $('pmAccountToggle')?.setAttribute('aria-expanded','false');
-   }
+ const accountFace=$('teacherPhotoFace');
+ if(accountFace)new MutationObserver(syncAccountIdentity).observe(accountFace,{childList:true,subtree:true});
+ document.addEventListener('click',e=>{if(!e.target.closest('#pmAccountToggle,#pmAccountMenu'))closeAccount();});
+ document.addEventListener('keydown',e=>{
+   if(!accountMenu||accountMenu.hidden)return;
+   if(e.key==='Escape'){e.preventDefault();closeAccount(true);return;}
+   if(!accountMenu.contains(document.activeElement))return;
+   const buttons=[...accountMenu.querySelectorAll('button')];const index=buttons.indexOf(document.activeElement);
+   const next=e.key==='ArrowDown'?(index+1)%buttons.length:e.key==='ArrowUp'?(index-1+buttons.length)%buttons.length:e.key==='Home'?0:e.key==='End'?buttons.length-1:-1;
+   if(next>=0){e.preventDefault();buttons[next]?.focus({preventScroll:true});}
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pmAccountMenu'))$('pmAccountMenu').hidden=true;});
+ document.addEventListener('focusin',e=>{if(!accountMenu?.hidden&&!e.target.closest('#pmAccountToggle,#pmAccountMenu'))closeAccount();});
  // V28: the teacher Settings entry and its preferences popup have been retired.
  // Keep the sidebar notification badge in sync with the existing async notification refresh.
  const notif=$('teacherNotificationBadge');if(notif){new MutationObserver(syncSidebar).observe(notif,{attributes:true,childList:true,characterData:true,subtree:true});}
