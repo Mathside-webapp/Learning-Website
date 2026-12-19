@@ -3,14 +3,14 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v90-policy-popup';
+const CACHE_NAME = 'mathside-pwa-v91-account';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./privacy.html",
-  "./css/privacy-v88.css?v=90",
+  "./css/privacy-v88.css?v=91-account",
   "./css/privacy-v88.css",
-  "./js/privacy-v88.js?v=90",
+  "./js/privacy-v88.js?v=91-account",
   "./js/privacy-public-v88.js",
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
@@ -28,7 +28,7 @@ const APP_SHELL = [
   "./js/app.js?v=89-security",
   "./js/competency-tracker.js?v=83-cleanup",
   "./js/v15-performance-tasks.js?v=82-photo-management",
-  "./js/v10-features.js?v=89-security",
+  "./js/v10-features.js?v=91-account",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
   "./assets/portal/exi-home.webp",
@@ -277,7 +277,7 @@ const APP_SHELL = [
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
   "./js/pwa.js?v=88-privacy",
-  "./js/push-notifications.js?v=89-security",
+  "./js/push-notifications.js?v=91-account",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
   "./css/v15-performance-calendar.css?v=15.11",

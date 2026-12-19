@@ -58,8 +58,10 @@ async function testPush(){
  const api=window.MathsidePush;
  assert.equal(await api.enable({quiet:true}),false);
  assert.equal((await api.status()).enabled,false);
+ assert.equal(api.getDiagnostic().stage,'database');
  fail=false;
- assert.equal(await api.enable({quiet:true}),true);
+ assert.equal(await api.enable({quiet:true,repair:true}),true);
+ assert.equal(api.getDiagnostic(),null);
  assert.equal((await api.status()).enabled,true);
  const before=saved;user={id:'student-b'};
  assert.equal(await api.syncExistingSubscription({force:true}),false);

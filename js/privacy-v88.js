@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const by=id=>document.getElementById(id), noticeKey='mathside_cookie_preferences_v90';
+const by=id=>document.getElementById(id), noticeKey='mathside_cookie_preferences';
 let policy=null, policyFetch=null, lastIdentity='', busy=false, currentMode='';
 const client=()=>typeof db!=='undefined'?db:null;
 const identity=()=>typeof state!=='undefined'?state.user?.id:null;
@@ -43,17 +43,25 @@ async function showCenter(){
  await getPolicy();
 }
 async function showPermissions(){
- open('Device permissions','Optional permissions are controlled by your device.',
- '<div class="ms-privacy-row"><div><strong>Phone notifications</strong><p id="msPrivacyPushState">Checking…</p></div><button type="button" id="msPrivacyPush" disabled>Manage</button></div>'+
- '<div class="ms-privacy-row"><div><strong>Camera and files</strong><p>Access is requested when you choose to upload a photo or take a picture. Change permissions in your device or browser settings.</p></div></div><p class="ms-privacy-note">Turning off phone alerts does not remove in-app notifications.</p><button type="button" data-privacy-action="center">Back</button>','permissions');
- const uid=identity();const render=async()=>{try{
-  const info=await window.MathsidePush?.status?.();
-  if(currentMode!=='permissions'||uid!==identity())return;
-  const b=by('msPrivacyPush'), p=by('msPrivacyPushState');if(!b||!p)return;
-  p.textContent=!info?.supported?'Unsupported on this device. Use a compatible browser or iOS home-screen app.':info.enabled?'Enabled on this device.':info.permission==='denied'?'Blocked in device/browser settings.':'Not enabled on this device.';
-  b.textContent=info?.enabled?'Turn off':'Enable';b.disabled=!info?.supported||info.permission==='denied';
-  b.onclick=async()=>{b.disabled=true;try{if(info.enabled)await window.MathsidePush.disable();else await window.MathsidePush.enable();}finally{if(currentMode==='permissions')render()}};
- }catch{if(by('msPrivacyPushState'))by('msPrivacyPushState').textContent='Unable to read permission status. Try again when connected.'}};
+ if(!identity())return;
+ open('Notification settings','Manage phone alerts on this device.',
+ '<div class="ms-privacy-row"><div><strong>Phone notifications</strong><p id="msPrivacyPushState" role="status">Checking…</p></div><button type="button" id="msPrivacyPush" disabled>Enable</button></div>'+
+ '<div class="ms-privacy-actions"><button type="button" id="msPrivacyRepair" hidden>Repair and retry</button></div>'+
+ '<div class="ms-privacy-row"><div><strong>Camera and files</strong><p>Access is requested when you upload a photo or take a picture. Change permissions in your device or browser settings.</p></div></div><p class="ms-privacy-note">In-app notifications remain available even when phone alerts are off.</p><button type="button" data-privacy-action="center">Back</button>','permissions');
+ const uid=identity(),button=by('msPrivacyPush'),retry=by('msPrivacyRepair'),message=by('msPrivacyPushState'),api=window.MathsidePush;
+ const active=()=>currentMode==='permissions'&&uid===identity()&&by('msPrivacyPush')===button;
+ let running=false;
+ const act=async(fn)=>{if(running||!active())return;running=true;button.disabled=retry.disabled=true;message.textContent='Updating…';try{const ok=await fn();if(active())setStatus(ok?'Notification settings updated.':'Could not complete the change. Check the status below.')}catch{if(active())setStatus('Could not complete the change. Try again when connected.')}finally{running=false;if(active())await render()}};
+ const render=async()=>{
+  let info,unreachable=false;try{info=await api?.status?.()}catch{unreachable=true}
+  if(!active())return;
+  const diagnostic=api?.getDiagnostic?.(),supported=info?.supported??(unreachable&&!!api);
+  message.textContent=info?.enabled?'Enabled on this device.':info?.permission==='denied'?'Blocked in device/browser settings.':!supported?'Unsupported on this device. Use a compatible browser or iOS home-screen app.':diagnostic?.explanation||(unreachable?'Unable to check phone alerts. Try repairing while connected.':'Not enabled on this device.');
+  button.textContent=info?.enabled?'Turn off':'Enable';button.disabled=running||!supported||info?.permission==='denied'||unreachable;
+  retry.hidden=!supported||info?.enabled||info?.permission==='denied'||(!diagnostic&&!unreachable);retry.disabled=running;
+  button.onclick=()=>act(()=>info?.enabled?api.disable():api.enable({quiet:true}));
+  retry.onclick=()=>act(()=>api.enable({quiet:true,repair:true}));
+ };
  render();
 }
 const options=[['access','Access or copy'],['correction','Correction'],['restriction','Objection or restriction'],['erasure','Erasure or blocking'],['withdrawal','Withdraw optional consent'],['account_deletion','Account deletion']];
@@ -109,17 +117,33 @@ dialog.addEventListener('click',e=>{const b=e.target.closest('[data-privacy-acti
  case 'archive':dialog.close();if(role()==='teacher')showTeacherView('archive');break;
  case 'profile':dialog.close();by('teacherPhoto')?.click();break;
  }});
-document.addEventListener('click',e=>{if(e.target.closest('[data-open-privacy]'))showCenter();if(e.target.closest('[data-open-student-privacy]'))teacher()});
+document.addEventListener('click',e=>{
+ const control=e.target.closest('[data-open-privacy],[data-open-push-settings]');
+ if(control){
+  const menu=control.closest('#pmAccountMenu');
+  if(menu){menu.hidden=true;by('pmAccountToggle')?.setAttribute('aria-expanded','false');by('pmAccountToggle')?.focus()}
+  if(control.hasAttribute('data-open-push-settings'))showPermissions();else showCenter();
+ }
+});
 // Public policy content lives in the app shell: no fetch, new tab or navigation required.
 const storage=by('msCookieNote'),policyDialog=by('msPolicyDialog'),policyBody=by('msPolicyBody'),policyScroll=by('msPolicyScroll'),policyTemplate=by('msPolicyContent');
 const policySections=new Set(['privacy','terms','storage','contact','deletion','retention']);
 let policyTrigger=null,policyMode='',memoryChoice=null;
 function readCookiePreference(){
- try{const value=JSON.parse(localStorage.getItem(noticeKey)||'null');if(value?.version===90&&value.essential===true&&value.optional===false)return value}catch{}
+ try{
+  const valid=value=>value?.essential===true&&value.optional===false;
+  const read=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
+  const stored=read(noticeKey);if(valid(stored))return stored;
+  const legacy=read('mathside_cookie_preferences_v90');
+  if(valid(legacy)||localStorage.getItem('mathside_storage_notice_v88')==='1'){
+   const value={version:1,essential:true,optional:false,updatedAt:legacy?.updatedAt||new Date().toISOString()};
+   memoryChoice=value;try{localStorage.setItem(noticeKey,JSON.stringify(value))}catch{}return value;
+  }
+ }catch{}
  return memoryChoice;
 }
 function saveCookiePreference(){
- const value={version:90,essential:true,optional:false,updatedAt:new Date().toISOString()};
+ const value={version:1,essential:true,optional:false,updatedAt:new Date().toISOString()};
  memoryChoice=value;
  try{localStorage.setItem(noticeKey,JSON.stringify(value))}catch{}
  if(storage)storage.hidden=true;

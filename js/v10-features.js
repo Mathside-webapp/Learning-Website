@@ -348,13 +348,11 @@
           <button type="button" id="v10NotificationClose" aria-label="Close notifications" title="Close">${noticeIcon('close')}</button>
           <h2 id="noticeHeading">Notifications</h2>
           <div class="notice-actions">
-            <button type="button" id="v10PushNotificationBtn" aria-label="Enable phone alerts" title="Enable phone alerts">${noticeIcon('alerts')}</button>
             <button type="button" id="v10MarkAllRead" aria-label="Mark all as read" title="Mark all as read">${noticeIcon('read')}</button>
             <button type="button" id="v10ClearNotifications" aria-label="Clear all notifications" title="Clear all notifications">${noticeIcon('clear')}</button>
           </div>
         </header>
         <div class="notice-scroll">
-          <div id="mathsideStudentPushHint" role="status" hidden>${noticeIcon('bell')}<span>Receive activity, feedback and submission updates on this device.</span></div>
           <div id="v10NotificationList"></div>
         </div>
       </dialog>`);

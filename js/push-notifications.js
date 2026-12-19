@@ -153,64 +153,7 @@
   function showFailureDialog(error, stage) {
     lastFailedStage = stage;
     lastError = error;
-    registrationFailure = failureDiagnostic(error, stage);
-    let dlg = document.getElementById('mathsidePushRepairDialog');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'mathsidePushRepairDialog';
-      dlg.className = 'pwa-dialog mathside-push-dialog';
-      dlg.innerHTML = `<div class="pwa-card mathside-push-card" style="max-width:460px;text-align:left">
-        <div class="pwa-card-eyebrow">MATHSIDE · APP ALERTS</div>
-        <h2 style="margin:10px 0">Phone registration failed</h2>
-        <p id="mathsidePushRepairExplanation" style="line-height:1.55"></p>
-        <div class="mathside-push-note">This does not affect your grades, classes, submissions, or notifications in Mathside. A phone popup test checks local notification permission; it is not a push delivery test.</div>
-        <p id="mathsidePushRepairStage" style="margin:8px 0;font-size:12px;color:#775b4c"></p>
-        <div class="pwa-card-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-          <button type="button" class="pwa-btn pwa-btn-light" id="mathsidePushLocalTest">Test phone popup</button>
-          <button type="button" class="pwa-btn pwa-btn-light" id="mathsidePushCopyError">Copy error</button>
-          <button type="button" class="pwa-btn pwa-btn-orange" id="mathsidePushRepairButton">Repair and retry</button>
-          <button type="button" class="pwa-btn pwa-btn-light" id="mathsidePushRepairClose">Close</button>
-        </div>
-      </div>`;
-      document.body.appendChild(dlg);
-      dlg.querySelector('#mathsidePushRepairClose').addEventListener('click', () => dlg.close());
-      dlg.querySelector('#mathsidePushCopyError').addEventListener('click', async () => {
-        const detail = JSON.stringify(registrationFailure || {}, null, 2);
-        try { await navigator.clipboard.writeText(detail); if (typeof toast === 'function') toast('Error details copied.', 'success'); }
-        catch (_) { window.prompt('Copy these details:', detail); }
-      });
-      dlg.querySelector('#mathsidePushLocalTest').addEventListener('click', async () => {
-        try {
-          if (Notification.permission !== 'granted') throw new Error('Notifications are not allowed on this phone.');
-          const reg = await getRegistration();
-          await reg.showNotification('Mathside notification test', {
-            body: 'Your phone can display local Mathside alerts. This is not a push service delivery test.',
-            icon: './icons/icon-192.png', tag: 'mathside-local-test'
-          });
-          if (typeof toast === 'function') toast('Phone popup test sent. Check your notifications.', 'success');
-        } catch (err) { if (typeof toast === 'function') toast(String(err?.message || err), 'orange'); }
-      });
-      dlg.querySelector('#mathsidePushRepairButton').addEventListener('click', async () => {
-        const button = dlg.querySelector('#mathsidePushRepairButton');
-        if (button.disabled) return;
-        button.disabled = true; button.textContent = 'Repairing…';
-        try {
-          const reg = await getRegistration({ refresh: true });
-          if (repair) vapidCache=null;
-      const key = await fetchVapidPublicKey();
-          const existing = await reg.pushManager.getSubscription();
-          if (existing && !keysMatch(existing, key)) await removeStaleSubscription(existing);
-          dlg.close();
-          await enable({ repair: true });
-        } catch (err) { showFailureDialog(err, err.mathsideStage || 'service-worker'); }
-        finally { button.disabled = false; button.textContent = 'Repair and retry'; }
-      });
-    }
-    dlg.querySelector('#mathsidePushRepairExplanation').textContent = describeFailure(error, stage);
-    dlg.querySelector('#mathsidePushRepairStage').textContent = `Failed at: ${stage}. ${error?.name || 'Error'}: ${safeErrorMessage(error).slice(0,150)}`;
-    const prompt = document.getElementById('mathsidePushPrompt');
-    if (prompt?.open) prompt.close();
-    if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+    registrationFailure = {...failureDiagnostic(error, stage), explanation: safeErrorMessage(describeFailure(error,stage))};
   }
 
   async function saveSubscription(subscription, expectedUser, epoch) {
@@ -278,6 +221,7 @@
       stage = 'service-worker';
       const registration = await getRegistration({ refresh: repair });
       stage = 'configuration';
+      if (repair) vapidCache=null;
       const key = await fetchVapidPublicKey();
       stage = 'push-service';
       let subscription = await registration.pushManager.getSubscription();
@@ -306,7 +250,7 @@
       stage = error?.mathsideStage || stage;
       if(epoch===registrationEpoch)registered=null;
       console.warn('Mathside notification registration failed:', stage, error?.name);
-      if (!quiet) showFailureDialog(error, stage);
+      showFailureDialog(error, stage);
       updateUi();
       return false;
     } finally {
@@ -355,6 +299,7 @@
       const user=await currentUser();
       if(user)writeLocal(studentOfferKey(user),'1');
       if(result.localOK && result.serverOK) {
+        registrationFailure=null;
         if(typeof toast==='function')toast('App notifications were turned off on this device.','success','Notifications off');
         return true;
       }
@@ -461,26 +406,7 @@
 
   async function maybeOfferPush() {
     clearTimeout(promptTimer);
-    promptTimer = setTimeout(async () => {
-      try {
-        if (!supported() || Notification.permission === 'denied' || suspending) return;
-        const user = await currentUser();
-        if (!user) return;
-        if(optedInUser()===user.id){await syncExistingSubscription().catch(()=>{});}
-        if (readLocal(studentOfferKey(user))==='1') return;
-        const info = await status();
-        if (info.enabled) {
-          await syncExistingSubscription().catch(() => {});
-          return;
-        }
-        if(document.querySelector('dialog[open]'))return;
-        ensurePromptDialog();
-        const dialog = document.getElementById('mathsidePushPrompt');
-        if (dialog && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
-      } catch (error) {
-        console.warn('Mathside push prompt:', error);
-      }
-    }, 1400);
+    promptTimer=setTimeout(()=>syncExistingSubscription().catch(()=>{}),1400);
   }
 
   async function handlePushOpen(detail = {}) {
@@ -551,7 +477,6 @@
   const observer = new MutationObserver(() => bindNotificationButton());
   window.addEventListener('DOMContentLoaded', () => {
     injectStyles();
-    ensurePromptDialog();
     observer.observe(document.body, { childList: true, subtree: true });
     bindNotificationButton();
     consumePushQuery();
