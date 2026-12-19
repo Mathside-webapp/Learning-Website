@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8');
+assert(html.includes('body:has(#msCookieNote:not([hidden])) #msExiLauncher'));
+assert(!html.includes('z-index:2147483000!important'));
+const nodes=new Map(),frame=[];
+function node(id){
+ const n={id,hidden:false,open:false,children:[],handlers:{},style:{},value:'',scrollHeight:0,
+ classList:{contains:()=>false,remove(){}},append(x){x.parentNode=this;this.children.push(x)},replaceChildren(){this.children=[]},addEventListener(k,f){this.handlers[k]=f},setAttribute(){},focus(){},getClientRects(){return this.hidden?[]:[{}]},showModal(){this.open=true},close(){this.open=false;this.handlers.close?.()}};
+ nodes.set(id,n);return n;
+}
+const body=node('body');for(const id of ['msExiLauncher','msExiChat','msExiMessages','msExiOptions','msExiScroll','publicSite','studentApp','teacherApp','authDialog','appLoading','msExiInput','msExiCompose','msExiClose','msExiReset','msCookieNote','msPolicyDialog'])node(id);
+nodes.get('studentApp').hidden=nodes.get('teacherApp').hidden=true;
+const document={body,getElementById:id=>nodes.get(id),createElement:()=>node('temp'+nodes.size),addEventListener(){},querySelector(){return nodes.get('msPolicyDialog').open?nodes.get('msPolicyDialog'):null}};
+const code=html.match(/<script id="msExiLauncherScript">([\s\S]*?)<\/script>/)[1];
+let observer;
+vm.runInNewContext(code,{document,window:{addEventListener(){}},getComputedStyle:()=>({display:'block'}),requestAnimationFrame:f=>frame.push(f),MutationObserver:class{constructor(f){observer=f}observe(){}}});
+function flush(){observer();while(frame.length)frame.shift()()}
+const launcher=nodes.get('msExiLauncher'),chat=nodes.get('msExiChat'),cookie=nodes.get('msCookieNote'),policy=nodes.get('msPolicyDialog');
+assert(launcher.hidden);launcher.handlers.click();assert(!chat.open);
+cookie.hidden=true;flush();assert(!launcher.hidden);launcher.handlers.click();assert(chat.open);
+policy.open=true;flush();assert(!chat.open);assert(launcher.hidden);
+policy.open=false;flush();assert(!launcher.hidden);
+cookie.hidden=false;flush();assert(launcher.hidden);assert(!chat.open);
+console.log('PASS: cookie banner and policy dialogs take priority; chat restored after dismissal, modal cannot block consent.');

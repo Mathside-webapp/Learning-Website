@@ -1465,15 +1465,18 @@ body {
 
 <!-- Mathside Help: chat and wrench launcher. -->
 <style id="msExiStyles">
-#msExiLauncher{position:fixed!important;left:auto!important;right:max(18px,env(safe-area-inset-right))!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;margin:0!important;padding:0!important;border:2.5px solid #c65a15!important;border-radius:50%!important;background:#fff6e7!important;box-shadow:0 4px 12px #51351d33!important;cursor:pointer;animation:none!important;transition:transform .18s ease,box-shadow .18s ease;display:grid!important;place-items:center;box-sizing:border-box;overflow:hidden!important}
+#msExiLauncher{position:fixed!important;left:auto!important;right:max(18px,env(safe-area-inset-right))!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;z-index:900!important;width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;margin:0!important;padding:0!important;border:2.5px solid #c65a15!important;border-radius:50%!important;background:#fff6e7!important;box-shadow:0 4px 12px #51351d33!important;cursor:pointer;animation:none!important;transition:transform .18s ease,box-shadow .18s ease;display:grid!important;place-items:center;box-sizing:border-box;overflow:hidden!important}
 #msExiLauncher .ms-support-mark{display:block;width:40px;height:40px;max-width:72%;max-height:72%;pointer-events:none}
 #msExiLauncher::before,#msExiLauncher::after{content:none!important}
 #msExiLauncher[hidden]{display:none!important}
+/* Privacy choices and application dialogs always take priority over chat. */
+body:has(#msCookieNote:not([hidden])) #msExiLauncher,
+body:has(#msPolicyDialog[open]) #msExiLauncher{visibility:hidden!important;pointer-events:none!important}
 #msExiLauncher.ms-exi-student{bottom:calc(20px + env(safe-area-inset-bottom))!important}
 #msExiLauncher:hover{transform:translateY(-2px);box-shadow:0 6px 16px #51351d30!important}#msExiLauncher:active{transform:scale(.95)}
 #msExiLauncher:focus-visible,#msExiChat button:focus-visible{outline:3px solid #175c76;outline-offset:3px}
 
-#msExiChat{position:fixed!important;inset:auto auto max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;margin:0!important;padding:0!important;width:min(380px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(660px,calc(100dvh - 32px))!important;border:2px solid #c65a15!important;border-radius:22px!important;background:#fffaf5!important;color:#38251b!important;box-shadow:0 14px 50px #4e260b55!important;overflow:hidden!important;box-sizing:border-box;font:14px/1.45 system-ui,sans-serif}
+#msExiChat{position:fixed!important;z-index:900!important;inset:auto auto max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;margin:0!important;padding:0!important;width:min(380px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(660px,calc(100dvh - 32px))!important;border:2px solid #c65a15!important;border-radius:22px!important;background:#fffaf5!important;color:#38251b!important;box-shadow:0 14px 50px #4e260b55!important;overflow:hidden!important;box-sizing:border-box;font:14px/1.45 system-ui,sans-serif}
 #msExiChat:not([open]){display:none!important}
 #msExiChat[open]{display:flex!important;flex-direction:column}
 #msExiChat::backdrop{background:#24140755}
@@ -1497,7 +1500,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
 </style>
 
 <style id="msExiV2">
-#studentApp #msExiLauncher:not([hidden]){display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;z-index:2147483000!important}
+#studentApp #msExiLauncher:not([hidden]){display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;z-index:900!important}
 @media(max-width:820px){#msExiLauncher.ms-exi-student{bottom:calc(82px + env(safe-area-inset-bottom))!important}}
 
 
@@ -1554,6 +1557,10 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   });
   reset();
   const visible=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';
+  // A modal chat enters the browser top layer, so z-index alone is insufficient.
+  const cookieNote=document.getElementById('msCookieNote');
+  const privacyTakesPriority=()=>visible(cookieNote)&&cookieNote.getClientRects().length>0||
+    !!document.querySelector('dialog[open]:not(#msExiChat):not(#authDialog)');
   let pending=false;
   function sync(){
     pending=false;
@@ -1563,7 +1570,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     const isAuth=!!auth?.open;
     const loading=document.getElementById('appLoading');
     const busy=!!loading&&loading.open&&!loading.hidden;
-    const allowed=!isStudent&&!isTeacher&&!busy&&visible(publicSite);
+    const allowed=!isStudent&&!isTeacher&&!busy&&visible(publicSite)&&!privacyTakesPriority();
     if(launcher.classList.contains('ms-exi-student'))launcher.classList.remove('ms-exi-student');
     const parent=allowed&&isAuth?auth:document.body;
     if(launcher.parentNode!==parent)parent.append(launcher);
@@ -1571,11 +1578,11 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     if(!allowed&&chat.open)chat.close();
   }
   function schedule(){if(!pending){pending=true;requestAnimationFrame(sync)}}
-  launcher.addEventListener('click',()=>{if(!chat.open){chat.showModal();launcher.setAttribute('aria-expanded','true')}});
+  launcher.addEventListener('click',()=>{sync();if(!launcher.hidden&&!privacyTakesPriority()&&!chat.open){chat.showModal();launcher.setAttribute('aria-expanded','true')}});
   document.getElementById('msExiClose').addEventListener('click',()=>chat.close());
   document.getElementById('msExiReset').addEventListener('click',reset);
   chat.addEventListener('cancel',e=>e.preventDefault());
-  chat.addEventListener('close',()=>{launcher.setAttribute('aria-expanded','false');if(!launcher.hidden)launcher.focus({preventScroll:true});schedule()});
+  chat.addEventListener('close',()=>{launcher.setAttribute('aria-expanded','false');if(!launcher.hidden&&!privacyTakesPriority())launcher.focus({preventScroll:true});schedule()});
   new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','open','style','class']});
   document.addEventListener('close',schedule,true);
   document.addEventListener('visibilitychange',schedule);
