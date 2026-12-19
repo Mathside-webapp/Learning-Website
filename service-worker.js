@@ -3,27 +3,27 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v82-photo-management';
+const CACHE_NAME = 'mathside-pwa-v83-cleanup';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
-  "./js/photo-management-v82.js?v=82",
+  "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
-  "./js/r2-storage.js?v=82-photo-management",
+  "./js/r2-storage.js?v=83-cleanup",
   "./css/profile-photo.css?v=70",
-  "./js/profile-photo.js?v=81-r2",
+  "./js/profile-photo.js?v=83-cleanup",
   "./css/scientific-calculator.css?v=66",
   "./css/notifications.css?v=66",
   "./js/scientific-calculator.js?v=65",
   "./js/answer-workspace.js?v=67",
-  "./js/student-popups.js?v=81-r2",
+  "./js/student-popups.js?v=83-cleanup",
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
   "./js/student-notebook.js?v=80-note-equations",
-  "./js/app.js?v=82-photo-management",
-  "./js/competency-tracker.js?v=48-notebook",
+  "./js/app.js?v=83-cleanup",
+  "./js/competency-tracker.js?v=83-cleanup",
   "./js/v15-performance-tasks.js?v=82-photo-management",
-  "./js/v10-features.js?v=67",
+  "./js/v10-features.js?v=83-cleanup",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
   "./assets/portal/exi-home.webp",
@@ -272,12 +272,12 @@ const APP_SHELL = [
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
   "./js/pwa.js?v=58-loading",
-  "./js/push-notifications.js?v=66",
+  "./js/push-notifications.js?v=83-cleanup",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
   "./css/v15-performance-calendar.css?v=15.11",
   "./css/performance-class-mode.css?v=2",
-  "./js/v12-archive-features.js?v=81-r2",
+  "./js/v12-archive-features.js?v=83-cleanup",
   "./downloads/Mathside-Assignment-Import-Template.xlsx",
 ];
 
