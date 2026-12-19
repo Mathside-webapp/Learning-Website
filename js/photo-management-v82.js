@@ -22,12 +22,12 @@
     <div class="ms82-body">
       <div class="ms82-metrics"><div><small>Registered photo storage</small><strong id="ms82Bytes">—</strong></div><div><small>Submitted photos</small><strong id="ms82Count">—</strong></div><div><small>Ready to delete</small><strong id="ms82Eligible">—</strong></div><div><small>Pending cleanup</small><strong id="ms82Pending">—</strong></div></div>
       <div class="ms82-filters"><label>Search<input id="ms82Search" type="search" placeholder="Student, activity, class or school year" maxlength="150"></label><label>Activities<select id="ms82Scope"><option value="all">All activities</option><option value="active">Active</option><option value="archived">Archived</option></select></label><label>Photo status<select id="ms82Filter"><option value="all">All photos</option><option value="eligible">Ready to delete</option><option value="pending">Pending cleanup</option></select></label><button type="button" class="btn btn-light" id="ms82Refresh">Refresh</button></div>
-      <p class="ms82-note">Only checked photos are eligible. Unchecked work and allowed resubmissions are protected. Archived evidence requires a graded archive record. Profiles, teacher attachments and PDFs are not affected.</p>
+      <p class="ms82-note">Only checked photos are eligible. Unchecked work and allowed resubmissions are protected. Archiving an activity automatically removes its student photos. Profiles, teacher attachments and PDFs are not affected.</p>
       <div class="ms82-bulk"><label><input type="checkbox" id="ms82SelectAll"> Select eligible photos on this page</label><button type="button" class="ms82-danger" id="ms82Bulk" disabled>Delete selected (0)</button></div>
       <div id="ms82Status" class="ms82-status" role="status" aria-live="polite"></div>
       <div id="ms82Rows" class="ms82-rows"></div>
       <footer class="ms82-pages"><button type="button" class="btn btn-light" id="ms82Prev" disabled>Previous</button><span id="ms82Page">Page 1</span><button type="button" class="btn btn-light" id="ms82Next" disabled>Next</button></footer>
-      <p class="ms82-note">Storage shown is the registered size of your submitted images, not your entire Cloudflare account or its bill.</p>
+      <p class="ms82-note">Only submitted photos belonging to your activities are included in this total.</p>
     </div>`;
   const confirm=document.createElement('dialog');confirm.className='ms82-dialog ms82-confirm';confirm.setAttribute('aria-labelledby','ms82ConfirmTitle');
   confirm.innerHTML=`<div class="ms82-confirm-body"><div class="ms82-delete-icon" aria-hidden="true">!</div><h2 id="ms82ConfirmTitle">Delete solution photo?</h2><p id="ms82ConfirmText"></p><p class="ms82-note">Photo deletion is permanent. Answers, scores, feedback and submission status will remain unchanged.</p><div id="ms82ConfirmActions"><button type="button" class="btn btn-light" id="ms82Cancel">Cancel</button><button type="button" class="ms82-danger" id="ms82ConfirmGo">Delete photo</button></div><p id="ms82ConfirmProgress" class="ms82-status" role="status" aria-live="polite" hidden></p></div>`;
@@ -86,7 +86,7 @@
     const unique=[...new Map(items.map(x=>[x.path,x])).values()];
     const n=unique.length, retry=unique.every(x=>x.state==='deleting');
     by('ms82ConfirmTitle').textContent=retry?'Retry photo cleanup?':n===1?'Delete solution photo?':'Delete '+n+' photos?';
-    by('ms82ConfirmText').textContent=retry?'Retry permanently removing the selected pending photos from Cloudflare R2.':n===1?'The selected photo will be removed from the submission and permanently deleted from Cloudflare R2. For shared class outputs, it will be removed for everyone.':'The '+n+' selected photos will be removed from their submissions and permanently deleted from Cloudflare R2. Shared outputs are removed for everyone.';
+    by('ms82ConfirmText').textContent=retry?'Retry permanently removing the selected photos.':n===1?'The selected photo will be permanently deleted. For shared class outputs, it will be removed for everyone.':'The '+n+' selected photos will be permanently deleted from their submissions. Shared outputs are removed for everyone.';
     by('ms82ConfirmGo').textContent=retry?'Retry cleanup':n===1?'Delete photo':'Delete '+n+' photos';
     by('ms82ConfirmActions').hidden=false;by('ms82ConfirmProgress').hidden=true;
     confirm.showModal();by('ms82Cancel').focus();
