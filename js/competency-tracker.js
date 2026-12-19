@@ -212,17 +212,8 @@
         }catch(error){fallbackIssue=error;console.warn('[Mathside CT] Alternate read failed:',error);}
       }
       if(request!==studentRequestSerial)return;
-      if(rpcIssue && fallbackIssue){
-        const code=String(rpcIssue.code||'');
-        const fallbackCode=String(fallbackIssue.code||'');
-        const description='Your learning records could not be loaded. The secure query reported: '
-          +String(rpcIssue.message||rpcIssue).slice(0,230)+(code?' ['+code+']':'')
-          +'. Alternate read: '+String(fallbackIssue.message||fallbackIssue).slice(0,160)
-          +(fallbackCode?' ['+fallbackCode+']':'')+'.';
-        studentErrorView(description,true);return;
-      }
-      if(rpcIssue && !data.length){
-        studentErrorView('The secure progress function is unavailable and no linked competencies were returned. '+String(rpcIssue.message||'').slice(0,230)+' ['+String(rpcIssue.code||'CT_RPC')+']. Ask your teacher to run SQL 30 and check that activities are linked.',true);return;
+      if(rpcIssue && (fallbackIssue || !data.length)){
+        studentErrorView('Your learning progress is temporarily unavailable. Please try again later. If this continues, ask your teacher for help.',false);return;
       }
       const items=data.map(item=>({
         id:String(item.id||''), name:String(item.name||'Competency'),
@@ -239,7 +230,7 @@
     }catch(error){
       if(request!==studentRequestSerial)return;
       console.error('[Mathside CT student] Unexpected error:',error);
-      studentErrorView('Unexpected error: '+String(error?.message||error).slice(0,250)+'. Ask your teacher to run SQL 30 and share the error code if this continues.');
+      studentErrorView('Your learning progress is temporarily unavailable. Please try again later or ask your teacher for help.');
     }
   }
 

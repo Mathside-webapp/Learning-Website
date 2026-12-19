@@ -129,7 +129,7 @@
     if (stage === 'permission') return 'Notifications are blocked or were not allowed. Enable them for Chrome and Mathside in Android settings.';
     if (stage === 'service-worker') return 'Mathside could not activate its background service worker. Reload Mathside online and try again.';
     if (stage === 'secure-context') return 'Open Mathside through its secure HTTPS address.';
-    if (stage === 'configuration') return message || 'Mathside notification configuration is unavailable.';
+    if (stage === 'configuration') return 'Phone alerts are temporarily unavailable. Check your connection and try again later. In-app notifications still work.';
     if (stage === 'database') return 'Your phone registered, but Mathside could not save its subscription. Sign in again and retry.';
     if (stage === 'stale-subscription') return 'Chrome has an old device registration that needs repair.';
     return message || 'Mathside could not activate notifications.';
