@@ -708,7 +708,7 @@ function createStudyWorkspace(){
   });
   root.addEventListener("change",e=>{if(e.target.id==="nbStudyTopic"){filter=e.target.value;redraw("nbStudyTopic");}});
   root.addEventListener("keydown",e=>{if(e.target.id==="nbStudyAnswer"&&e.key==="Enter"){e.preventDefault();root.querySelector('[data-study-action="check"]')?.click();}});
-  return {sync,render,isEditing,reset(){clearTimeout(timer);epoch++;equationSession=null;savedNoteRange=null;owner="";load();}};
+  return {sync,render,isEditing,hasPendingUpdateWork:()=>Boolean(noteAction||equationSession||((busy||!storageOK)&&Object.keys(outbox).length)),reset(){clearTimeout(timer);epoch++;equationSession=null;savedNoteRange=null;owner="";load();}};
 }
   const studyWorkspace=createStudyWorkspace();
   function show(page){
@@ -805,5 +805,5 @@ function createStudyWorkspace(){
   get('answerModal').addEventListener('close',()=>{
     if(!root.hidden && ['overview','activities'].includes(activeStudentPanel))showStudentPanel(activeStudentPanel);
   });
-  return {reset,show,skills};
+  return {reset,show,skills,hasPendingUpdateWork:()=>studyWorkspace.hasPendingUpdateWork()};
 })();

@@ -3,7 +3,16 @@
 
   let registrationRef = null;
   let reloadingForUpdate = false;
-  let userApprovedAppUpdate = false;
+  let applyingUpdate = false;
+  let reloadRequired = false;
+  let lastController = navigator.serviceWorker.controller;
+  let updateDeadline = null;
+  let snoozeUntil = 0;
+  let lastInteraction = Date.now();
+  let lastCheck = 0;
+  let checkInFlight = null;
+  const CHECK_INTERVAL = 5 * 60 * 1000;
+  const REMIND_INTERVAL = 30 * 60 * 1000;
   let deferredInstallPrompt = null;
 
   const isStandalone = () =>
@@ -50,10 +59,10 @@
       dialog.setAttribute('aria-labelledby', 'pwaUpdateTitle');
       dialog.innerHTML = `
         <div class="pwa-card">
-          <div class="pwa-card-icon">↻</div>
-          <div class="pwa-card-eyebrow">MATHSIDE UPDATE</div>
-          <h2 id="pwaUpdateTitle">A new version is ready</h2>
-          <p>Update Mathside to get the latest changes. Your account and saved work will stay intact.</p>
+          <div class="pwa-card-icon" aria-hidden="true">↻</div>
+          <h2 id="pwaUpdateTitle">Mathside update available</h2>
+          <p>Get the latest improvements. Your account, grades and saved work will remain unchanged.</p>
+          <p id="pwaUpdateStatus" role="status" aria-live="polite"></p>
           <div class="pwa-card-actions">
             <button id="pwaUpdateLaterBtn" type="button" class="pwa-btn pwa-btn-light">Later</button>
             <button id="pwaUpdateNowBtn" type="button" class="pwa-btn pwa-btn-orange">Update now</button>
@@ -61,68 +70,23 @@
         </div>`;
       dialog.className = 'pwa-dialog';
       document.body.appendChild(dialog);
-
-      dialog.querySelector('#pwaUpdateLaterBtn').addEventListener('click', () => dialog.close());
-
-      const updateNowBtn = dialog.querySelector('#pwaUpdateNowBtn');
-      updateNowBtn.addEventListener('click', async () => {
-        // Mobile browsers/PWAs can take a moment to hand control from the old
-        // service worker to the waiting one. Give immediate feedback, ask the
-        // waiting worker to activate, and keep a reload fallback so the button
-        // never appears to do nothing.
-        if (updateNowBtn.dataset.updating === '1') return;
-        userApprovedAppUpdate = true;
-        updateNowBtn.dataset.updating = '1';
-        updateNowBtn.disabled = true;
-        updateNowBtn.setAttribute('aria-busy', 'true');
-        updateNowBtn.textContent = 'Updating…';
-
-        const reloadFallback = window.setTimeout(() => {
-          if (reloadingForUpdate) return;
-          reloadingForUpdate = true;
-          location.reload();
-        }, 2200);
-
-        try {
-          let registration = registrationRef;
-          if (!registration) registration = await navigator.serviceWorker.getRegistration('./');
-
-          // Re-check the server first. On some Android browsers registration.waiting
-          // is populated only after update() has completed.
-          if (registration) {
-            try { await registration.update(); } catch (_) {}
-          }
-
-          const waiting = registration && registration.waiting;
-          if (waiting) {
-            waiting.postMessage({ type: 'SKIP_WAITING' });
-
-            // If the worker reaches activated before controllerchange is emitted,
-            // reload immediately. controllerchange below remains the primary path.
-            waiting.addEventListener('statechange', () => {
-              if (waiting.state !== 'activated' || reloadingForUpdate) return;
-              clearTimeout(reloadFallback);
-              reloadingForUpdate = true;
-              location.reload();
-            });
-            return;
-          }
-
-          // No separate waiting worker (common when the browser already activated
-          // it in the background). Reload so the newest HTML/CSS/JS is requested.
-          clearTimeout(reloadFallback);
-          reloadingForUpdate = true;
-          location.reload();
-        } catch (error) {
-          console.error('Mathside update failed:', error);
-          clearTimeout(reloadFallback);
-          userApprovedAppUpdate = false;
-          updateNowBtn.dataset.updating = '0';
-          updateNowBtn.disabled = false;
-          updateNowBtn.removeAttribute('aria-busy');
-          updateNowBtn.textContent = 'Try update again';
-        }
+      dialog.querySelector('#pwaUpdateLaterBtn').addEventListener('click', postponeUpdate);
+      dialog.querySelector('#pwaUpdateNowBtn').addEventListener('click', applyUpdate);
+      dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        if (!applyingUpdate) postponeUpdate();
       });
+    }
+
+    if (!document.getElementById('pwaUpdateReminder')) {
+      const reminder = document.createElement('button');
+      reminder.id = 'pwaUpdateReminder';
+      reminder.type = 'button';
+      reminder.className = 'pwa-btn pwa-btn-orange';
+      reminder.hidden = true;
+      reminder.textContent = '↻ Update available';
+      reminder.addEventListener('click', () => showUpdatePrompt(true));
+      document.body.appendChild(reminder);
     }
 
     if (!document.getElementById('pwaIosInstallDialog')) {
@@ -262,6 +226,10 @@
         .pwa-btn{border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;font:inherit}
         .pwa-btn-light{border:1px solid #ead8cb;background:#fff;color:#2f241d}
         .pwa-btn-orange{border:0;background:#ff6500;color:#fff;padding-inline:18px}
+        #pwaUpdateStatus:not(:empty){margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff5e8;color:#70431f;font-size:13px}
+        #pwaUpdateReminder{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:150;box-shadow:0 5px 18px #44230e30;font-size:13px}
+        #pwaUpdateReminder[hidden]{display:none!important}
+        #pwaUpdateDialog .pwa-btn:disabled{opacity:.65;cursor:wait}
         .pwa-share-icon svg{width:25px;height:25px}
         .pwa-ios-intro{margin-bottom:16px!important}
         .pwa-ios-step-list{display:grid;gap:10px;margin-top:16px}
@@ -404,24 +372,143 @@
     if (banner) banner.style.display = navigator.onLine ? 'none' : 'block';
   }
 
-  function showUpdatePrompt() {
-    ensurePwaUi();
+  // Only interrupt explicitly read-only landing screens. In particular, the
+  // notebook, grading, activity editor and task submission views are excluded
+  // even when no field currently has focus.
+  function visible(element) {
+    return !!element && !element.hidden && element.getClientRects().length > 0
+      && getComputedStyle(element).visibility !== 'hidden';
+  }
+
+  function safeToUpdate() {
+    if (document.visibilityState !== 'visible' || !navigator.onLine) return false;
+    if (typeof loadingDepth !== 'undefined' && loadingDepth > 0) return false;
+    const ownDialog = document.getElementById('pwaUpdateDialog');
+    if ([...document.querySelectorAll('dialog[open], [aria-modal="true"]')]
+      .some(el => el !== ownDialog && visible(el))) return false;
+    if ([...document.querySelectorAll('[data-mathside-busy="1"], [aria-busy="true"], #appLoading')]
+      .some(el => !ownDialog?.contains(el) && visible(el))) return false;
+    const focused = document.activeElement;
+    if (!ownDialog?.contains(focused) && focused?.matches('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return false;
+
+    if (visible(document.getElementById('teacherApp'))) {
+      return visible(document.querySelector('#view-dashboard.active'));
+    }
+    if (visible(document.getElementById('studentApp'))) {
+      if (window.MathsideNotebook?.hasPendingUpdateWork?.()) return false;
+      return !!document.querySelector('#nbNav [data-nb-go="overview"][aria-current="page"]');
+    }
+    return visible(document.getElementById('publicSite'));
+  }
+
+  function hasUpdate() {
+    return reloadRequired || !!(registrationRef?.waiting && navigator.serviceWorker.controller);
+  }
+
+  function setUpdateStatus(message = '', busy = false) {
     const dialog = document.getElementById('pwaUpdateDialog');
-    if (!dialog || dialog.open) return;
-    if (typeof dialog.showModal === 'function') dialog.showModal();
+    if (!dialog) return;
+    dialog.querySelector('#pwaUpdateStatus').textContent = message;
+    const now = dialog.querySelector('#pwaUpdateNowBtn');
+    now.disabled = busy;
+    now.textContent = busy ? 'Updating…' : 'Update now';
+    now.setAttribute('aria-busy', String(busy));
+    dialog.querySelector('#pwaUpdateLaterBtn').disabled = busy;
+  }
+
+  function postponeUpdate() {
+    if (applyingUpdate) return;
+    snoozeUntil = Date.now() + REMIND_INTERVAL;
+    document.getElementById('pwaUpdateDialog')?.close();
+    refreshUpdateUi();
+  }
+
+  function showUpdatePrompt(manual = false) {
+    if (!hasUpdate() || applyingUpdate || !safeToUpdate()) return;
+    if (!manual && (Date.now() < snoozeUntil || Date.now() - lastInteraction < 1800)) return;
+    const dialog = document.getElementById('pwaUpdateDialog');
+    if (!dialog || dialog.open || typeof dialog.showModal !== 'function') return;
+    setUpdateStatus();
+    try {
+      dialog.showModal();
+      document.getElementById('pwaUpdateReminder').hidden = true;
+    } catch (_) { /* Another dialog may have opened; retry on a safe screen. */ }
+  }
+
+  function refreshUpdateUi() {
+    const dialog = document.getElementById('pwaUpdateDialog');
+    const reminder = document.getElementById('pwaUpdateReminder');
+    const safe = safeToUpdate();
+    if ((!safe || !hasUpdate()) && dialog?.open && !applyingUpdate) dialog.close();
+    if (reminder) reminder.hidden = !hasUpdate() || !safe || applyingUpdate || !!dialog?.open;
+    if (safe && hasUpdate() && !dialog?.open) showUpdatePrompt();
+  }
+
+  function stopApplying(message) {
+    clearTimeout(updateDeadline);
+    updateDeadline = null;
+    applyingUpdate = false;
+    setUpdateStatus(message);
+    refreshUpdateUi();
+  }
+
+  function reloadWhenApproved() {
+    if (reloadingForUpdate) return;
+    if (!safeToUpdate()) {
+      reloadRequired = true;
+      stopApplying('Update ready. Return to the Home or Dashboard screen to finish.');
+      return;
+    }
+    clearTimeout(updateDeadline);
+    reloadingForUpdate = true;
+    location.reload();
+  }
+
+  function applyUpdate() {
+    if (applyingUpdate || !hasUpdate() || !safeToUpdate()) {
+      refreshUpdateUi();
+      return;
+    }
+    applyingUpdate = true;
+    setUpdateStatus('Getting the new version ready. Please wait…', true);
+    if (reloadRequired && !registrationRef?.waiting) {
+      reloadWhenApproved();
+      return;
+    }
+    const worker = registrationRef?.waiting;
+    if (!worker) {
+      stopApplying('The update is not ready yet. Please try again.');
+      return;
+    }
+    // A timeout is for recovery, NEVER a reason to reload unsaved work.
+    updateDeadline = setTimeout(() => {
+      if (applyingUpdate) stopApplying('The update is taking longer than expected. Please try again.');
+    }, 20000);
+    try {
+      worker.postMessage({ type: 'MATHSIDE_APPLY_UPDATE' });
+    } catch (_) {
+      stopApplying('Could not start the update. Please try again.');
+    }
   }
 
   function watchRegistration(registration) {
     registrationRef = registration;
-
-    if (registration.waiting && navigator.serviceWorker.controller) showUpdatePrompt();
-
-    registration.addEventListener('updatefound', () => {
-      const worker = registration.installing;
+    const watch = worker => {
       if (!worker) return;
-      worker.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdatePrompt();
-      });
+      worker.addEventListener('statechange', refreshUpdateUi);
+    };
+    watch(registration.installing);
+    registration.addEventListener('updatefound', () => watch(registration.installing));
+    refreshUpdateUi();
+  }
+
+  function checkForUpdate(force = false) {
+    if (!registrationRef || !navigator.onLine || document.visibilityState !== 'visible') return;
+    if (checkInFlight || (!force && Date.now() - lastCheck < CHECK_INTERVAL)) return;
+    lastCheck = Date.now();
+    checkInFlight = registrationRef.update().catch(() => {}).finally(() => {
+      checkInFlight = null;
+      refreshUpdateUi();
     });
   }
 
@@ -437,15 +524,34 @@
     document.getElementById('pwaInstallBtn')?.remove();
   });
 
-  window.addEventListener('online', updateConnectivityUi);
-  window.addEventListener('offline', updateConnectivityUi);
+  window.addEventListener('online', () => {
+    updateConnectivityUi();
+    checkForUpdate(true);
+    refreshUpdateUi();
+  });
+  window.addEventListener('offline', () => {
+    updateConnectivityUi();
+    if (applyingUpdate) stopApplying('You are offline. Reconnect and try again.');
+    refreshUpdateUi();
+  });
 
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data?.type === 'MATHSIDE_UPDATE_BLOCKED' && applyingUpdate) {
+      stopApplying('Close Mathside in your other browser tabs or app windows, then try again.');
+    }
+    if (event.data?.type === 'MATHSIDE_UPDATE_FAILED' && applyingUpdate) {
+      stopApplying('Could not activate the update. Please try again.');
+    }
+  });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // A background service-worker activation must not interrupt teachers
-    // while checking work. Only reload after Update now was clicked.
-    if (!userApprovedAppUpdate || reloadingForUpdate) return;
-    reloadingForUpdate = true;
-    location.reload();
+    const controller = navigator.serviceWorker.controller;
+    const wasControlled = !!lastController;
+    lastController = controller;
+    if (!controller || !wasControlled) return; // first installation
+    reloadRequired = true;
+    // Never reload another already-open tab just because the worker changed.
+    if (applyingUpdate) reloadWhenApproved();
+    else refreshUpdateUi();
   });
 
   window.addEventListener('load', async () => {
@@ -453,12 +559,21 @@
     updateConnectivityUi();
 
     try {
-      const registration = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+      const registration = await navigator.serviceWorker.register('./service-worker.js', {
+        scope: './', updateViaCache: 'none'
+      });
       watchRegistration(registration);
-      console.log('Mathside service worker ready:', registration.scope);
-
-      registration.update().catch(() => {});
-      window.addEventListener('focus', () => registration.update().catch(() => {}));
+      checkForUpdate(true);
+      ['pointerdown', 'keydown', 'input'].forEach(type =>
+        document.addEventListener(type, () => { lastInteraction = Date.now(); }, {capture:true, passive:true}));
+      window.addEventListener('focus', () => { checkForUpdate(); refreshUpdateUi(); });
+      document.addEventListener('visibilitychange', () => { checkForUpdate(); refreshUpdateUi(); });
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          refreshUpdateUi();
+          checkForUpdate();
+        }
+      }, 1500);
     } catch (error) {
       console.error('Mathside service worker registration failed:', error);
     }
