@@ -1,0 +1,15 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8'),app=fs.readFileSync('js/app.js','utf8'),icons=fs.readFileSync('js/action-icons-v101.js','utf8');
+const ctx={};vm.createContext(ctx);vm.runInContext(app.match(/function buildResetPasswordPayload\([^\n]+/)[0],ctx);
+const ids=['a','b','c'];const shared='ExampleLongPass1!';
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.buildResetPasswordPayload(ids,()=>shared))),ids.map(student_id=>({student_id,password:shared})));
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.buildResetPasswordPayload(ids,id=>'ExamplePass12'+id))),ids.map(student_id=>({student_id,password:'ExamplePass12'+student_id})));
+assert(html.includes('id="resetSharedConfirm"'));assert(app.includes("sharedMode&&!$('#resetSharedConfirm')?.checked"));assert(app.includes('const STUDENT_CREATE_BATCH_SIZE = 2;'));assert(app.includes('result.uncertain.push'));assert(app.includes('result.skipped.push'));
+const mk=(text,excluded=false)=>{let attrs={},classes=new Set();return {nodeType:1,isConnected:true,textContent:text,attrs,classes,matches:s=>s==='button',closest:s=>s==='button'?null:excluded?{}:null,querySelectorAll:()=>[],getAttribute:k=>attrs[k]??null,setAttribute:(k,v)=>attrs[k]=v,removeAttribute:k=>delete attrs[k],classList:{add:(...k)=>k.forEach(v=>classes.add(v)),remove:(...k)=>k.forEach(v=>classes.delete(v))}}};
+let nodes=[mk('✨ Suggest 3 incorrect choices'),mk('Generate student accounts'),mk('Export Excel'),mk('Submit'),mk('View',true),mk('Clear filters'),mk('Accept essentials'),mk('Filter 0')];
+let observer,frames=[];
+const document={readyState:'complete',body:{nodeType:1,closest:()=>null,querySelectorAll:()=>nodes}};
+vm.runInNewContext(icons,{document,MutationObserver:class{constructor(f){observer=f}observe(){}},requestAnimationFrame:f=>{frames.push(f);return frames.length}});
+assert(nodes[0].classes.has('ms-ai-sparkles'));assert(nodes[1].classes.has('ms-ai-userplus'));assert(nodes[2].classes.has('ms-ai-download'));assert(!nodes[3].classes.has('ms-action-icon'));assert(!nodes[4].classes.has('ms-action-icon'));assert(nodes[5].classes.has('ms-ai-clearfilter'));assert(!nodes[6].classes.has('ms-action-icon'));assert(nodes[7].classes.has('ms-ai-filter'));
+assert.equal(nodes[2].attrs['aria-label'],'Export Excel');assert.equal(nodes[2].textContent,'Export Excel');
+console.log('PASS: shared/individual reset payloads, batch/skip guards, accessible action icons, and protected critical controls.');

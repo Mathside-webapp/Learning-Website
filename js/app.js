@@ -454,10 +454,12 @@ async function withLoading(title, message, fn) {
 
 // Cross-platform anti-double-click button states. These use only standard DOM
 // APIs so the same flow works in iOS Safari, Android Chrome, and desktop browsers.
+const mathsideActionOriginalNodes = new WeakMap();
 function startActionButton(button, busyText = 'Working…') {
   if (!button || button.dataset.mathsideBusy === '1') return false;
   button.dataset.mathsideBusy = '1';
   button.dataset.mathsideOriginalText = button.textContent || '';
+  mathsideActionOriginalNodes.set(button, Array.from(button.childNodes||[]));
   button.dataset.mathsideOriginalDisabled = button.disabled ? '1' : '0';
   button.disabled = true;
   button.setAttribute('aria-busy', 'true');
@@ -469,7 +471,9 @@ function resetActionButton(button) {
   if (!button) return;
   const originalText = button.dataset.mathsideOriginalText;
   const wasDisabled = button.dataset.mathsideOriginalDisabled === '1';
-  if (originalText !== undefined) button.textContent = originalText;
+  const originalNodes=mathsideActionOriginalNodes.get(button);
+  if(originalNodes){button.replaceChildren(...originalNodes);mathsideActionOriginalNodes.delete(button);}
+  else if (originalText !== undefined) button.textContent = originalText;
   button.disabled = wasDisabled;
   button.removeAttribute('aria-busy');
   button.removeAttribute('data-mathside-busy');
@@ -540,6 +544,13 @@ function clearResetInput() {
   resetPasswordStudentIds = [];
   $('#resetPasswordRows')?.replaceChildren();
   if ($('#showResetPasswords')) $('#showResetPasswords').checked = false;
+  const shared=$('#resetSharedPassword'), confirm=$('#resetSharedConfirm');
+  if(shared){shared.value='';shared.type='password';shared.disabled=true;}
+  if(confirm){confirm.checked=false;confirm.disabled=true;}
+  if($('#resetSharedPanel'))$('#resetSharedPanel').hidden=true;
+  if($('#resetPasswordRows'))$('#resetPasswordRows').hidden=false;
+  if($('#resetPasswordModes'))$('#resetPasswordModes').hidden=true;
+  const mode=$('#resetPasswordModes input[value="individual"]');if(mode)mode.checked=true;
 }
 function clearAuthPassword() {
   const input = $('#authPasswordInput');
@@ -1702,9 +1713,12 @@ $('#resetPasswordsCompleteModal')?.addEventListener('close', clearResetCredentia
 function openResetPasswordsModal(section,ids){
   const selected=(ids||[]).map(studentById).filter(Boolean); if(!section||!selected.length)return;
   resetPasswordStudentIds=selected.map(student=>student.id);
-  $('#resetPasswordsLead').textContent=selected.length===1?`Choose a new password for ${selected[0].display_name||'this learner'}. The old password will stop working for future sign-ins.`:`Choose a separate new password for each of the ${selected.length} selected learners. Their old passwords will stop working for future sign-ins.`;
+  $('#resetPasswordsLead').textContent=selected.length===1?`Choose a new password for ${selected[0].display_name||'this learner'}. The old password will stop working for future sign-ins.`:`Choose individual passwords or one shared password for the ${selected.length} selected learners. Their old passwords will stop working for future sign-ins.`;
   $('#resetPasswordRows').innerHTML=selected.map(student=>`<label class="reset-password-row"><span class="reset-password-student"><b>${esc(student.display_name||'Student')}</b><small>${esc(student.username||'No username')}</small></span><span class="reset-password-field"><span>New password</span><input type="password" data-reset-password-id="${esc(student.id)}" minlength="12" maxlength="72" autocomplete="new-password" autocapitalize="none" spellcheck="false" required placeholder="Enter new password"></span></label>`).join('');
   const show=$('#showResetPasswords'); if(show)show.checked=false;
+  const mode=$('#resetPasswordModes input[value="individual"]');if(mode)mode.checked=true;
+  if($('#resetPasswordModes'))$('#resetPasswordModes').hidden=selected.length<2;
+  setResetPasswordMode('individual');
   openDialog('resetPasswordsModal'); requestAnimationFrame(()=>$('#resetPasswordRows input')?.focus());
 }
 function renderResetPasswordsComplete(reset,section,exportError=null){
@@ -1716,19 +1730,44 @@ function renderResetPasswordsComplete(reset,section,exportError=null){
   else{status.textContent=isIOSDevice()?'Tap Download Excel below. If Safari opens a preview, use Share → Save to Files.':'Your Excel file is ready. Tap Download Excel to save a copy.';if(button)button.disabled=false;}
   openDialog('resetPasswordsCompleteModal');
 }
-$('#showResetPasswords')?.addEventListener('change',event=>{const type=event.currentTarget.checked?'text':'password';$$('#resetPasswordRows input[data-reset-password-id]').forEach(input=>{input.type=type;});});
+function setResetPasswordMode(mode){
+  const shared=mode==='shared'&&resetPasswordStudentIds.length>1;
+  const panel=$('#resetSharedPanel'), input=$('#resetSharedPassword'), confirm=$('#resetSharedConfirm'), rows=$('#resetPasswordRows');
+  if(!panel||!input||!confirm||!rows)return;
+  panel.hidden=!shared;rows.hidden=shared;
+  input.disabled=!shared;input.required=shared;input.value='';
+  input.type=$('#showResetPasswords')?.checked?'text':'password';
+  confirm.disabled=!shared;confirm.required=shared;confirm.checked=false;
+  $$('#resetPasswordRows input[data-reset-password-id]').forEach(field=>{field.disabled=shared;field.required=!shared;field.value='';field.type=input.type;});
+}
+$('#resetPasswordModes')?.addEventListener('change',event=>{if(event.target.name==='resetPasswordMode')setResetPasswordMode(event.target.value);});
+$('#showResetPasswords')?.addEventListener('change',event=>{const type=event.currentTarget.checked?'text':'password';$$('#resetPasswordRows input[data-reset-password-id],#resetSharedPassword').forEach(input=>{input.type=type;});});
 $('#bulkResetPasswordsBtn')?.addEventListener('click',()=>{const section=sectionById(activeRosterSectionId);if(!section)return toast('Open a class roster first.','orange');const ids=studentsForSection(activeRosterSectionId).map(student=>student.id).filter(id=>selectedStudentIds.has(id));if(!ids.length)return toast('Select at least one student first.','orange');openResetPasswordsModal(section,ids);});
+function buildResetPasswordPayload(ids,readPassword){return ids.map(student_id=>({student_id,password:String(readPassword(student_id)||'').trim()}));}
 $('#resetPasswordsForm')?.addEventListener('submit',async event=>{
   event.preventDefault(); const section=sectionById(activeRosterSectionId); if(!section)return toast('Open a class roster first.','orange');
   const credentialOwner=state.user?.id; if(!credentialOwner||state.profile?.role!=='teacher')return;
-  const passwordResets=resetPasswordStudentIds.map(studentId=>{const input=document.querySelector(`#resetPasswordRows input[data-reset-password-id="${CSS.escape(studentId)}"]`);return{student_id:studentId,password:String(input?.value||'').trim()};});
+  const sharedMode=resetPasswordStudentIds.length>1&&$('#resetPasswordModes input[value="shared"]')?.checked;
+  if(sharedMode&&!$('#resetSharedConfirm')?.checked)return toast('Confirm that you want one shared password for the selected students.','orange');
+  const passwordResets=buildResetPasswordPayload(resetPasswordStudentIds,studentId=>{const input=sharedMode?$('#resetSharedPassword'):document.querySelector(`#resetPasswordRows input[data-reset-password-id="${CSS.escape(studentId)}"]`);return input?.value;});
   const invalid=passwordResets.find(item=>item.password.length<12||item.password.length>72); if(invalid){const student=studentById(invalid.student_id);return toast(`Enter a password with 12 to 72 characters for ${student?.display_name||'every selected student'}.`,'orange','Password required');}
   const submitBtn=$('#confirmResetPasswordsBtn');
   if(!startActionButton(submitBtn,'Resetting…'))return;
   try{
     let result=null,exportError=null; latestResetPasswordExport=null;
     await withLoading('Resetting passwords…',`Applying the password${passwordResets.length===1?'':'s'} you chose.`,async()=>{
-      result=await invokeTeacherFunction('reset-student-passwords',{section_id:section.id,password_resets:passwordResets});
+      result={reset:[],failures:[]};
+      for(let start=0;start<passwordResets.length;start+=2){
+        if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||activeRosterSectionId!==section.id)return;
+        const batch=passwordResets.slice(start,start+2);
+        $('#loadingMessage').textContent=`Processing students ${start+1}–${start+batch.length} of ${passwordResets.length}…`;
+        try{
+          const partial=await invokeTeacherFunction('reset-student-passwords',{section_id:section.id,password_resets:batch});
+          result.reset.push(...(partial?.reset||[]));result.failures.push(...(partial?.failures||[]));
+        }catch(error){
+          batch.forEach(item=>result.failures.push({name:studentById(item.student_id)?.display_name||'Student',error:'Reset not confirmed. Verify before retrying.'}));
+        }
+      }
       if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher')return;
       const reset=result?.reset||[];
       if(reset.length){$('#loadingTitle').textContent='Preparing Excel…';$('#loadingMessage').textContent='Creating the reset-password file for download.';try{const prepared=await buildResetPasswordsExcel(reset,section);if(state.user?.id===credentialOwner&&state.profile?.role==='teacher')latestResetPasswordExport=prepared;}catch(error){exportError=error;console.error('RESET PASSWORD EXCEL ERROR',error);}}
@@ -2092,7 +2131,7 @@ $('#downloadAccountsExcelBtn')?.addEventListener('click', downloadGeneratedAccou
 
 // ---------- ADD STUDENTS ----------
 const MAX_STUDENTS_PER_ADD = 60;
-const STUDENT_CREATE_BATCH_SIZE = 30;
+const STUDENT_CREATE_BATCH_SIZE = 2;
 
 function studentImportCell(value) {
   if (value === null || value === undefined) return '';
@@ -2435,11 +2474,12 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
   if (!startActionButton(submitBtn, 'Creating accounts…')) return;
 
   try {
-    let result = { created: [], enrolled: [], failures: [], section: null };
+    let result = { created: [], enrolled: [], skipped: [], failures: [], uncertain: [], section: null };
     await withLoading('Creating student accounts…', `Generating ${students.length} secure student account${students.length === 1 ? '' : 's'}.`, async () => {
       for (let start = 0; start < students.length; start += STUDENT_CREATE_BATCH_SIZE) {
         if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||targetSectionId!==activeSectionId)return;
         const batch = students.slice(start, start + STUDENT_CREATE_BATCH_SIZE);
+        $('#loadingMessage').textContent = `Processing learners ${start+1}–${start+batch.length} of ${students.length}…`;
         try {
           const partial = await invokeTeacherFunction('create-students', {
             section_id: targetSectionId,
@@ -2447,13 +2487,12 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
           });
           result.created.push(...(partial?.created || []));
           result.enrolled.push(...(partial?.enrolled || []));
+          result.skipped.push(...(partial?.skipped || []));
           result.failures.push(...(partial?.failures || []));
           if (!result.section && partial?.section) result.section = partial.section;
         } catch (batchError) {
-          batch.forEach(student => result.failures.push({
-            name: student.name,
-            error: batchError.message || 'Account creation failed.'
-          }));
+          batch.forEach(student => result.uncertain.push({name:student.name}));
+          console.warn('Account creation batch outcome unconfirmed.');
         }
       }
       await refreshTeacher();
@@ -2476,12 +2515,14 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
       openDialog('accountsModal');
     } else {
       resetActionButton(submitBtn);
-      if(enrolled.length&&!failures.length)closeDialog('studentModal');
+      if((enrolled.length||result.skipped.length)&&!failures.length&&!result.uncertain.length)closeDialog('studentModal');
     }
     if (failures.length) {
       const details = failures.map(f => `${f.name || 'Student'}: ${f.error || 'Account creation failed.'}`).join('\n');
       toast(`${failures.length} account${failures.length === 1 ? '' : 's'} could not be created.\n\n${details}`, 'orange');
     }
+    if(result.skipped.length)toast(`${result.skipped.length} matching learner account(s) skipped. No existing passwords were changed. Verify the roster or reuse the learner if needed.\n\n${result.skipped.map(x=>x.name).join('\n')}`,'success','Existing learners');
+    if(result.uncertain.length)toast(`${result.uncertain.length} account creation(s) were not confirmed. The server may have created some accounts before the request stopped. Check the refreshed class roster first; reset passwords for any existing accounts whose credentials were not returned. Retry only missing learners.\n\n${result.uncertain.map(x=>x.name).join('\n')}`,'orange','Check class roster');
     if (created.length) toast(`${created.length} student account${created.length === 1 ? '' : 's'} created.`, 'success');
   } catch (error) {
     resetActionButton(submitBtn);

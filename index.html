@@ -356,6 +356,7 @@ body {
 }
 </style>
 <link rel="stylesheet" href="css/privacy-v88.css?v=91-account">
+<link rel="stylesheet" href="css/action-icons-v101.css?v=101">
 </head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
@@ -890,6 +891,8 @@ body {
 <h2>Set new password</h2>
 <p class="muted" id="resetPasswordsLead">Choose the new password for the selected learner.</p>
 <form class="form-stack" id="resetPasswordsForm">
+<fieldset id="resetPasswordModes" class="reset-password-modes" hidden><legend>Password assignment</legend><label><input type="radio" name="resetPasswordMode" value="individual" checked> One password per student</label><label><input type="radio" name="resetPasswordMode" value="shared"> One password for all selected students</label></fieldset>
+<div id="resetSharedPanel" hidden><label class="reset-password-field"><span>Shared new password</span><input type="password" id="resetSharedPassword" minlength="12" maxlength="72" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled placeholder="Enter one password"></label><p class="account-note credential-warning">Sharing one password increases the risk of students accessing each other's accounts. Use this only when necessary, distribute credentials privately, and replace shared passwords with individual ones as soon as practical.</p><label class="reset-password-show"><input id="resetSharedConfirm" type="checkbox" disabled> I understand and want to use the same password for all selected students.</label></div>
 <div class="reset-password-list" id="resetPasswordRows"></div>
 <label class="reset-password-show"><input id="showResetPasswords" type="checkbox"/> <span>Show passwords while typing</span></label>
 <p class="muted reset-password-help">Use at least 12 characters. Mathside does not store readable passwords after the reset, so download the Excel copy before closing the result.</p>
@@ -1410,7 +1413,7 @@ body {
 
 <script src="js/student-notebook.js?v=94-verified-math"></script>
 <script src="js/r2-storage.js?v=89-security"></script>
-<script src="js/app.js?v=97-grade-icons"></script>
+<script src="js/app.js?v=101-account-batches"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1460,6 +1463,7 @@ body {
 <article id="deletion"><h2>Account deletion and data requests</h2><p>Sign in to Mathside and open Privacy &amp; security to submit or review a request if the school has activated request processing. If request processing is unavailable or you cannot sign in, email the platform contact above or contact your school’s authorized privacy representative. Do not include sensitive student data in your initial message. The school verifies your request, explains which records must be retained and why, and confirms completed deletion. Do not share login credentials.</p><p><a href="mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request">Email Mathside privacy support</a></p></article></template>
 <dialog id="msPolicyDialog" class="ms-policy-dialog ms-privacy" aria-labelledby="msPolicyTitle"><div class="ms-policy-dialog-layout"><header class="ms-policy-dialog-header"><div><h2 id="msPolicyTitle"></h2><p>Mathside Privacy Center</p></div><button type="button" id="msPolicyClose" aria-label="Close policy">×</button></header><div id="msPolicyScroll" class="ms-policy-scroll"><div id="msPolicyBody"></div></div><footer class="ms-policy-dialog-footer"><button type="button" id="msPolicyDone" class="ms-primary">Close</button></footer></div></dialog>
 <script src="js/privacy-v88.js?v=97-alerts"></script>
+<script defer src="js/action-icons-v101.js?v=101"></script>
 
 
 
