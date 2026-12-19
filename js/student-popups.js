@@ -133,7 +133,7 @@
         type === "danger" ||
         /fail|could not|couldn’t|unable|invalid|incorrect|error|try again/i.test(message);
     const heading = title || (good ? "Success" : error ? "Something went wrong" : "Please check");
-    const safe = /supabase/i.test(message) ? "The service is unavailable. Please try again later." : message;
+    const safe = /supabase|cloudflare|\bR2\b|edge function|sql migration/i.test(message) ? "The service is unavailable. Please try again later." : message;
     const view = popup(
       good ? "success" : error ? "error" : "missing",
       heading,
@@ -602,7 +602,7 @@
   }
   function decorateLoading() {
     const d = by("appLoading");
-    if (/supabase/i.test(by("loadingMessage").textContent))
+    if (/supabase|cloudflare|\bR2\b|edge function|sql migration/i.test(by("loadingMessage").textContent))
       by("loadingMessage").textContent = "Please wait a moment.";
     if (!d.querySelector(".sp-art"))
       d.querySelector(".loading-card").insertAdjacentHTML("afterbegin", art("loading"));
