@@ -28,7 +28,7 @@ function signUpMode(signup){
  const box=by('msPrivacySignup');if(!box)return;
  box.hidden=!signup;
  box.querySelectorAll('input').forEach(el=>{el.required=signup&&ready();el.disabled=!ready();if(!signup)el.checked=false});
- by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Draft policies are available for review. Formal acceptance will be requested after school approval.';
+ by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Read the platform terms and privacy notice. Formal acceptance will be requested after school review.';
 }
 async function showCenter(){
  if(!identity())return;
@@ -62,7 +62,7 @@ async function requests(deletion=false){
  '<p class="ms-privacy-note">'+(deletion?'Deleting your account may remove access to activities and feedback. Some school records may need to be kept. You will be informed before a verified deletion is completed.':'Choose the type of request. Do not include sensitive information. Your privacy representative will follow up through approved channels.')+'</p><form id="msPrivacyRequestForm"><label>Request type<select id="msPrivacyKind">'+options.map(([v,l])=>'<option value="'+v+'"'+(deletion&&v==='account_deletion'?' selected':'')+'>'+l+'</option>').join('')+'</select></label><p><label class="ms-policy-agreement"><input type="checkbox" required> I understand that my identity must be verified before action is taken.</label></p><div class="ms-privacy-actions"><button type="button" data-privacy-action="center">Back</button><button type="submit" class="ms-primary" id="msPrivacySend" disabled>Send request</button></div></form>','request');
  await getPolicy();if(currentMode!=='request')return;
  const send=by('msPrivacySend');send.disabled=!ready();
- if(!ready())setStatus('Request processing is not activated yet. Contact your school privacy representative.');
+ if(!ready()){setStatus('Online request processing is not activated yet. Use the email link or contact your school privacy representative. Do not include sensitive student information in your initial message.');const a=document.createElement('a');a.href='mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request';a.textContent='Email Mathside privacy support';body.append(a);}
  by('msPrivacyRequestForm').onsubmit=async e=>{e.preventDefault();if(busy||!ready()||!identity())return;
  const uid=identity(),kind=by('msPrivacyKind').value;busy=true;send.disabled=true;setStatus('Sending…');
  try{const {data,error}=await client().from('mathside_privacy_requests').insert({request_type:kind}).select('id,status,created_at').single();if(error)throw error;
@@ -72,6 +72,7 @@ async function requests(deletion=false){
 async function history(){
  open('My privacy requests','Requests submitted through this account.','<p>Loading…</p><button type="button" data-privacy-action="center">Back</button>','history');
  const uid=identity();try{
+ await getPolicy();if(uid!==identity()||currentMode!=='history')return;if(!ready()){body.innerHTML='<p>Online request history is not active yet. Contact <a href="mailto:learningmathside@gmail.com">Mathside privacy support</a> for requests made by email.</p><button type="button" data-privacy-action="center">Back</button>';return;}
  if(!client()||!uid)throw Error();
  const {data,error}=await client().from('mathside_privacy_requests').select('id,request_type,status,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(50);
  if(error)throw error;if(uid!==identity()||currentMode!=='history')return;
@@ -88,7 +89,8 @@ function teacher(){
 }
 async function checkNotice(){
  const uid=identity(),r=role();if(!uid||!r||uid===lastIdentity)return;
- lastIdentity=uid;await getPolicy();if(!ready()||identity()!==uid)return;
+ lastIdentity=uid;await getPolicy();if(identity()!==uid)return;
+ if(!ready()){if(document.querySelector('dialog[open]')){lastIdentity='';setTimeout(checkNotice,1600);return}const student=r==='student';let seen=false;const key='mathside_notice_v88_'+uid;try{seen=localStorage.getItem(key)==='1'}catch{}if(seen)return;open(student?'Your information at school':'Privacy & terms',student?'Mathside helps you do school activities and see feedback.':'Read the platform privacy notice and terms.','<p>'+(student?'Mathside uses your school account, class, answers and scores so your authorized teachers can review your work. Ask your teacher or parent if you need help.':'Read how Mathside uses information and how to contact privacy support. School-specific approval and formal acceptance remain separate.')+'</p><p class="ms-policy-links">'+routes+'</p><button type="button" class="ms-primary" id="msPrivacyRead">Got it</button>','notice-info');by('msPrivacyRead').onclick=()=>{if(identity()===uid){try{localStorage.setItem(key,'1')}catch{}dialog.close()}};return;}
  try{
  const {data,error}=await client().from('mathside_privacy_acknowledgments').select('id').eq('user_id',uid).eq('policy_version',policy.policy_version).eq('notice_kind',r==='teacher'?'teacher_agreement':'student_notice').maybeSingle();
  if(error){lastIdentity='';return}if(data||identity()!==uid)return;
