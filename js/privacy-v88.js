@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const by=id=>document.getElementById(id), noticeKey='mathside_storage_notice_v88';
+const by=id=>document.getElementById(id), noticeKey='mathside_cookie_preferences_v90';
 let policy=null, policyFetch=null, lastIdentity='', busy=false, currentMode='';
 const client=()=>typeof db!=='undefined'?db:null;
 const identity=()=>typeof state!=='undefined'?state.user?.id:null;
@@ -33,7 +33,7 @@ function signUpMode(signup){
 async function showCenter(){
  if(!identity())return;
  open('Privacy & security','Manage your data and device permissions.',
- row('Privacy policy','Read how your information is used.','policy','Open')+
+ row('Privacy policy','Read how your information is used.','policy','Open')+row('Cookie preferences','Manage essential browser storage.','cookies','Manage')+
  row('Device permissions','Notifications, camera and file access.','permissions','Manage')+
  row('Access or correct my information','Request a copy or report a correction.','requests','Request')+
  row('Account deletion','Review consequences and request deletion.','deletion','Request')+
@@ -104,17 +104,73 @@ async function checkNotice(){
  }catch{lastIdentity=''}
 }
 dialog.addEventListener('click',e=>{const b=e.target.closest('[data-privacy-action]');if(!b)return;switch(b.dataset.privacyAction){
- case 'policy':window.open('./privacy.html#privacy','_blank','noopener');break;case 'center':showCenter();break;case 'permissions':showPermissions();break;case 'requests':requests();break;case 'deletion':requests(true);break;case 'history':history();break;case 'teacher':teacher();break;
+ case 'policy':showPolicy('privacy',b);break;case 'cookies':showCookieSettings(b);break;case 'center':showCenter();break;case 'permissions':showPermissions();break;case 'requests':requests();break;case 'deletion':requests(true);break;case 'history':history();break;case 'teacher':teacher();break;
  case 'photos':dialog.close();if(role()==='teacher'){showTeacherView('submissions');by('view-submissions')?.querySelector('.ms82-launch')?.click()}break;
  case 'archive':dialog.close();if(role()==='teacher')showTeacherView('archive');break;
  case 'profile':dialog.close();by('teacherPhoto')?.click();break;
  }});
 document.addEventListener('click',e=>{if(e.target.closest('[data-open-privacy]'))showCenter();if(e.target.closest('[data-open-student-privacy]'))teacher()});
-const storage=by('msCookieNote');if(storage){try{storage.hidden=localStorage.getItem(noticeKey)==='1'}catch{storage.hidden=false}by('msCookieGotIt').onclick=()=>{try{localStorage.setItem(noticeKey,'1')}catch{}storage.hidden=true}}
+// Public policy content lives in the app shell: no fetch, new tab or navigation required.
+const storage=by('msCookieNote'),policyDialog=by('msPolicyDialog'),policyBody=by('msPolicyBody'),policyScroll=by('msPolicyScroll'),policyTemplate=by('msPolicyContent');
+const policySections=new Set(['privacy','terms','storage','contact','deletion','retention']);
+let policyTrigger=null,policyMode='',memoryChoice=null;
+function readCookiePreference(){
+ try{const value=JSON.parse(localStorage.getItem(noticeKey)||'null');if(value?.version===90&&value.essential===true&&value.optional===false)return value}catch{}
+ return memoryChoice;
+}
+function saveCookiePreference(){
+ const value={version:90,essential:true,optional:false,updatedAt:new Date().toISOString()};
+ memoryChoice=value;
+ try{localStorage.setItem(noticeKey,JSON.stringify(value))}catch{}
+ if(storage)storage.hidden=true;
+ if(policyDialog?.open&&policyMode==='cookies')policyDialog.close();
+}
+function presentPolicy(title,mode,trigger){
+ if(!policyDialog||!policyBody||!policyScroll)return false;
+ if(!policyDialog.open)policyTrigger=trigger||document.activeElement;
+ policyMode=mode;by('msPolicyTitle').textContent=title;policyBody.replaceChildren();
+ return true;
+}
+function openPolicyDialog(){
+ if(!policyDialog.open){policyDialog.showModal();by('msPolicyClose').focus({preventScroll:true})}
+ policyScroll.scrollTop=0;
+}
+function showPolicy(section,trigger){
+ if(!policySections.has(section)||!policyTemplate)return false;
+ const article=policyTemplate.content.querySelector('article[id="'+(section==='retention'?'storage':section)+'"]');
+ if(!article)return false;
+ const copy=article.cloneNode(true),title=copy.querySelector('h2')?.textContent||'Privacy & terms';
+ if(!presentPolicy(section==='retention'?'Retention guidance':title,'policy',trigger))return false;
+ copy.removeAttribute('id');copy.querySelector('h2')?.remove();
+ if(section==='retention'){const heading=copy.querySelector('#retention');if(heading){while(copy.firstChild&&copy.firstChild!==heading)copy.firstChild.remove();heading.remove()}}
+ const stamp=policyTemplate.content.querySelector('[data-policy-publication]');if(stamp)policyBody.append(stamp.cloneNode(true));
+ policyBody.append(copy);openPolicyDialog();return true;
+}
+function showCookieSettings(trigger){
+ if(!presentPolicy('Cookie preferences','cookies',trigger))return false;
+ policyBody.innerHTML='<p>Manage the storage Mathside uses on this device. Your preference is saved in this browser.</p><div class="ms-cookie-options"><div class="ms-privacy-row"><div><strong>Essential cookies &amp; storage</strong><p>Needed for sign-in, security and basic app features.</p></div><span class="ms-cookie-required">Always active</span></div><div class="ms-privacy-row"><div><strong>Analytics &amp; advertising</strong><p>Mathside does not use optional tracking cookies.</p></div><span class="ms-cookie-off">Not used</span></div></div><p><a href="./privacy.html#storage">Read the full storage notice</a></p><div class="ms-privacy-actions"><button type="button" class="ms-primary" id="msSaveCookieChoice">Save preferences</button></div>';
+ by('msSaveCookieChoice').onclick=saveCookiePreference;openPolicyDialog();return true;
+}
+if(policyDialog){
+ by('msPolicyClose').onclick=by('msPolicyDone').onclick=()=>policyDialog.close();
+ policyDialog.addEventListener('close',()=>{policyMode='';policyBody.replaceChildren();const target=policyTrigger;policyTrigger=null;if(target?.isConnected&&!target.closest('[hidden]'))target.focus({preventScroll:true})});
+}
+document.addEventListener('click',e=>{
+ const settings=e.target.closest?.('[data-cookie-settings]');
+ if(settings){e.preventDefault();e.stopPropagation();showCookieSettings(settings);return}
+ const a=e.target.closest?.('a[href]');if(!a)return;
+ let url;try{url=new URL(a.getAttribute('href'),location.href)}catch{return}
+ if(url.origin!==location.origin||!url.pathname.endsWith('/privacy.html'))return;
+ const section=url.hash.slice(1)||'privacy';
+ if(!policySections.has(section))return;
+ if(showPolicy(section,a)){e.preventDefault();e.stopPropagation()}
+},true);
+if(storage){storage.hidden=!!readCookiePreference();by('msCookieGotIt').onclick=saveCookiePreference;by('msCookieSettings').onclick=()=>showCookieSettings(by('msCookieSettings'))}
+
 const auth=by('authDialog');
 new MutationObserver(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup')).observe(by('authHeading'),{childList:true,subtree:true,characterData:true});
 getPolicy().then(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup'));
 for(const app of [by('teacherApp'),by('studentApp')])new MutationObserver(()=>{if(!app.hidden)setTimeout(checkNotice,900)}).observe(app,{attributes:true,attributeFilter:['hidden']});
-client()?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){lastIdentity='';if(dialog.open)dialog.close()}});
+client()?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){lastIdentity='';if(dialog.open)dialog.close();if(policyDialog?.open)policyDialog.close()}});
 window.MathsidePrivacy={getPolicy,ready,checkNotice,signUpMode};
 })();

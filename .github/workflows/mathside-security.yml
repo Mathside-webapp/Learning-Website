@@ -20,3 +20,6 @@ jobs:
           for script in js/*.js service-worker.js; do node --check "$script"; done
       - name: Security regression tests
         run: node tests/security-v89.cjs
+
+      - name: Privacy popup and cookie preference tests
+        run: node tests/privacy-v90.cjs
