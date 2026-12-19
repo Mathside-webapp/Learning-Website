@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mathside.webapp",
+      "sha256_cert_fingerprints": [
+        "CA:6E:C7:1A:79:FC:A0:67:81:C2:C4:DF:40:E5:01:35:38:69:D7:72:94:06:D6:9C:22:1A:8E:9A:E8:04:7D:72"
+      ]
+    }
+  }
+]
