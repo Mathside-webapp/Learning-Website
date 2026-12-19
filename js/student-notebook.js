@@ -280,43 +280,11 @@ window.MathsideNotebook = (() => {
         ${c.history.map(h=>`<div class="nb-history">${esc(h.title)}${h.archived?' (Archived)':''}<b>${h.score==null?'Not graded':esc(h.score)+(h.max?' / '+esc(h.max):' pts')}</b></div>`).join('')}</details>`;
     }).join('')+'<small>Select a skill to see related work.</small>';
   }
-function makePractice(raw, previous="") {
-  const s=String(raw||"").replace(/\\\(|\\\)|\\left|\\right|\\,/g,"").replace(/\\sqrt\s*\{(\d+)\}/g,"√$1").replace(/x\^\{2\}|x\^2/g,"x²").replace(/−/g,"-").replace(/\s+/g," ").trim().toLowerCase();
-  const pick=(a)=>a[Math.floor(Math.random()*a.length)];
-  let candidates=[];
-  const add=(prompt,answer,solution)=>candidates.push({prompt,answer:String(answer),solution});
-  const root=s.match(/^(?:simplify(?: the (?:following )?(?:radical|expression))?[: ]+)?√\s*\(?(\d+)\)?[.?!]?$/);
-  const linear=s.match(/^(?:solve(?: for x)?[: ]+)?([+-]?\d*)\s*x\s*([+-])\s*(\d+)\s*=\s*([+-]?\d+)[.?!]?$/);
-  const disc=s.match(/^(?:find|compute|calculate|determine)(?: the)? discriminant(?: of| for)?[: ]+([+-]?\d*)\s*x²\s*([+-])\s*(\d*)\s*x\s*([+-])\s*(\d+)\s*=\s*0[.?!]?$/);
-  if(root && +root[1]>0 && +root[1]<=10000) {
-    for(const k of [2,3,4,5,6,7,8,9])for(const n of [2,3,5,6,7]) {
-      const rad=k*k*n;if(rad===+root[1]||rad>500)continue;
-      add("Simplify √"+rad,k+"√"+n,"√"+rad+" = √("+k*k+" × "+n+") = "+k+"√"+n+".");
-    }
-  } else if(linear && linear[1]!== "0") {
-    const a0=Number(linear[1]||1),b0=Number(linear[3])*(linear[2]==="-"?-1:1),c0=Number(linear[4]);
-    if(!Number.isFinite(a0)||!a0)return null;
-    for(const a of [2,3,4,5,6,7,8,9])for(const x of [-4,-3,-2,2,3,4,5,6,7,8]) {
-      const b=pick([2,3,4,5,6,7,8,9])*(b0<0?-1:1),c=a*x+b;
-      if(a===a0&&b===b0&&c===c0)continue;
-      if((c0-b0)/a0<0&&x>0 || (c0-b0)/a0>0&&x<0)continue;
-      add("Solve for x: "+a+"x "+(b<0?"− ":"+ ")+Math.abs(b)+" = "+c,x,a+"x = "+(c-b)+". Divide both sides by "+a+": x = "+x+".");
-    }
-  } else if(disc){
-    const a0=Number(disc[1]||1),b0=Number(disc[3]||1)*(disc[2]==="-"?-1:1),c0=Number(disc[5])*(disc[4]==="-"?-1:1);
-    for(const a of a0===1?[1]:[2,3,4])for(const b of [2,3,4,5,6,7,8,9])for(const c of [1,2,3,4,5,6]) {
-      const bb=b0<0?-b:b,cc=c0<0?-c:c;
-      if(a===a0&&bb===b0&&cc===c0)continue;
-      add("Find the discriminant of "+(a===1?"":a)+"x² "+(bb<0?"− ":"+ ")+Math.abs(bb)+"x "+(cc<0?"− ":"+ ")+Math.abs(cc)+" = 0",bb*bb-4*a*cc,"D = b² − 4ac = ("+bb+")² − 4("+a+")("+cc+") = "+(bb*bb-4*a*cc)+".");
-    }
-  }
-  const options=candidates.filter(x=>x.prompt!==previous);
-  return options.length?pick(options):null;
+function makePractice(raw, previous=""){
+  return window.MathsideQuestionTools?.makePractice?.(raw,previous)||null;
 }
 function answerMatches(input, expected){
-  const norm=x=>String(x).trim().toLowerCase().replace(/\\\(|\\\)/g,"").replace(/\\sqrt\s*\{(\d+)\}/g,"√$1").replace(/sqrt\s*\(?(\d+)\)?/g,"√$1").replace(/−/g,"-").replace(/^x\s*=\s*/,"").replace(/\s|\*/g,"");
-  const a=norm(input),b=norm(expected);
-  return a===b||(/^[+-]?\d+(?:\.\d+)?$/.test(a)&&/^[+-]?\d+(?:\.\d+)?$/.test(b)&&Number(a)===Number(b));
+  return window.MathsideQuestionTools?.equivalent?.(input,expected)===true;
 }
 function createStudyWorkspace(){
   let owner="",data={notes:[],mistakes:{}},tab="notes",noteId="",mistakeId="",filter="",storageOK=true;
