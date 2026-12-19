@@ -78,11 +78,11 @@
 
   async function fetchVapidPublicKey() {
     if (vapidCache) return vapidCache;
-    if (typeof db === 'undefined' || !db) throw errorWithStage('configuration', new Error('Mathside is not connected to Supabase.'));
+    if (typeof db === 'undefined' || !db) throw errorWithStage('configuration', new Error('Mathside is temporarily disconnected.'));
     const { data, error } = await db.functions.invoke(FUNCTION_NAME, { method: 'GET' });
     if (error) throw errorWithStage('configuration', error);
     const key = String(data?.publicKey || '').trim();
-    if (!key) throw errorWithStage('configuration', new Error('Push notifications are not configured. Add valid VAPID secrets in Supabase.'));
+    if (!key) throw errorWithStage('configuration', new Error('Push notifications are unavailable. Please contact your administrator.'));
     let raw;
     try { raw = base64ToUint8Array(key); }
     catch (error) { throw errorWithStage('configuration', new Error('Invalid VAPID public key encoding.')); }
