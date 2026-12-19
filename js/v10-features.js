@@ -13,6 +13,7 @@
     notificationFetchedAt: 0,
     notificationFetchPromise: null,
     notificationUserId: null,
+    notificationEpoch: 0,
     pollTimer: null
   };
 
@@ -361,7 +362,9 @@
     document.getElementById('v10NotificationClose')?.addEventListener('click', () => document.getElementById('v10NotificationDialog')?.close());
     document.getElementById('v10MarkAllRead')?.addEventListener('click', async () => {
       if (!connected()) return;
+      const actor=currentUserId();
       const { error } = await db.rpc('mathside_mark_notifications_read', { p_ids: null });
+      if(currentUserId()!==actor)return;
       if (error) return toast(friendlyErrorMessage(error, 'Could not mark notifications as read.'), 'orange');
       const readAt = new Date().toISOString();
       feature.notifications.forEach(note => { note.read_at = note.read_at || readAt; });
@@ -370,10 +373,12 @@
     });
     document.getElementById('v10ClearNotifications')?.addEventListener('click', async () => {
       if (!connected() || !feature.notifications.length) return;
+      const actor=currentUserId();
       const button = document.getElementById('v10ClearNotifications');
       if (button) button.disabled = true;
       try {
         const { error } = await db.rpc('mathside_delete_notifications', { p_ids: null });
+        if(currentUserId()!==actor)return;
         if (error) throw error;
         feature.notifications = [];
         feature.notificationFetchedAt = Date.now();
@@ -394,9 +399,11 @@
         const id = String(deleteBtn.dataset.notificationDelete || '');
         const note = feature.notifications.find(n => n.id === id);
         if (!note || !connected()) return;
+        const actor=currentUserId();
         deleteBtn.disabled = true;
         try {
           const { error } = await db.rpc('mathside_delete_notifications', { p_ids: [id] });
+          if(currentUserId()!==actor)return;
           if (error) throw error;
           feature.notifications = feature.notifications.filter(n => n.id !== id);
           feature.notificationFetchedAt = Date.now();
@@ -412,11 +419,13 @@
       const btn = event.target.closest('[data-notification-id]');
       if (!btn) return;
       const note = feature.notifications.find(n => n.id === btn.dataset.notificationId);
-      if (!note) return;
-      // Remove the unread highlight immediately so the tap feels responsive.
-      note.read_at = new Date().toISOString();
+      if (!note || !connected()) return;
+      const actor=currentUserId();
+      const {error}=await db.rpc('mathside_mark_notifications_read',{p_ids:[note.id]});
+      if(currentUserId()!==actor)return;
+      if(error){toast('Could not mark the notification as read. Please retry.','orange');return;}
+      note.read_at=new Date().toISOString();
       renderNotifications();
-      await db.rpc('mathside_mark_notifications_read', { p_ids: [note.id] });
       feature.notificationFetchedAt = Date.now();
       document.getElementById('v10NotificationDialog')?.close();
       routeNotification(note);
@@ -442,6 +451,16 @@
     </article>`;
   }
 
+  function resetNotifications() {
+    feature.notificationEpoch++;
+    feature.notificationUserId=null;
+    feature.notifications=[];
+    feature.notificationFetchedAt=0;
+    feature.notificationCleanupDone=false;
+    feature.notificationFetchPromise=null;
+    document.getElementById('v10NotificationDialog')?.close();
+    renderNotifications();
+  }
   function renderNotifications() {
     const box = document.getElementById('v10NotificationList');
     const unread = feature.notifications.filter(n => !n.read_at);
@@ -460,11 +479,8 @@
     if (!connected()) return;
     const userId = currentUserId();
     if (feature.notificationUserId !== userId) {
-      feature.notificationUserId = userId;
-      feature.notifications = [];
-      feature.notificationFetchedAt = 0;
-      feature.notificationCleanupDone = false;
-      feature.notificationFetchPromise = null;
+      resetNotifications();
+      feature.notificationUserId=userId;
     }
     if (feature.notificationFetchPromise) return feature.notificationFetchPromise;
     if (!force && feature.notificationFetchedAt && Date.now() - feature.notificationFetchedAt < NOTIFICATION_CACHE_MS) {
@@ -472,7 +488,9 @@
       return;
     }
 
-    feature.notificationFetchPromise = (async () => {
+    const epoch=feature.notificationEpoch;
+    const sameUser=()=>currentUserId()===userId&&feature.notificationEpoch===epoch;
+    const job=(async () => {
       // Notifications are retained for seven days only. The RPC removes expired
       // database rows; the date filter also guarantees that an expired item never
       // appears in the UI while an older deployment is being upgraded.
@@ -481,6 +499,7 @@
         if (cleanupError && !String(cleanupError.message || '').toLowerCase().includes('could not find')) {
           console.warn('Notification cleanup:', cleanupError.message || cleanupError);
         }
+        if(!sameUser())return;
         feature.notificationCleanupDone = true;
       }
       const retentionCutoff = new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)).toISOString();
@@ -490,6 +509,7 @@
         .gte('created_at', retentionCutoff)
         .order('created_at', { ascending: false })
         .limit(60);
+      if(!sameUser())return;
       if (error) {
         console.warn('Notifications not ready:', error.message || error);
         return;
@@ -525,16 +545,15 @@
       renderNotifications();
     })();
 
-    try {
-      return await feature.notificationFetchPromise;
-    } finally {
-      feature.notificationFetchPromise = null;
-    }
+    feature.notificationFetchPromise=job;
+    try {return await job;} finally {if(feature.notificationFetchPromise===job)feature.notificationFetchPromise=null;}
   }
 
   async function openNotifications() {
+    const userId=currentUserId();if(!userId)return;
     ensureNotificationDialog();
-    await refreshNotifications();
+    await refreshNotifications({force:true});
+    if(currentUserId()!==userId)return;
     const dialog = document.getElementById('v10NotificationDialog');
     if (dialog && !dialog.open) {
       dialog.showModal();
@@ -1326,6 +1345,7 @@
     prepareAnswerDraft, collectDraftAnswers, applyDraftAnswers, flushDraft,
     clearDraft,
     refreshNotifications,
+    resetNotifications,
     openNotifications,
     routeNotification,
     exportClassRecord,
