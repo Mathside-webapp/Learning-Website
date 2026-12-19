@@ -16,16 +16,19 @@ async function testWorker(){
   let response;events.fetch({request:req,respondWith:p=>response=p});
   return response?await response:null;
  }
- assert(await request('/js/app.js?v=95-lrn'));assert.equal(put.length,1);
+ assert(await request('/js/app.js?v=96-specific-alerts'));assert.equal(put.length,1);
  assert.equal(await request('/unknown?token=test'),null);
  assert.equal(await request('/downloads/Mathside.apk'),null);
- assert.equal(await request('/js/app.js?v=95-lrn',{headers:{Authorization:'Bearer fake'}}),null);
- fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=95-lrn');assert.equal(put.length,1);
+ assert.equal(await request('/js/app.js?v=96-specific-alerts',{headers:{Authorization:'Bearer fake'}}),null);
+ fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=96-specific-alerts');assert.equal(put.length,1);
  await request('/?push_notification=private-test',{navigate:true});assert.equal(put.length,1);
  let pending;
  events.push({data:{json:()=>({title:'Synthetic student name',body:'Synthetic grade 90',relatedAssignmentId:'secret',notificationId:'11111111-1111-1111-1111-111111111111'})},waitUntil:p=>pending=p});await pending;
+ events.push({data:{json:()=>({kind:'new_performance_task',title:'Synthetic student name',body:'Synthetic grade 90',notificationId:'11111111-1111-1111-1111-111111111111'})},waitUntil:p=>pending=p});await pending;
+ assert.equal(notices[1].title,'New performance task');assert.equal(notices[1].options.body,'A new performance task is available.');
+ assert(!JSON.stringify(notices[1]).includes('Synthetic'));
  assert.equal(notices[0].title,'Mathside');assert(!JSON.stringify(notices).includes('Synthetic'));assert(!JSON.stringify(notices).includes('secret'));assert.equal(notices[0].options.data.notificationId,'11111111-1111-1111-1111-111111111111');
- console.log('PASS worker: public asset allowlist, no private/query cache, APK bypass, generic lock screen');
+ console.log('PASS worker: public asset allowlist, no private/query cache, APK bypass, privacy-safe lock screen');
 }
 async function testStorage(){
  let calls=0,signed='https://files.example.test/a';

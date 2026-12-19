@@ -227,9 +227,29 @@
   }
   const integer=(n)=>[n,1];
   function verifiedSuggestions(question,correctAnswer){try{return verifiedSuggestionsInternal(question,correctAnswer)}catch{return {ok:false,reason:'This question is outside the supported range. Enter choices manually.'}}}
+  // Answer-based drafts for an unsupported question. These are verified to
+  // be algebraically distinct, but the teacher must verify the answer key.
+  function algebraDrafts(question,correct){
+    const p=poly(normalizedMath(correct));if(!p||!p.variable||!canonical(correct)?.startsWith('p:'))return null;
+    const candidates=[];
+    for(const [e,c] of p.map){
+      if(!c[0])continue;
+      for(const delta of [1,-1,2,-2]){
+        const map=new Map(p.map); map.set(e,plus(c,integer(delta)));
+        candidates.push(polyText({variable:p.variable,map}));
+      }
+      const signMap=new Map(p.map);signMap.set(e,neg(c));candidates.push(polyText({variable:p.variable,map:signMap}));
+      if(e>0&&e<12){const map=new Map(p.map);map.delete(e);map.set(e+1,plus(map.get(e+1)||[0,1],c));candidates.unshift(polyText({variable:p.variable,map}));}
+    }
+    const unique=new Map(),key=canonical(correct);
+    for(const candidate of candidates){const k=canonical(candidate);if(k&&k!==key&&!unique.has(k))unique.set(k,candidate);}
+    if(unique.size<3)return null;
+    return {ok:true,draft:true,distractors:shuffleArray([...unique.values()].slice(0,3),'draft|'+question+'|'+correct),reason:'Based on the entered algebraic answer; question itself has not been solved. Verify the correct answer and choices before posting.'};
+  }
   function verifiedSuggestionsInternal(question,correctAnswer){
     const a=analyze(question),correct=String(correctAnswer??'').trim();
-    if(!a||!correct)return {ok:false,reason:'This question is not yet supported by the verified generator. Enter choices manually.'};
+    if(!correct)return {ok:false,reason:'Enter the correct answer first.'};
+    if(!a)return algebraDrafts(question,correct)||{ok:false,reason:'This question or answer format needs teacher-written choices.'};
     if(!equivalent(a.answer,correct))return {ok:false,reason:'The entered answer does not match the verified result. Check the answer key.'};
     let candidates=[];
     if(a.type==='polynomial'){

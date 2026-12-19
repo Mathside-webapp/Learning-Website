@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v95-lrn';
+const CACHE_NAME = 'mathside-pwa-v96-specific-alerts';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -25,7 +25,7 @@ const APP_SHELL = [
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
   "./js/student-notebook.js?v=94-verified-math",
-  "./js/app.js?v=95-lrn",
+  "./js/app.js?v=96-specific-alerts",
   "./js/competency-tracker.js?v=92-status",
   "./js/v15-performance-tasks.js?v=82-photo-management",
   "./js/v10-features.js?v=91-account",
@@ -257,7 +257,7 @@ const APP_SHELL = [
   "./assets/panel-identity/performance-project.svg",
   "./assets/panel-identity/archive-records.svg",
   "./js/config.js",
-  "./js/question-tools.js?v=94-verified-math",
+  "./js/question-tools.js?v=96-answer-drafts",
   "./css/mathside-question-tools.css?v=1.3-activity-ux",
   "./css/teacher-classic-refinement.css?v=24.28-teacher-compact",
   "./css/teacher-preview-alignment.css?v=24.29",
@@ -382,13 +382,36 @@ self.addEventListener('push', (event) => {
       payload = { body: event.data ? event.data.text() : '' };
     }
 
-    const title = 'Mathside';
+    const messages = {
+      new_activity:['New activity','A new activity is available.'],
+      new_performance_task:['New performance task','A new performance task is available.'],
+      activity_reopened:['Activity reopened','You can view the reopened activity.'],
+      activity_deadline:['Activity deadline','An activity deadline is approaching.'],
+      performance_deadline:['Performance task deadline','A performance task deadline is approaching.'],
+      activity_submission:['New activity submission','A learner has submitted an activity.'],
+      performance_submission:['New performance task submission','A learner has submitted a performance task.'],
+      activity_resubmission:['Activity resubmitted','A learner submitted another attempt.'],
+      performance_resubmission:['Performance task resubmitted','A learner submitted another attempt.'],
+      activity_feedback:['New activity feedback','Your teacher has reviewed an activity.'],
+      performance_feedback:['New performance task feedback','Your teacher has reviewed a performance task.'],
+      resubmission_approved:['Another attempt is available','You can submit another attempt.'],
+      submission_cleared:['Submission needs attention','Your teacher has requested action on your submission.'],
+      missed_activity:['Missed activity','An activity needs your attention.'],
+      missed_performance:['Missed performance task','A performance task needs your attention.'],
+      announcement:['New announcement','There is a new Mathside announcement.'],
+      activity_update:['Activity updated','There is an update to an activity.'],
+      performance_update:['Performance task updated','There is an update to a performance task.'],
+      system_notice:['Mathside notice','Open Mathside to view a system notice.'],
+      general_update:['Mathside','Open Mathside to view your notification.']
+    };
+    const kind=String(payload.kind||'');
+    const [title,body]=Object.prototype.hasOwnProperty.call(messages,kind)?messages[kind]:messages.general_update;
     const data = {
       notificationId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(payload.notificationId || '')) ? String(payload.notificationId) : ''
     };
 
     await self.registration.showNotification(title, {
-      body: 'You have a new update. Open Mathside to view it.',
+      body,
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',
       tag: `mathside-${data.notificationId || Date.now()}`,

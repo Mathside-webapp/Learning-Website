@@ -36,3 +36,9 @@ assert.equal(t.makePractice('unsupported text'),null);
 assert.equal(t.makePractice('1/0'),null);
 assert.equal(t.makePractice('Find the radius of a circle with diameter 999999999999999999999'),null);
 console.log('PASS V94: 11 mathematical examples, 220 generated practices, 33 unique distractors, unsafe/unsupported input rejection.');
+
+const draft=t.buildSuggestion('An unrecognized question','3x');
+assert(draft.ok&&draft.draft);assert.equal(draft.distractors.length,3);
+assert(draft.distractors.every(x=>!t.equivalent(x,'3x')));
+assert(!t.buildSuggestion('2x+5x','3x').ok);
+console.log('PASS: draft algebra answer 3x, known incorrect key still refused.');

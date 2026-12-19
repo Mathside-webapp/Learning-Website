@@ -2687,8 +2687,8 @@ $('#questionBuilder').addEventListener('click', event => {
       input.value = index === 3 ? teacherAnswer : result.distractors[index];
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    if (notice) notice.textContent = `Three incorrect choices suggested (${result.reason}). Option D uses your teacher-entered correct answer. Review before posting.`;
-    toast('Three incorrect choices suggested. Option D is your correct answer.', 'success');
+    if (notice) notice.textContent = result.draft?result.reason:`Three incorrect choices suggested (${result.reason}). Option D uses your teacher-entered correct answer. Review before posting.`;
+    toast(result.draft?'Draft choices generated. Verify your answer key before posting.':'Three incorrect choices suggested. Option D is your entered answer.', 'success');
     return;
   }
   if (!event.target.classList.contains('question-remove')) return;
