@@ -709,7 +709,7 @@ html:has(#classStudentsModal[open]),body:has(#classStudentsModal[open]){overflow
 <label class="ms46-theme-choice"><input type="radio" name="theme_id" value="14" /><span class="ms46-theme-art"><img src="assets/teacher-art-v44/class-09.png" alt="" loading="lazy" decoding="async"/></span><span class="ms46-theme-option-foot"><span>Measurement</span><span class="ms46-theme-check" aria-hidden="true">✓</span></span></label>
 <label class="ms46-theme-choice"><input type="radio" name="theme_id" value="15" /><span class="ms46-theme-art"><img src="assets/teacher-art-v44/class-10.png" alt="" loading="lazy" decoding="async"/></span><span class="ms46-theme-option-foot"><span>Tessellation</span><span class="ms46-theme-check" aria-hidden="true">✓</span></span></label>
 </div></details>
-<p class="ms46-saved-note"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M3 10a7 7 0 0 1 13-3m2-2v5h-5M21 14a7 7 0 0 1-13 3m-2 2v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Your design is saved with the class in Supabase and available on your other devices.</p>
+<p class="ms46-saved-note"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M3 10a7 7 0 0 1 13-3m2-2v5h-5M21 14a7 7 0 0 1-13 3m-2 2v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Your design is saved with the class and available on your other devices.</p>
 </div>
 
 <div class="orange-class-field orange-reuse-field">
@@ -1227,9 +1227,9 @@ html:has(#classStudentsModal[open]),body:has(#classStudentsModal[open]){overflow
 <p class="eyebrow">ARCHIVE ACTIVITY</p>
 <h2 id="archiveAssignmentTitle">Archive this activity?</h2>
 <p class="muted" id="archiveAssignmentText"></p>
-<div class="archive-warning danger"><b>Permanent deletion of submitted work</b><span>Archiving permanently deletes submitted answers, feedback and performance task team records. Uploaded pictures remain in private storage; unarchiving cannot restore the original response.</span></div>
-<label class="archive-confirm-ack"><input id="archiveDeletionAck" type="checkbox"/><span>I understand that submitted response records cannot be recovered after archiving. Uploaded pictures remain in private storage.</span></label>
-<div class="modal-actions"><button class="btn btn-light" data-close="archiveAssignmentModal" type="button">Cancel</button><button class="btn btn-danger" disabled="" id="confirmArchiveAssignmentBtn" type="button">Archive and delete submissions</button></div>
+<div class="archive-warning danger"><b>Permanent deletion of submitted work</b><span>Archiving permanently deletes submitted answers, feedback and performance task team records. All student solution and output photos for this activity will be permanently deleted. Teacher attachments and Class Record scores are kept; unarchiving cannot restore the original response.</span></div>
+<label class="archive-confirm-ack"><input id="archiveDeletionAck" type="checkbox"/><span>I understand that submitted response records and student photos cannot be recovered after archiving.</span></label>
+<div class="modal-actions"><button class="btn btn-light" data-close="archiveAssignmentModal" type="button">Cancel</button><button class="btn btn-danger" disabled="" id="confirmArchiveAssignmentBtn" type="button">Archive and delete submissions &amp; photos</button></div>
 </div>
 </dialog>
 <!-- CLEAR SUBMISSION CONFIRMATION -->
@@ -1325,9 +1325,9 @@ html:has(#classStudentsModal[open]),body:has(#classStudentsModal[open]){overflow
 <script src="js/question-tools.js?v=1.2-per-question-choice-order"></script>
 
 <script src="js/student-notebook.js?v=80-note-equations"></script>
-<script src="js/r2-storage.js?v=82-photo-management"></script>
-<script src="js/app.js?v=82-photo-management"></script>
-<script src="js/profile-photo.js?v=81-r2"></script>
+<script src="js/r2-storage.js?v=83-cleanup"></script>
+<script src="js/app.js?v=83-cleanup"></script>
+<script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
   <section class="ct-delete-card">
@@ -1339,12 +1339,12 @@ html:has(#classStudentsModal[open]),body:has(#classStudentsModal[open]){overflow
     <div class="ct-delete-actions"><button type="button" class="btn btn-light" id="ctDeleteCancel">Cancel</button><button type="button" class="btn ct-delete-confirm" id="ctDeleteConfirm">Delete competency</button></div>
   </section>
 </dialog>
-<script src="js/competency-tracker.js?v=48-notebook"></script>
-<script src="js/v10-features.js?v=67"></script>
+<script src="js/competency-tracker.js?v=83-cleanup"></script>
+<script src="js/v10-features.js?v=83-cleanup"></script>
 <script src="js/design-v9.js?v=9"></script>
 <script src="js/pwa.js?v=58-loading"></script>
-<script src="js/push-notifications.js?v=66"></script>
-<script src="js/v12-archive-features.js?v=81-r2"></script>
+<script src="js/push-notifications.js?v=83-cleanup"></script>
+<script src="js/v12-archive-features.js?v=83-cleanup"></script>
 <script src="js/v15-performance-tasks.js?v=82-photo-management"></script>
 <script src="js/friendly-editors.js?v=1"></script>
 <script src="js/orange-exact-forms.js?v=3"></script>
@@ -1359,10 +1359,10 @@ html:has(#classStudentsModal[open]),body:has(#classStudentsModal[open]){overflow
 <script src="js/teacher-classes-design-a-v32.js?v=44.0"></script>
 <script src="js/teacher-activities-design-b-v35.js?v=40.0"></script>
 <script src="js/teacher-submissions-v39.js?v=82-photo-management"></script>
-<script src="js/photo-management-v82.js?v=82"></script>
+<script src="js/photo-management-v82.js?v=83-cleanup"></script>
 <script src="js/scientific-calculator.js?v=65"></script>
 <script src="js/answer-workspace.js?v=67"></script>
-<script src="js/student-popups.js?v=81-r2"></script>
+<script src="js/student-popups.js?v=83-cleanup"></script>
 
 
 
