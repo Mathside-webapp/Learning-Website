@@ -3,10 +3,15 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v87-platform-selection';
+const CACHE_NAME = 'mathside-pwa-v88-privacy';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
+  "./privacy.html",
+  "./css/privacy-v88.css?v=88",
+  "./css/privacy-v88.css",
+  "./js/privacy-v88.js?v=88",
+  "./js/privacy-public-v88.js",
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
   "./js/r2-storage.js?v=83-cleanup",
@@ -20,7 +25,7 @@ const APP_SHELL = [
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
   "./js/student-notebook.js?v=84-safe-updates",
-  "./js/app.js?v=83-cleanup",
+  "./js/app.js?v=88-privacy",
   "./js/competency-tracker.js?v=83-cleanup",
   "./js/v15-performance-tasks.js?v=82-photo-management",
   "./js/v10-features.js?v=83-cleanup",
@@ -271,7 +276,7 @@ const APP_SHELL = [
   "./assets/empty-states/archive.png",
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
-  "./js/pwa.js?v=87-platform-selection",
+  "./js/pwa.js?v=88-privacy",
   "./js/push-notifications.js?v=83-cleanup",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
