@@ -33,7 +33,7 @@
   const isSafari = () => {
     const ua = navigator.userAgent || '';
     return /safari/i.test(ua)
-      && !/crios|fxios|edgios|opios|duckduckgo/i.test(ua);
+      && !/chrome|chromium|crios|fxios|edg|opios|duckduckgo/i.test(ua);
   };
 
   function ensurePwaUi() {
@@ -92,7 +92,7 @@
     if (!document.getElementById('pwaIosInstallDialog')) {
       const dialog = document.createElement('dialog');
       dialog.id = 'pwaIosInstallDialog';
-      dialog.className = 'pwa-dialog';
+      dialog.className = 'pwa-dialog pwa-install-dialog';
       dialog.setAttribute('aria-labelledby', 'pwaIosInstallTitle');
       dialog.innerHTML = `
         <div class="pwa-card pwa-ios-card">
@@ -129,6 +129,7 @@
           </div>
 
           <div class="pwa-card-actions">
+            <button id="pwaIosBackBtn" type="button" class="pwa-btn pwa-btn-light">Back</button>
             <button id="pwaIosCopyLinkBtn" type="button" class="pwa-btn pwa-btn-light" hidden>Copy link</button>
             <button id="pwaIosInstallCloseBtn" type="button" class="pwa-btn pwa-btn-orange">Got it</button>
           </div>
@@ -137,8 +138,8 @@
 
       const copyBtn = dialog.querySelector('#pwaIosCopyLinkBtn');
       const intro = dialog.querySelector('#pwaIosInstallIntro');
-      if (!isSafari()) {
-        intro.innerHTML = '<strong>First open this Mathside page in Safari.</strong> Then follow the three steps below.';
+      if (!isIos() || !isSafari()) {
+        intro.innerHTML = '<strong>Open this Mathside page in Safari on your iPhone or iPad.</strong> Then follow the three steps below.';
         copyBtn.hidden = false;
         copyBtn.addEventListener('click', async () => {
           try {
@@ -152,12 +153,13 @@
       }
 
       dialog.querySelector('#pwaIosInstallCloseBtn').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#pwaIosBackBtn').addEventListener('click', () => { dialog.close(); document.getElementById('pwaInstallHelpDialog')?.showModal(); });
     }
 
     if (!document.getElementById('pwaAndroidInstallDialog')) {
       const dialog = document.createElement('dialog');
       dialog.id = 'pwaAndroidInstallDialog';
-      dialog.className = 'pwa-dialog';
+      dialog.className = 'pwa-dialog pwa-install-dialog';
       dialog.setAttribute('aria-labelledby', 'pwaAndroidInstallTitle');
       const samsung = isSamsungBrowser();
       dialog.innerHTML = `
@@ -180,10 +182,11 @@
             <button id="pwaAndroidInstallNowBtn" type="button" class="pwa-btn pwa-btn-orange">Install web app</button>
           </div>
           </details>
-          <div class="pwa-card-actions"><button id="pwaAndroidGuideCloseBtn" type="button" class="pwa-btn pwa-btn-light">Close</button></div>
+          <div class="pwa-card-actions"><button id="pwaAndroidBackBtn" type="button" class="pwa-btn pwa-btn-light">Back</button><button id="pwaAndroidGuideCloseBtn" type="button" class="pwa-btn pwa-btn-light">Close</button></div>
         </div>`;
       document.body.appendChild(dialog);
       dialog.querySelector('#pwaAndroidGuideCloseBtn').addEventListener('click', () => dialog.close());
+      dialog.querySelector('#pwaAndroidBackBtn').addEventListener('click', () => { dialog.close(); document.getElementById('pwaInstallHelpDialog')?.showModal(); });
       dialog.querySelector('#pwaAndroidInstallNowBtn').addEventListener('click', async () => {
         if (deferredInstallPrompt) {
           dialog.close();
@@ -202,21 +205,43 @@
       dialog.id = 'pwaInstallHelpDialog';
       dialog.className = 'pwa-dialog';
       dialog.setAttribute('aria-labelledby', 'pwaInstallHelpTitle');
+      const device = isAndroid() ? 'android' : isIos() ? 'ios' : 'desktop';
+      dialog.classList.add('pwa-platform-dialog', 'pwa-install-dialog');
       dialog.innerHTML = `
-        <div class="pwa-card">
-          <div class="pwa-card-icon">⇩</div>
-          <div class="pwa-card-eyebrow">INSTALL MATHSIDE</div>
-          <h2 id="pwaInstallHelpTitle">Install Mathside on this device</h2>
-          <p>Choose where you want to install Mathside.</p>
-          <div class="pwa-device-choices">
-            <button id="pwaChooseAndroidBtn" type="button" class="pwa-btn pwa-btn-orange">Android · Download APK</button>
-            <button id="pwaChooseIosBtn" type="button" class="pwa-btn pwa-btn-light">iPhone / iPad · Installation guide</button>
-            <button id="pwaChooseBrowserBtn" type="button" class="pwa-btn pwa-btn-light">Install on this computer</button>
+        <div class="pwa-card pwa-platform-card">
+          <div class="pwa-platform-grip" aria-hidden="true"></div>
+          <button id="pwaInstallHelpCloseBtn" class="pwa-platform-close" type="button" aria-label="Close installation options">×</button>
+          <div class="pwa-platform-heading">
+            <img src="./icons/icon-192.png" alt="" width="46" height="46">
+            <h2 id="pwaInstallHelpTitle">Get Mathside</h2>
+            <p>Choose your device</p>
           </div>
-          <p id="pwaDesktopInstallHint" hidden>If no install prompt appears, choose Install app or Add to Home screen from your browser menu.</p>
-          <div class="pwa-card-actions">
-            <button id="pwaInstallHelpCloseBtn" type="button" class="pwa-btn pwa-btn-light">Close</button>
+          <div class="pwa-device-choices pwa-platform-grid">
+            <section class="pwa-platform-option ${device === 'android' ? 'pwa-platform-current' : ''}" aria-label="Android">
+              <div class="pwa-platform-art pwa-android-art">${device === 'android' ? '<span class="pwa-platform-match">This device</span>' : ''}<svg viewBox="0 0 160 104" aria-hidden="true" focusable="false"><ellipse cx="80" cy="99" rx="48" ry="4" fill="#315b3826"/><circle cx="80" cy="50" r="40" fill="#bce9c9"/><rect x="56" y="3" width="48" height="95" rx="11" fill="#263b2d"/><rect x="60" y="8" width="40" height="85" rx="7" fill="#fffdf5"/><rect x="74" y="11" width="12" height="3" rx="1.5" fill="#293d2d"/><rect x="64" y="23" width="32" height="17" rx="4" fill="#ff9f52"/><path d="M69 30h20M69 35h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/><rect x="64" y="45" width="32" height="24" rx="4" fill="#f4ead9"/><path d="M70 52h20M70 58h14M70 64h10" stroke="#dfb393" stroke-width="2" stroke-linecap="round"/><rect x="64" y="75" width="32" height="13" rx="4" fill="#e0eddf"/><path d="M69 82l3 3 5-6" fill="none" stroke="#2e8050" stroke-width="2" stroke-linecap="round"/><g transform="translate(108 73)"><circle r="19" fill="#319d62" stroke="#fff" stroke-width="3"/><path d="M-10 1a10 10 0 0 1 20 0v7h-20z" fill="#fff"/><path d="M-6-6l-4-5M6-6l4-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="-4" cy="-2" r="1.2" fill="#319d62"/><circle cx="4" cy="-2" r="1.2" fill="#319d62"/></g></svg></div>
+              <div class="pwa-platform-content">
+                <h3>Android</h3><p>Phones &amp; tablets</p>
+                <a class="pwa-platform-action pwa-platform-primary" href="./downloads/Mathside.apk" download="Mathside.apk">Download APK <span aria-hidden="true">↓</span></a>
+                <p class="pwa-platform-meta">v1.0.0 · 1.1 MB</p>
+                <button id="pwaChooseAndroidBtn" type="button" class="pwa-platform-link">Installation help &amp; web app</button>
+              </div>
+            </section>
+            <section class="pwa-platform-option ${device === 'ios' ? 'pwa-platform-current' : ''}" aria-label="iOS and iPadOS">
+              <div class="pwa-platform-art pwa-ios-art">${device === 'ios' ? '<span class="pwa-platform-match">This device</span>' : ''}<svg viewBox="0 0 160 104" aria-hidden="true" focusable="false"><ellipse cx="80" cy="99" rx="52" ry="4" fill="#54466c22"/><circle cx="80" cy="51" r="40" fill="#e6def6"/><rect x="27" y="15" width="75" height="83" rx="9" fill="#7e8192"/><rect x="31" y="19" width="67" height="75" rx="6" fill="#fffcf5"/><rect x="36" y="26" width="55" height="18" rx="4" fill="#ffab66"/><path d="M41 33h22M41 38h15" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="36" y="50" width="23" height="24" rx="4" fill="#f4e6d3"/><rect x="64" y="50" width="27" height="24" rx="4" fill="#f4e6d3"/><rect x="36" y="79" width="55" height="10" rx="3" fill="#f3e5d1"/><rect x="78" y="3" width="48" height="95" rx="11" fill="#34323c"/><rect x="82" y="8" width="40" height="85" rx="7" fill="#fffdf5"/><rect x="94" y="11" width="16" height="4" rx="2" fill="#34323c"/><rect x="87" y="24" width="30" height="17" rx="4" fill="#ff9f52"/><path d="M92 31h18M92 35h12" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="87" y="47" width="30" height="38" rx="5" fill="#eee7f9"/><path d="M98 60h-5v17h18V60h-5M102 65V53m-5 5 5-5 5 5" fill="none" stroke="#6d5d9f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="pwa-platform-content">
+                <h3>iOS / iPadOS</h3><p>iPhone &amp; iPad</p>
+                <button id="pwaChooseIosBtn" type="button" class="pwa-platform-action pwa-platform-dark">How to install <span aria-hidden="true">→</span></button>
+                <p class="pwa-platform-meta">Install through Safari</p>
+              </div>
+            </section>
           </div>
+          <button id="pwaChooseBrowserBtn" class="pwa-platform-computer ${device === 'desktop' ? 'pwa-platform-computer-current' : ''}" type="button">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" width="30" height="30"><rect x="3" y="5" width="26" height="18" rx="3" stroke="currentColor" stroke-width="2"/><path d="M11 28h10m-5-5v5M7 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span><strong>Install on your computer</strong><small>Use your browser’s install feature</small></span>
+            <span aria-hidden="true" class="pwa-platform-arrow">›</span>
+          </button>
+          <p id="pwaDesktopInstallHint" role="status" hidden>If no install prompt appears, choose Install app or Add to Home screen from your browser menu.</p>
+          <p class="pwa-platform-footer">Official Mathside download</p>
         </div>`;
       document.body.appendChild(dialog);
       dialog.querySelector('#pwaInstallHelpCloseBtn').addEventListener('click', () => dialog.close());
@@ -261,6 +286,57 @@
         #pwaDesktopInstallHint{font-size:13px}
         .pwa-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
         .pwa-card{box-sizing:border-box}
+
+        @font-face{font-family:PwaFredoka;src:url('./assets/portal/fredoka-600.woff2') format('woff2');font-weight:600;font-display:swap}
+        .pwa-install-dialog[open]{animation:pwa-install-in 240ms cubic-bezier(.2,.75,.25,1) both}
+        @keyframes pwa-install-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .pwa-install-dialog .pwa-card h2,.pwa-platform-option h3{font-family:PwaFredoka,system-ui,sans-serif;font-weight:600}
+        .pwa-platform-dialog{border-radius:26px;box-shadow:0 24px 70px #35241644}
+        .pwa-platform-card{position:relative;width:min(600px,calc(100vw - 36px));padding:25px;background:#fcf7ee;border:1px solid #ecdcc9;border-radius:26px}
+        .pwa-platform-heading{text-align:center;margin:0 0 18px;display:grid;justify-items:center;gap:5px}
+        .pwa-platform-heading img{border-radius:13px;box-shadow:0 4px 13px #a16b2d22}
+        .pwa-platform-heading h2{font-size:32px;margin:0;letter-spacing:-.02em}
+        .pwa-platform-heading p{font-size:14px;color:#6c5b4d}
+        .pwa-platform-close{position:absolute;top:12px;right:12px;width:42px;height:42px;border:1px solid #e5d8c7;border-radius:50%;background:#fffdf8;color:#5b4735;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center}
+        .pwa-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+        .pwa-platform-option{min-width:0;overflow:hidden;border:1px solid #e6d9c7;border-radius:18px;background:#fff;box-shadow:0 3px 9px #502f1610;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
+        .pwa-platform-option:hover{transform:translateY(-2px);box-shadow:0 7px 18px #502f1620}
+        .pwa-platform-current{border:2px solid #f17213}
+        .pwa-platform-art{position:relative;display:grid;place-items:center;height:130px;overflow:hidden}
+        .pwa-platform-art svg{width:min(160px,100%);height:112px;display:block}
+        .pwa-android-art{background:linear-gradient(145deg,#e6f5e7,#f6fbef)}
+        .pwa-ios-art{background:linear-gradient(145deg,#f1eaf9,#f9f6ff)}
+        .pwa-platform-match{position:absolute;top:7px;left:7px;z-index:1;padding:3px 7px;background:#fff5e4;color:#9b4000;border-radius:8px;font-size:10px;font-weight:800;border:1px solid #f5cc9f}
+        .pwa-platform-content{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 12px 12px;flex:1}
+        .pwa-platform-option h3{font-size:23px;line-height:1.1;margin:0 0 4px;color:#352419}
+        .pwa-platform-content>p{font-size:12px;color:#786b61;line-height:1.3;margin:0 0 12px}
+        .pwa-platform-action{display:flex!important;justify-content:center;align-items:center;gap:7px;box-sizing:border-box;width:100%;min-height:44px;padding:10px 8px;border:0;border-radius:11px;font:800 13px/1.25 system-ui,sans-serif;text-decoration:none!important;text-align:center;cursor:pointer;transition:filter .15s,transform .15s}
+        .pwa-platform-primary{background:#c94a00;color:#fff!important}
+        .pwa-platform-dark{background:#34251c;color:#fff!important}
+        .pwa-platform-action:hover{filter:brightness(1.08)}.pwa-platform-action:active{transform:scale(.98)}
+        .pwa-platform-content>p.pwa-platform-meta{margin:8px 0 5px;font-size:11px;color:#796a5d}
+        .pwa-platform-link{appearance:none;border:0;background:transparent;padding:7px 0;color:#915022;text-decoration:underline;text-underline-offset:2px;font:600 11px/1.3 system-ui,sans-serif;cursor:pointer;min-height:44px}
+        .pwa-platform-computer{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;background:#f0e6d7;border:1px solid #e3d1ba;border-radius:13px;text-align:left;color:#5c4431;cursor:pointer}
+        .pwa-platform-computer-current{border-color:#ec9d5d;background:#fff0db}
+        .pwa-platform-computer>span:nth-child(2){display:grid;gap:3px;flex:1}
+        .pwa-platform-computer strong{font-size:14px;color:#302218}.pwa-platform-computer small{font-size:12px;color:#6e5b4b}
+        .pwa-platform-arrow{font-size:26px}.pwa-platform-footer{text-align:center;font-size:11px!important;color:#78685a!important;margin:13px 0 0!important}
+        #pwaDesktopInstallHint:not([hidden]){margin:10px 0 0;padding:10px;border-radius:10px;background:#fff1de}
+        .pwa-install-dialog :is(button,a,summary):focus-visible{outline:3px solid #c65a0a;outline-offset:2px}
+        .pwa-platform-grip{display:none}
+        @media(max-width:600px){
+          .pwa-platform-dialog[open]{animation:pwa-platform-sheet-in 280ms cubic-bezier(.2,.75,.25,1) both}
+          @keyframes pwa-platform-sheet-in{from{opacity:0;transform:translateY(45px)}to{opacity:1;transform:translateY(0)}}
+          .pwa-platform-dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);border-radius:25px 25px 0 0}
+          .pwa-platform-card{width:100%;border-radius:25px 25px 0 0;padding:15px 13px calc(16px + env(safe-area-inset-bottom,0px))}
+          .pwa-platform-grip{display:block;margin:0 auto 10px;width:34px;height:4px;background:#d9c8b3;border-radius:4px}
+          .pwa-platform-heading{margin-bottom:14px;gap:4px}.pwa-platform-heading h2{font-size:28px}.pwa-platform-heading img{width:40px;height:40px}
+          .pwa-platform-art{height:106px}.pwa-platform-art svg{height:91px}
+          .pwa-platform-grid{gap:8px}.pwa-platform-content{padding:11px 7px 8px}.pwa-platform-option h3{font-size:20px}
+          .pwa-platform-action{font-size:12px;gap:4px;padding:10px 5px}.pwa-platform-computer{gap:9px;padding:10px}
+        }
+        @media(max-width:340px){.pwa-platform-option h3{font-size:18px}.pwa-platform-action{font-size:11px}.pwa-platform-content>p{font-size:11px}}
+        @media(prefers-reduced-motion:reduce){.pwa-install-dialog[open],.pwa-platform-dialog[open]{animation:none}.pwa-platform-option,.pwa-platform-action{transition:none}}
         #pwaUpdateStatus:not(:empty){margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff5e8;color:#70431f;font-size:13px}
         #pwaUpdateReminder{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:150;box-shadow:0 5px 18px #44230e30;font-size:13px}
         #pwaUpdateReminder[hidden]{display:none!important}
@@ -372,18 +448,6 @@
       </svg>`;
 
     button.addEventListener('click', async () => {
-      if (isIos()) {
-        const dialog = document.getElementById('pwaIosInstallDialog');
-        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
-        return;
-      }
-
-      if (isAndroid()) {
-        const dialog = document.getElementById('pwaAndroidInstallDialog');
-        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
-        return;
-      }
-
       const help = document.getElementById('pwaInstallHelpDialog');
       if (help && typeof help.showModal === 'function') help.showModal();
     });
