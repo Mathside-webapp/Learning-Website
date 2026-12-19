@@ -1,0 +1,37 @@
+@font-face{font-family:MathsidePrivacy;src:url('../assets/portal/fredoka-600.woff2') format('woff2');font-display:swap}
+.ms-privacy{--ms-orange:#a83d00;--ms-cream:#fff8eb;--ms-ink:#35271c;color:var(--ms-ink);font:15px/1.55 system-ui,sans-serif}
+.ms-privacy h1,.ms-privacy h2,.ms-privacy h3{font-family:MathsidePrivacy,system-ui,sans-serif;line-height:1.2;color:#35271c;margin:0 0 10px}
+.ms-privacy a,.ms-privacy-link{color:#a83d00;text-decoration:underline;text-underline-offset:3px}
+.ms-privacy-footer{padding:30px clamp(16px,5vw,70px) calc(30px + env(safe-area-inset-bottom,0px));background:#fff8eb;border-top:1px solid #eacdb2;display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:space-between}
+.ms-privacy-footer nav,.ms-policy-links{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center}
+.ms-privacy-footer strong{font-family:MathsidePrivacy,system-ui;font-size:23px}
+.ms-cookie-note{margin:12px auto 0;max-width:960px;padding:16px;border:1px solid #e6c29c;background:#fff4e3;border-radius:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ms-cookie-note>div{flex:1 1 230px}.ms-cookie-note p{margin:3px 0}
+.ms-privacy button,.ms-privacy .ms-action{font:600 14px system-ui;cursor:pointer;border-radius:11px;min-height:44px;padding:9px 14px;border:1px solid #e8c5a8;background:#fff;color:#803000;text-decoration:none}
+.ms-privacy button.ms-primary{background:#c64800;border-color:#c64800;color:white}
+.ms-privacy button:disabled{opacity:.55;cursor:not-allowed}
+.ms-privacy :focus-visible{outline:3px solid #ab4200;outline-offset:3px}
+.ms-privacy-dialog{position:fixed;inset:0;margin:auto;width:min(580px,calc(100% - 28px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;border:1px solid #e5c9af;border-radius:24px;padding:0;background:#fff9ef;box-shadow:0 18px 80px #37200c45}
+.ms-privacy-dialog::backdrop{background:#33200c77}
+.ms-privacy-inner{padding:clamp(18px,4vw,30px);display:grid;gap:13px}
+.ms-privacy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.ms-privacy-head h2{font-size:28px}
+.ms-privacy-head button{min-width:44px;padding:4px;font-size:24px}
+.ms-privacy-row{border:1px solid #efd8c0;border-radius:14px;background:white;padding:13px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.ms-privacy-row>div{flex:1 1 150px}
+.ms-privacy-row p{margin:4px 0;color:#68564b;font-size:13px}
+.ms-privacy-note{background:#ffedcf;border-radius:12px;padding:12px;color:#65431f;font-size:13px}
+.ms-privacy-signup{display:grid;gap:10px;background:#fff7e9;border:1px solid #edd0b4;border-radius:12px;padding:12px;}
+.ms-privacy-signup label,.ms-policy-agreement{display:flex!important;align-items:flex-start;gap:10px;font:14px/1.45 system-ui!important}
+.ms-privacy-signup input[type=checkbox],.ms-policy-agreement input{width:19px!important;height:19px!important;min-width:19px;accent-color:#c64800;margin:2px 0 0}
+.ms-privacy [hidden],.ms-privacy-signup[hidden]{display:none!important}
+.ms-policy-page{max-width:900px;margin:auto;padding:24px clamp(16px,5vw,40px) 50px}
+.ms-policy-page header{padding:20px 0;border-bottom:1px solid #e9d0b7;margin-bottom:24px}
+.ms-policy-page article{background:white;border:1px solid #edd6bb;border-radius:20px;padding:clamp(16px,4vw,30px);margin:18px 0;scroll-margin-top:15px}
+.ms-policy-page p{margin:0 0 13px}.ms-policy-page h2{font-size:25px}.ms-policy-page h3{font-size:19px;margin-top:18px}
+.ms-privacy-card{margin-top:15px;display:grid;gap:10px}
+.ms-privacy-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.ms-privacy-dialog select{width:100%;padding:10px;border:1px solid #d3b498;border-radius:10px;background:#fff;color:#35271c;font:16px system-ui}
+.ms-privacy-status{min-height:20px;color:#734720;font-size:13px;overflow-wrap:anywhere}
+.ms-policy-install{font-size:12px;margin-top:10px;text-align:center;color:#705947}
+@media(max-width:520px){.ms-privacy-footer{flex-direction:column;align-items:flex-start}.ms-privacy-footer nav{justify-content:flex-start}.ms-privacy-dialog{border-radius:19px}.ms-privacy-head h2{font-size:24px}}
+
+.ms-cookie-note[hidden]{display:none!important}

@@ -936,6 +936,11 @@ $('#authForm').addEventListener('submit', async event => {
   const name = String(form.get('name') || '').trim();
 
   if (authMode === 'signup') {
+    await window.MathsidePrivacy?.getPolicy();
+    if (window.MathsidePrivacy?.ready() && (!$('#msRegistrationTerms')?.checked || !$('#msRegistrationNotice')?.checked)) {
+      window.MathsidePrivacy.signUpMode(true);
+      return toast('Review and acknowledge the Terms and Privacy Notice first.', 'orange');
+    }
     if (!login.includes('@')) return toast('Teacher accounts must use an email address.', 'orange');
     if (password.length < 12) return toast('Choose a password with at least 12 characters.', 'orange');
     try {
