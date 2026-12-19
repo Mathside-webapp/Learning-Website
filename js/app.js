@@ -2068,18 +2068,20 @@ async function downloadGeneratedAccountsExcel() {
   });
 
   try {
-    const buffer = await workbook.xlsx.writeBuffer();
+    let buffer = await workbook.xlsx.writeBuffer();
+    const format=$('#studentAccountsExcelFormat')?.value==='xls'?'xls':'xlsx';
+    if(format==='xls')buffer=(await mathsideSpreadsheetWorker('convert',new Uint8Array(buffer).buffer)).buffer;
     if (state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||!$('#accountsModal')?.open) return;
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const blob = new Blob([buffer], { type: format==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Mathside-Student-Accounts-${safeFileName(section.name || 'Class')}-${excelTimestamp(generatedAt)}.xlsx`;
+    link.download = `Mathside-Student-Accounts-${safeFileName(section.name || 'Class')}-${excelTimestamp(generatedAt)}.${format}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast('A styled Excel file with the generated student accounts was downloaded.', 'success');
+    toast('The student accounts Excel file was downloaded.', 'success');
   } catch (error) {
     console.error(error);
     toast('Could not create the student account Excel file.', 'orange');
@@ -2126,12 +2128,12 @@ function looksLikeStudentName(value) {
 }
 
 function findStudentHeader(rows) {
-  const limit = Math.min(rows.length, 90);
+  const limit = Math.min(rows.length, 200);
   for (let r = 0; r < limit; r += 1) {
     const cells = (rows[r] || []).map(studentImportCell);
     const normalized = cells.map(value => value.toLowerCase().replace(/\s+/g, ' ').trim());
-    const lrnCol = normalized.findIndex(value => /^lrn\b|learner reference (number|no)/.test(value));
-    const nameCol = normalized.findIndex(value => /^name\b/.test(value) || /^(student|learner)\s+name\b/.test(value) || /^full\s+name\b/.test(value));
+    const lrnCol = normalized.findIndex(value => /^l[. ]?r[. ]?n\b|learner(?:'s)? reference (number|no)/.test(value));
+    const nameCol = normalized.findIndex(value => /^(?:name(?:\s*\(|$| of (?:the )?(?:learner|student))|(?:student|learner)(?:'s)?\s+(?:full\s+)?name\b|full\s+name\b)/.test(value));
     const sexCol = normalized.findIndex(value => /^sex\b/.test(value) || /^gender\b/.test(value));
     const lastCol=normalized.findIndex(value=>/^(last name|surname|family name)\b/.test(value));
     const firstCol=normalized.findIndex(value=>/^(first name|given name)\b/.test(value));
@@ -2147,7 +2149,7 @@ function extractStudentRecordsFromRows(sourceRows) {
   const rows = (sourceRows || []).map(row => Array.isArray(row) ? row : []);
   const sampleText = rows.slice(0, 90).flat().map(studentImportCell).join(' ').toUpperCase();
   const header = findStudentHeader(rows);
-  const isSf1 = sampleText.includes('SCHOOL FORM 1') || sampleText.includes('SCHOOL REGISTER') || Boolean(header?.lrnCol >= 0 && sampleText.includes('LRN'));
+  const isSf1 = sampleText.includes('SCHOOL FORM 1') || sampleText.includes('SCHOOL REGISTER') || /\bSF\s*1\b/.test(sampleText);
   const records = [];
 
   if (isSf1) {
@@ -2156,12 +2158,12 @@ function extractStudentRecordsFromRows(sourceRows) {
     for (let r = firstDataRow; r < rows.length; r += 1) {
       const row = rows[r] || [];
       const rowCells = row.map(studentImportCell);
-      const rowText = rowCells.join(' ').toUpperCase();
-      if (rowText.includes('TOTAL MALE')) {
+      const rowText = rowCells.slice(0, (header?.nameCol ?? 5) + 1).join(' ').toUpperCase();
+      if (/\bTOTAL\s+MALE\b|^\s*FEMALE(?: LEARNERS)?\s*$/.test(rowText)) {
         groupGender = 'Female';
         continue;
       }
-      if (rowText.includes('TOTAL FEMALE') || rowText.includes('COMBINED')) break;
+      if (/\bTOTAL\s+FEMALE\b|\bCOMBINED\b/.test(rowText)) break;
 
       let lrnCol = header?.lrnCol ?? -1;
       if (lrnCol < 0) lrnCol = rowCells.findIndex(looksLikeLrn);
@@ -2181,7 +2183,7 @@ function extractStudentRecordsFromRows(sourceRows) {
 
       let gender = header?.sexCol >= 0 ? normalizeImportedGender(rowCells[header.sexCol]) : '';
       if (!gender) {
-        gender = rowCells.map(normalizeImportedGender).find(Boolean) || groupGender || 'Not specified';
+        gender = header?.sexCol >= 0 ? 'Not specified' : (rowCells.slice(lrnCol+1,lrnCol+9).map(normalizeImportedGender).find(Boolean) || groupGender);
       }
       records.push({ name, gender, lrn: studentImportCell(rowCells[lrnCol]) });
     }
@@ -2207,7 +2209,7 @@ function extractStudentRecordsFromRows(sourceRows) {
 const MATHSIDE_IMPORT_MAX_BYTES = 8 * 1024 * 1024;
 function mathsidePlainCell(value) {
   if (value == null) return '';
-  if (value instanceof Date) return value.toISOString();
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
   if (typeof value === 'object') {
     if ('text' in value) return String(value.text ?? '');
     if ('result' in value) return mathsidePlainCell(value.result);
@@ -2228,6 +2230,7 @@ function mathsideSpreadsheetRows(sheet) {
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       if (col > 120) throw new Error('The spreadsheet has too many columns (maximum 120).');
       while (cells.length < col) cells.push('');
+      if (cell.isMerged && cell.master?.address !== cell.address) return;
       cells[col - 1] = typeof cell.value==='number' && Number.isSafeInteger(cell.value) && cell.value>=0 && /^0{12}$/.test(String(cell.numFmt||'')) ? String(cell.value).padStart(12,'0') : mathsidePlainCell(cell.value);
     });
     result[number - 1] = cells;
@@ -2258,6 +2261,25 @@ function mathsideCsvRows(text) {
   if (rows.some(r => r.length > 120)) throw new Error('The CSV has too many columns (maximum 120).');
   return rows;
 }
+function mathsideSpreadsheetWorker(action, buffer, format) {
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker('./js/spreadsheet-worker.js?v=97');
+    const finish=()=>{clearTimeout(timer);worker.terminate();};
+    const timer=setTimeout(()=>{finish();reject(new Error('Excel processing timed out. Try a smaller workbook.'));},20000);
+    worker.onmessage=({data})=>{finish();if(data.error)reject(new Error(data.error));else resolve(data);};
+    worker.onerror=()=>{finish();reject(new Error('The Excel reader could not load. Refresh Mathside and retry.'));};
+    worker.postMessage({action,buffer,format},buffer?[buffer]:[]);
+  });
+}
+async function mathsideDownloadLearnerTemplate(format) {
+  try {
+    const {buffer}=await mathsideSpreadsheetWorker('template',null,format);
+    const url=URL.createObjectURL(new Blob([buffer],{type:format==='xls'?'application/vnd.ms-excel':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const link=document.createElement('a');link.href=url;link.download='Mathside-Learner-Template.'+format;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }catch(error){toast(error.message,'orange');}
+}
+$('#learnerTemplateXls')?.addEventListener('click',()=>mathsideDownloadLearnerTemplate('xls'));
+$('#learnerTemplateXlsx')?.addEventListener('click',()=>mathsideDownloadLearnerTemplate('xlsx'));
 async function mathsideReadImport(file, { allowCsv = false } = {}) {
   if (!file || !Number.isFinite(file.size) || file.size <= 0 || file.size > MATHSIDE_IMPORT_MAX_BYTES) {
     throw new Error('Choose a nonempty spreadsheet smaller than 8 MB.');
@@ -2266,8 +2288,9 @@ async function mathsideReadImport(file, { allowCsv = false } = {}) {
   if (lower.endsWith('.csv') && allowCsv) {
     return [{ name: 'CSV', rows: mathsideCsvRows(await file.text()) }];
   }
+  if (lower.endsWith('.xls')) return (await mathsideSpreadsheetWorker('read',await file.arrayBuffer())).sheets;
   if (!lower.endsWith('.xlsx')) {
-    throw new Error('Only .xlsx' + (allowCsv ? ' and .csv' : '') + ' files are supported. Save older .xls files as .xlsx first.');
+    throw new Error('Only .xls, .xlsx' + (allowCsv ? ' and .csv' : '') + ' files are supported.');
   }
   if (!window.ExcelJS) throw new Error('The Excel reader could not load. Please check your connection.');
   const wb = new ExcelJS.Workbook();
@@ -2327,7 +2350,7 @@ function addStudentEntryRow(student = {}, silent = false) {
   const row = document.createElement('tr');
   const index = body.children.length + 1;
   const gender = ['Female', 'Male', 'Prefer not to say', 'Not specified'].includes(student.gender) ? student.gender : 'Not specified';
-  row.innerHTML = `<td>${index}</td><td><input class="student-name-input" placeholder="Student full name" value="${esc(student.name || '')}"></td><td><select class="student-gender-input"><option value="Female">Female</option><option value="Male">Male</option><option value="Prefer not to say">Prefer not to say</option><option value="Not specified">Not specified</option></select></td><td><input class="student-lrn-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" pattern="[0-9]{12}" aria-label="Learner Reference Number for row ${index}" placeholder="12 digits" value="${esc(student.lrn || '')}"></td><td><button class="table-remove" type="button">Remove</button></td>`;
+  row.innerHTML = `<td>${index}</td><td><input class="student-name-input" placeholder="Student full name" value="${esc(student.name || '')}"></td><td><select class="student-gender-input"><option value="Female">Female</option><option value="Male">Male</option><option value="Prefer not to say">Prefer not to say</option><option value="Not specified">Not specified</option></select></td><td><input class="student-lrn-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" pattern="[0-9]{12}" aria-label="Learner Reference Number for row ${index}" placeholder="Optional" value="${esc(student.lrn || '')}"></td><td><button class="table-remove" type="button">Remove</button></td>`;
   body.append(row);
   row.querySelector('.student-gender-input').value = gender;
   row.querySelector('.table-remove').addEventListener('click', () => {
@@ -2346,9 +2369,9 @@ function fillStudentEntryRows(imported, formatName) {
     .map(student=>({name:student.name||'',gender:student.gender||'Not specified',lrn:student.lrn||''}));
   const seen=new Set();let duplicateCount=0,invalidCount=0;
   for(const student of combined){
-    if(!looksLikeLrn(student.lrn))invalidCount++;
-    else if(seen.has(student.lrn))duplicateCount++;
-    else seen.add(student.lrn);
+    if(student.lrn && !looksLikeLrn(student.lrn))invalidCount++;
+    else if(student.lrn && seen.has(student.lrn))duplicateCount++;
+    else if(student.lrn)seen.add(student.lrn);
   }
 
   const importGenderOrder = { Male: 0, Female: 1, 'Prefer not to say': 2, 'Not specified': 3 };
@@ -2368,7 +2391,7 @@ function fillStudentEntryRows(imported, formatName) {
   const notes = [`Loaded ${limited.length} learner${limited.length === 1 ? '' : 's'} from ${formatName}.`];
   if (duplicateCount) notes.push(`${duplicateCount} duplicate LRN${duplicateCount === 1 ? '' : 's'} found. Remove or correct duplicate rows.`);
   if (trimmedCount) notes.push(`${trimmedCount} learner${trimmedCount === 1 ? '' : 's'} skipped because the limit is ${MAX_STUDENTS_PER_ADD}.`);
-  if(invalidCount) notes.push(`${invalidCount} missing or invalid LRN(s). Correct them before saving.`);
+  if(invalidCount) notes.push(`${invalidCount} invalid LRN(s). Correct them or leave blank before saving.`);
   notes.push('Review names and LRNs. Existing accounts with verified LRNs are reused.');
   $('#studentImportStatus').textContent = notes.join(' ');
 }
@@ -2386,7 +2409,7 @@ $('#studentsFileInput')?.addEventListener('change', async event => {
     if(owner!==state.user?.id||sectionId!==activeSectionId||!$('#studentModal')?.open)return;
     const parsed = parseStudentWorkbook(sheets);
     if (!parsed.records.length) {
-      throw new Error('No learner rows were detected. For a regular Excel file, use a Name column and a Sex or Gender column.');
+      throw new Error('No learner rows were detected. For DepEd SF1, use the original .xls or .xlsx workbook and keep the LRN, NAME and Sex headings. For a regular list, use Name and Sex/Gender columns.');
     }
     fillStudentEntryRows(parsed.records, parsed.format);
     toast(`${parsed.records.length} learner row${parsed.records.length === 1 ? '' : 's'} detected from ${parsed.format}. Review the list before generating accounts.`, 'success');
@@ -2405,8 +2428,8 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
   const credentialOwner=state.user?.id, targetSectionId=activeSectionId; if(!credentialOwner||state.profile?.role!=='teacher')return;
   const students = currentStudentEntryRows();
   if (!students.length) return toast('Enter at least one student name.', 'orange');
-  if(students.some(s=>!s.name||!looksLikeLrn(s.lrn)))return toast('Each learner needs a name and a valid 12-digit LRN. Correct the rows before saving.','orange');
-  if(new Set(students.map(s=>s.lrn)).size!==students.length)return toast('Duplicate LRNs in this list. Review the rows before saving.','orange');
+  if(students.some(s=>!s.name||(s.lrn&&!looksLikeLrn(s.lrn))))return toast('Enter each learner’s name. If supplied, an LRN must contain exactly 12 digits.','orange');
+  if(new Set(students.map(s=>s.lrn).filter(Boolean)).size!==students.filter(s=>s.lrn).length)return toast('Duplicate LRNs in this list. Review the rows before saving.','orange');
   if (students.length > MAX_STUDENTS_PER_ADD) return toast(`You can generate up to ${MAX_STUDENTS_PER_ADD} student accounts at a time.`, 'orange');
   const submitBtn = $('#saveStudentsBtn');
   if (!startActionButton(submitBtn, 'Creating accounts…')) return;
@@ -4355,7 +4378,9 @@ async function openSubmissionReview(submissionId) {
         const canTeacherAllow = Boolean(assignment.allow_resubmission);
         allowAgainBtn.hidden = !canTeacherAllow;
         allowAgainBtn.disabled = Boolean(submission.resubmit_allowed);
-        allowAgainBtn.textContent = submission.resubmit_allowed ? 'Resubmission already allowed' : 'Allow student to submit again';
+        const actionLabel = submission.resubmit_allowed ? 'Resubmission already allowed' : 'Allow student to submit again';
+        allowAgainBtn.setAttribute('aria-label', actionLabel);
+        allowAgainBtn.title = actionLabel;
       }
       const feedbackPreset = $('#teacherFeedbackPreset');
       if (feedbackPreset) feedbackPreset.value = '';
@@ -4488,7 +4513,8 @@ $('#confirmAllowResubmissionBtn')?.addEventListener('click', async () => {
       const btn = $('#allowResubmissionBtn');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Resubmission already allowed';
+        btn.setAttribute('aria-label', 'Resubmission already allowed');
+        btn.title = 'Resubmission already allowed';
       }
     });
     toast('The student can now submit one new attempt.', 'success');

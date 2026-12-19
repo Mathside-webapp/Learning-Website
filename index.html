@@ -50,7 +50,7 @@
 <link rel="stylesheet" href="css/teacher-activities-design-b-v35.css?v=35.0">
 <link rel="stylesheet" href="css/teacher-v36-polish.css?v=36.0">
 <link rel="stylesheet" href="css/teacher-performance-design-b-v37.css?v=37.0">
-<link rel="stylesheet" href="css/teacher-submissions-v39.css?v=39.0">
+<link rel="stylesheet" href="css/teacher-submissions-v39.css?v=97-grade-icons">
 <link rel="stylesheet" href="css/photo-management-v82.css?v=82">
 <link rel="stylesheet" href="css/teacher-records-v41.css?v=41.0">
 <link rel="stylesheet" href="css/teacher-competencies-v42.css?v=42.0">
@@ -799,14 +799,14 @@ body {
 <button aria-label="Close" class="modal-close" data-close="studentModal">×</button>
 <p class="eyebrow">ADD STUDENTS</p>
 <h2 id="studentModalTitle">Class</h2>
-<p class="muted">Enter names, gender and 12-digit LRNs, or import a DepEd SF1 / Excel class list. Existing verified learner accounts are reused; new learners receive login credentials.</p>
+<p class="muted">Enter names, gender and optional 12-digit LRNs, or import a DepEd SF1 / Excel class list. Existing verified learner accounts are reused; new learners receive login credentials.</p>
 <div class="student-import-panel">
 <div class="student-import-copy">
 <strong>Import SF1 / Excel</strong>
-<span>Supports DepEd SF1 <b>.xlsx</b> and simple .xlsx or .csv lists with Name, LRN and Sex/Gender columns. Convert legacy .xls to .xlsx before importing. Up to 60 learners.</span>
+<span>Supports DepEd SF1 and regular Excel lists (.xls, .xlsx, .csv). LRN is optional. Up to 60 learners.</span>
 </div>
 <button class="btn btn-light" id="importStudentsFileBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>Import file</button>
-<input accept=".xlsx,.csv" hidden="" id="studentsFileInput" type="file"/>
+<input accept=".xls,.xlsx,.csv" hidden="" id="studentsFileInput" type="file"/><div class="modal-actions"><button class="btn btn-light" type="button" id="learnerTemplateXls">Template .xls</button><button class="btn btn-light" type="button" id="learnerTemplateXlsx">Template .xlsx</button></div>
 </div>
 <div class="student-import-status-row">
 <span class="student-import-status" id="studentImportStatus">You can review imported learners before generating accounts.</span>
@@ -814,7 +814,7 @@ body {
 </div>
 <div class="student-table-wrap">
 <table class="student-entry-table">
-<thead><tr><th>#</th><th>Name</th><th>Gender</th><th>LRN (12 digits)</th><th></th></tr></thead>
+<thead><tr><th>#</th><th>Name</th><th>Gender</th><th>LRN (12 digits, optional)</th><th></th></tr></thead>
 <tbody id="studentEntryBody"></tbody>
 </table>
 </div>
@@ -846,7 +846,7 @@ body {
 <p class="muted">Download a new Excel file and give each student only their own credentials.</p>
 <p class="account-note credential-warning">Temporary passwords are shown only when accounts are generated. Download this sensitive file privately, give each student only their own details, and delete the exported file once credentials have been distributed.</p>
 <div class="student-table-wrap"><table class="student-entry-table"><thead><tr><th>Name</th><th>Gender</th><th>Username</th><th>Temporary password</th></tr></thead><tbody id="generatedAccountsBody"></tbody></table></div>
-<div class="modal-actions"><button class="btn btn-light" data-close="accountsModal">Done</button><button class="btn btn-orange" id="downloadAccountsExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
+<div class="modal-actions"><button class="btn btn-light" data-close="accountsModal">Done</button><label>Format <select id="studentAccountsExcelFormat" aria-label="Student accounts Excel format"><option value="xlsx">.xlsx</option><option value="xls">.xls</option></select></label><button class="btn btn-orange" id="downloadAccountsExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
 </div>
 </dialog>
 <!-- DELETE / REMOVE STUDENT MODAL -->
@@ -1008,7 +1008,7 @@ body {
 <div class="assignment-import-actions">
 <a class="btn btn-light" download="" href="downloads/Mathside-Assignment-Import-Template.xlsx">Download template</a>
 <button class="btn btn-dark" id="importAssignmentExcelBtn" type="button">Import Excel</button>
-<input accept=".xlsx" hidden="" id="assignmentExcelInput" type="file"/>
+<input accept=".xls,.xlsx" hidden="" id="assignmentExcelInput" type="file"/>
 </div>
 </section></details>
 <div class="modal-actions assignment-form-actions"><button class="btn btn-light" data-close="assignmentModal" type="button">Cancel</button><button class="btn btn-orange" id="assignmentSubmitBtn" type="submit">Post assignment</button></div>
@@ -1281,7 +1281,7 @@ body {
             <textarea id="teacherFeedbackInput" name="feedback" placeholder="Write feedback for the student" rows="3"></textarea>
 </label>
 </div>
-<div class="modal-actions grade-modal-actions"><button class="btn btn-danger-outline" id="clearSubmissionBtn" type="button">Clear submission</button><button class="btn btn-light" data-close="reviewSubmissionModal" type="button">Cancel</button><div class="grade-primary-actions"><button class="btn btn-light allow-resubmit-btn" hidden="" id="allowResubmissionBtn" type="button">Allow student to submit again</button><button class="btn btn-orange save-grade-btn" type="submit">Save grade</button></div></div>
+<div class="modal-actions grade-modal-actions" role="group" aria-label="Submission grading actions"><button class="btn btn-danger-outline grade-icon-action" id="clearSubmissionBtn" type="button" aria-label="Clear submission" title="Clear submission"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg></button><button class="btn btn-light grade-icon-action" data-close="reviewSubmissionModal" type="button" aria-label="Cancel" title="Cancel"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="grade-primary-actions"><button class="btn btn-light allow-resubmit-btn grade-icon-action" hidden id="allowResubmissionBtn" type="button" aria-label="Allow student to submit again" title="Allow student to submit again"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V5m0 7h7"/></svg></button><button class="btn btn-orange save-grade-btn grade-icon-action" type="submit" aria-label="Save grade" title="Save grade"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button></div></div>
 </form>
 </div>
 </dialog>
@@ -1410,7 +1410,7 @@ body {
 
 <script src="js/student-notebook.js?v=94-verified-math"></script>
 <script src="js/r2-storage.js?v=89-security"></script>
-<script src="js/app.js?v=96-specific-alerts"></script>
+<script src="js/app.js?v=97-grade-icons"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1427,9 +1427,9 @@ body {
 <script src="js/v10-features.js?v=91-account"></script>
 <script src="js/design-v9.js?v=9"></script>
 <script src="js/pwa.js?v=88-privacy"></script>
-<script src="js/push-notifications.js?v=92-status"></script>
+<script src="js/push-notifications.js?v=97-alerts"></script>
 <script src="js/v12-archive-features.js?v=83-cleanup"></script>
-<script src="js/v15-performance-tasks.js?v=82-photo-management"></script>
+<script src="js/v15-performance-tasks.js?v=97-grade-icons"></script>
 <script src="js/friendly-editors.js?v=1"></script>
 <script src="js/orange-exact-forms.js?v=3"></script>
 <script src="js/teacher-preview-match-v24.31.js?v=41.0"></script>
@@ -1459,7 +1459,7 @@ body {
 <article id="contact"><h2>Privacy contact</h2><p>Mathside developer and maintainer: Simon Gruba Jr. For platform support and privacy inquiries, email <a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a>. This is the platform contact, not a designation of the school’s data protection officer.</p><p>Responsible organization: <span data-policy-controller>Your school or authorized education organization for school records; confirm its designated privacy representative.</span>.</p><p>Platform contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>. For school-record questions, contact the authorized privacy representative at your school. Do not send passwords, learner reference numbers or student photos to unverified contacts.</p></article>
 <article id="deletion"><h2>Account deletion and data requests</h2><p>Sign in to Mathside and open Privacy &amp; security to submit or review a request if the school has activated request processing. If request processing is unavailable or you cannot sign in, email the platform contact above or contact your school’s authorized privacy representative. Do not include sensitive student data in your initial message. The school verifies your request, explains which records must be retained and why, and confirms completed deletion. Do not share login credentials.</p><p><a href="mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request">Email Mathside privacy support</a></p></article></template>
 <dialog id="msPolicyDialog" class="ms-policy-dialog ms-privacy" aria-labelledby="msPolicyTitle"><div class="ms-policy-dialog-layout"><header class="ms-policy-dialog-header"><div><h2 id="msPolicyTitle"></h2><p>Mathside Privacy Center</p></div><button type="button" id="msPolicyClose" aria-label="Close policy">×</button></header><div id="msPolicyScroll" class="ms-policy-scroll"><div id="msPolicyBody"></div></div><footer class="ms-policy-dialog-footer"><button type="button" id="msPolicyDone" class="ms-primary">Close</button></footer></div></dialog>
-<script src="js/privacy-v88.js?v=91-account"></script>
+<script src="js/privacy-v88.js?v=97-alerts"></script>
 
 
 

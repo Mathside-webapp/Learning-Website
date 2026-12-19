@@ -3,14 +3,14 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v96-specific-alerts';
+const CACHE_NAME = 'mathside-pwa-v97-import-alerts';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./privacy.html",
   "./css/privacy-v88.css?v=91-account",
   "./css/privacy-v88.css",
-  "./js/privacy-v88.js?v=91-account",
+  "./js/privacy-v88.js?v=97-alerts",
   "./js/privacy-public-v88.js",
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
@@ -25,9 +25,11 @@ const APP_SHELL = [
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=80-note-equations",
   "./js/student-notebook.js?v=94-verified-math",
-  "./js/app.js?v=96-specific-alerts",
+  "./js/app.js?v=97-grade-icons",
+  "./js/spreadsheet-worker.js?v=97",
+  "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=92-status",
-  "./js/v15-performance-tasks.js?v=82-photo-management",
+  "./js/v15-performance-tasks.js?v=97-grade-icons",
   "./js/v10-features.js?v=91-account",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
@@ -73,7 +75,7 @@ const APP_SHELL = [
   "./assets/teacher-competencies-v42/competencies-header.png",
   "./css/teacher-records-v41.css?v=41.0",
   "./assets/teacher-records-v41/class-record-header.png",
-  "./css/teacher-submissions-v39.css?v=39.0",
+  "./css/teacher-submissions-v39.css?v=97-grade-icons",
   "./js/teacher-submissions-v39.js?v=82-photo-management",
   "./",
   "./index.html",
@@ -277,7 +279,7 @@ const APP_SHELL = [
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
   "./js/pwa.js?v=88-privacy",
-  "./js/push-notifications.js?v=92-status",
+  "./js/push-notifications.js?v=97-alerts",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
   "./css/v15-performance-calendar.css?v=15.11",
@@ -402,6 +404,7 @@ self.addEventListener('push', (event) => {
       activity_update:['Activity updated','There is an update to an activity.'],
       performance_update:['Performance task updated','There is an update to a performance task.'],
       system_notice:['Mathside notice','Open Mathside to view a system notice.'],
+      phone_test:['Mathside notification test','Your phone alerts are connected.'],
       general_update:['Mathside','Open Mathside to view your notification.']
     };
     const kind=String(payload.kind||'');

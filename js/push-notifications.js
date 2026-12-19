@@ -291,6 +291,23 @@
     return {localOK,serverOK};
   }
 
+  async function sendTest() {
+    if(busy||suspending)return false;
+    const info=await status();
+    if(!info.enabled)throw new Error('Enable phone alerts before testing.');
+    const registration=await getRegistration();
+    const subscription=await registration.pushManager.getSubscription();
+    if(!subscription)throw new Error('No phone registration. Enable phone alerts again.');
+    const {data,error}=await db.functions.invoke(FUNCTION_NAME+'?test=1',{method:'POST',body:{endpoint:subscription.endpoint}});
+    if(error){
+      let detail='Unable to send test. Wait 30 seconds and retry.';
+      try{const result=await error.context?.json?.();if(result?.error)detail=String(result.error).slice(0,200)}catch{}
+      throw new Error(detail);
+    }
+    if(data?.delivered!==1)throw new Error('The push provider did not accept the test.');
+    return true;
+  }
+
   async function disable() {
     if (busy) return false;
     busy=true;
@@ -519,6 +536,7 @@
   window.MathsidePush = {
     enable,
     disable,
+    sendTest,
     status,
     syncExistingSubscription,
     unregisterForCurrentUser,

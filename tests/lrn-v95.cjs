@@ -12,7 +12,7 @@ for(const {rows,expected} of cases){ctx.rows=rows;const result=vm.runInContext('
 for(const value of ['012345678901','123456789012'])assert(ctx.looksLikeLrn(value));
 for(const value of ['12345678901','1234567890123','1234-56789012','1.23456789012e11',''])assert(!ctx.looksLikeLrn(value));
 assert(src.includes("action:'set_lrn'"));assert(src.includes("action:'lrn_status'"));
-assert(src.includes('new Set(students.map(s=>s.lrn))'));
+assert(src.includes('new Set(students.map(s=>s.lrn).filter(Boolean))'));
 assert(!src.includes('Mathside does not store the LRN'));
-const html=fs.readFileSync('index.html','utf8');assert(html.includes('id="registerLrnModal"'));assert(html.includes('LRN (12 digits)'));
+const html=fs.readFileSync('index.html','utf8');assert(html.includes('id="registerLrnModal"'));assert(html.includes('LRN (12 digits, optional)'));
 console.log('PASS: SF1 leading-zero, missing/invalid LRN, separate name columns, and manual validation checks.');

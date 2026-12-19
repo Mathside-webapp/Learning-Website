@@ -1901,7 +1901,9 @@
       if (allowAgainBtn) {
         allowAgainBtn.hidden = !a.allow_resubmission;
         allowAgainBtn.disabled = Boolean(submission.resubmit_allowed);
-        allowAgainBtn.textContent = submission.resubmit_allowed ? 'Resubmission already allowed' : 'Allow student to submit again';
+        const actionLabel = submission.resubmit_allowed ? 'Resubmission already allowed' : 'Allow student to submit again';
+        allowAgainBtn.setAttribute('aria-label', actionLabel);
+        allowAgainBtn.title = actionLabel;
       }
       openDialog('reviewSubmissionModal');
     });

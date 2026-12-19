@@ -46,9 +46,9 @@ async function showPermissions(){
  if(!identity())return;
  open('Notification settings','Manage phone alerts on this device.',
  '<div class="ms-privacy-row"><div><strong>Phone notifications</strong><p id="msPrivacyPushState" role="status">Checking…</p></div><button type="button" id="msPrivacyPush" disabled>Enable</button></div>'+
- '<div class="ms-privacy-actions"><button type="button" id="msPrivacyRepair" hidden>Repair and retry</button></div>'+
+ '<div class="ms-privacy-actions"><button type="button" id="msPrivacyRepair" hidden>Repair and retry</button><button type="button" id="msPrivacyTest" hidden>Send test alert</button></div>'+
  '<div class="ms-privacy-row"><div><strong>Camera and files</strong><p>Access is requested when you upload a photo or take a picture. Change permissions in your device or browser settings.</p></div></div><p class="ms-privacy-note">In-app notifications remain available even when phone alerts are off.</p><button type="button" data-privacy-action="center">Back</button>','permissions');
- const uid=identity(),button=by('msPrivacyPush'),retry=by('msPrivacyRepair'),message=by('msPrivacyPushState'),api=window.MathsidePush;
+ const uid=identity(),button=by('msPrivacyPush'),retry=by('msPrivacyRepair'),message=by('msPrivacyPushState'),test=by('msPrivacyTest'),api=window.MathsidePush;
  const active=()=>currentMode==='permissions'&&uid===identity()&&by('msPrivacyPush')===button;
  let running=false;
  const act=async(fn)=>{if(running||!active())return;running=true;button.disabled=retry.disabled=true;message.textContent='Updating…';try{const ok=await fn();if(active())setStatus(ok?'Notification settings updated.':'Could not complete the change. Check the status below.')}catch{if(active())setStatus('Could not complete the change. Try again when connected.')}finally{running=false;if(active())await render()}};
@@ -61,6 +61,7 @@ async function showPermissions(){
   retry.hidden=!supported||info?.enabled||info?.permission==='denied'||(!diagnostic&&!unreachable);retry.disabled=running;
   button.onclick=()=>act(()=>info?.enabled?api.disable():api.enable({quiet:true}));
   retry.onclick=()=>act(()=>api.enable({quiet:true,repair:true}));
+  if(test){test.hidden=!info?.enabled;test.disabled=running;test.onclick=async()=>{if(running||!active())return;test.disabled=true;try{await api.sendTest();if(active())setStatus('Test accepted by your phone’s push provider. Check the notification shade.')}catch(e){if(active())setStatus(e.message||'Test failed.')}finally{if(active())test.disabled=false}};}
  };
  render();
 }

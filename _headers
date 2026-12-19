@@ -9,3 +9,5 @@
   Content-Type: application/vnd.android.package-archive
   Content-Disposition: attachment; filename="Mathside.apk"
   Cache-Control: no-cache
+/js/spreadsheet-worker.js
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'none'; object-src 'none'
