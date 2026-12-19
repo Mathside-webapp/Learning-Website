@@ -4252,10 +4252,10 @@ async function openSubmissionReview(submissionId) {
       const proofLinks = [];
       for (const path of proofPaths) {
         const url = await signedUrl('mathside-submission-proofs', path, 1800);
-        if (url) proofLinks.push(url);
+        if (url) proofLinks.push({url,path});
       }
       const proofLinksBox = $('#reviewProofLinks');
-      if (proofLinksBox) proofLinksBox.innerHTML = proofLinks.length ? proofLinks.map((url, index) => `<a class="btn btn-light" href="${esc(url)}" target="_blank" rel="noopener">Open solution ${index + 1}</a>`).join('') : '<p class="muted">No solution photos submitted (optional for this activity).</p>';
+      if (proofLinksBox) proofLinksBox.innerHTML = proofLinks.length ? proofLinks.map(({url,path}, index) => `<a class="btn btn-light" data-proof-path="${esc(path)}" href="${esc(url)}" target="_blank" rel="noopener">Open solution ${index + 1}</a>`).join('') : '<p class="muted">No solution photos submitted (optional for this activity).</p>';
       if ($('#reviewProofLabel')) $('#reviewProofLabel').textContent = proofLinks.length > 1 ? 'SOLUTION PICTURES' : 'SOLUTION PICTURE';
       proofWrap.hidden = !proofLinks.length && assignment.require_solution_photo !== false;
       openDialog('reviewSubmissionModal');
