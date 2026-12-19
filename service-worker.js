@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v85-device-safe-area';
+const CACHE_NAME = 'mathside-pwa-v86-apk-download';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -271,7 +271,7 @@ const APP_SHELL = [
   "./assets/empty-states/archive.png",
   "./assets/empty-states/records.png",
   "./js/design-v9.js?v=9",
-  "./js/pwa.js?v=84-safe-updates",
+  "./js/pwa.js?v=86-apk-download",
   "./js/push-notifications.js?v=83-cleanup",
   "./css/v12-archive-features.css?v=24.36-clear-reasons",
   "./css/v14-layout-fixes.css?v=14.0",
@@ -331,6 +331,8 @@ self.addEventListener('fetch', (event) => {
 
   // Supabase/CDN/other third-party requests stay network-controlled.
   if (url.origin !== self.location.origin) return;
+  // Download the current signed APK directly; never serve a stale cached installer.
+  if (url.pathname.endsWith('/downloads/Mathside.apk')) return;
 
   // Page navigations: use the network when Mathside is healthy.
   // If the website cannot be reached (or returns an error response), show the

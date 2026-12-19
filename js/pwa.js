@@ -164,8 +164,12 @@
         <div class="pwa-card pwa-ios-card">
           <div class="pwa-card-icon" aria-hidden="true">⇩</div>
           <div class="pwa-card-eyebrow">INSTALL MATHSIDE ON ANDROID</div>
-          <h2 id="pwaAndroidInstallTitle">Add Mathside like an app</h2>
-          <p class="pwa-ios-intro">Mathside detected an Android device. Follow these steps if the browser does not show its install prompt automatically.</p>
+          <h2 id="pwaAndroidInstallTitle">Download Mathside for Android</h2>
+          <p class="pwa-ios-intro">Download the official Android app, then open the downloaded APK on your phone. Your device may ask you to allow installation from this source.</p>
+          <a class="pwa-btn pwa-btn-orange pwa-apk-download" href="./downloads/Mathside.apk" download="Mathside.apk">Download Mathside APK <span aria-hidden="true">↓</span></a>
+          <p class="pwa-apk-meta">Version 1.0.0 · 1.1 MB · Android only</p>
+          <details class="pwa-browser-options">
+            <summary>Install through your browser instead</summary>
           <div class="pwa-ios-step-list">
             <div class="pwa-ios-step"><span class="pwa-ios-step-number">1</span><div><strong>Open the browser menu</strong><span>${samsung ? 'Tap the browser menu button.' : 'Tap the three-dot menu ⋮ in your browser.'}</span></div></div>
             <div class="pwa-ios-step"><span class="pwa-ios-step-number">2</span><div><strong>${samsung ? 'Add page to Home screen' : 'Choose Install app'}</strong><span>${samsung ? 'Choose Add page to, then Home screen.' : 'Choose Install app or Add to Home screen.'}</span></div></div>
@@ -173,9 +177,10 @@
           </div>
           <div class="pwa-ios-result"><span class="pwa-ios-result-icon">✓</span><span>After installation, open Mathside from your Home screen for the app-style experience.</span></div>
           <div class="pwa-card-actions">
-            <button id="pwaAndroidGuideCloseBtn" type="button" class="pwa-btn pwa-btn-light">Not now</button>
-            <button id="pwaAndroidInstallNowBtn" type="button" class="pwa-btn pwa-btn-orange">Install now</button>
+            <button id="pwaAndroidInstallNowBtn" type="button" class="pwa-btn pwa-btn-orange">Install web app</button>
           </div>
+          </details>
+          <div class="pwa-card-actions"><button id="pwaAndroidGuideCloseBtn" type="button" class="pwa-btn pwa-btn-light">Close</button></div>
         </div>`;
       document.body.appendChild(dialog);
       dialog.querySelector('#pwaAndroidGuideCloseBtn').addEventListener('click', () => dialog.close());
@@ -202,13 +207,35 @@
           <div class="pwa-card-icon">⇩</div>
           <div class="pwa-card-eyebrow">INSTALL MATHSIDE</div>
           <h2 id="pwaInstallHelpTitle">Install Mathside on this device</h2>
-          <p>If the browser install prompt does not appear, open your browser menu <strong>⋮</strong> and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+          <p>Choose where you want to install Mathside.</p>
+          <div class="pwa-device-choices">
+            <button id="pwaChooseAndroidBtn" type="button" class="pwa-btn pwa-btn-orange">Android · Download APK</button>
+            <button id="pwaChooseIosBtn" type="button" class="pwa-btn pwa-btn-light">iPhone / iPad · Installation guide</button>
+            <button id="pwaChooseBrowserBtn" type="button" class="pwa-btn pwa-btn-light">Install on this computer</button>
+          </div>
+          <p id="pwaDesktopInstallHint" hidden>If no install prompt appears, choose Install app or Add to Home screen from your browser menu.</p>
           <div class="pwa-card-actions">
-            <button id="pwaInstallHelpCloseBtn" type="button" class="pwa-btn pwa-btn-orange">Got it</button>
+            <button id="pwaInstallHelpCloseBtn" type="button" class="pwa-btn pwa-btn-light">Close</button>
           </div>
         </div>`;
       document.body.appendChild(dialog);
       dialog.querySelector('#pwaInstallHelpCloseBtn').addEventListener('click', () => dialog.close());
+      for (const [id, target] of [['pwaChooseAndroidBtn','pwaAndroidInstallDialog'],['pwaChooseIosBtn','pwaIosInstallDialog']]) {
+        dialog.querySelector('#'+id).addEventListener('click', () => {
+          dialog.close();
+          document.getElementById(target)?.showModal();
+        });
+      }
+      dialog.querySelector('#pwaChooseBrowserBtn').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          dialog.close();
+          deferredInstallPrompt.prompt();
+          try { await deferredInstallPrompt.userChoice; } catch (_) {}
+          deferredInstallPrompt = null;
+        } else {
+          dialog.querySelector('#pwaDesktopInstallHint').hidden = false;
+        }
+      });
     }
 
     if (!document.getElementById('pwaRuntimeStyles')) {
@@ -226,6 +253,14 @@
         .pwa-btn{border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;font:inherit}
         .pwa-btn-light{border:1px solid #ead8cb;background:#fff;color:#2f241d}
         .pwa-btn-orange{border:0;background:#ff6500;color:#fff;padding-inline:18px}
+        .pwa-apk-download{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;text-decoration:none!important;color:#fff!important;text-align:center;font-weight:800}
+        .pwa-card .pwa-apk-meta{margin:8px 0 18px;text-align:center;font-size:12px}
+        .pwa-browser-options{border-top:1px solid #ead8cb;padding-top:14px}
+        .pwa-browser-options summary{font-weight:700;font-size:14px;cursor:pointer;color:#905024}
+        .pwa-device-choices{display:grid;gap:10px;margin:18px 0}
+        #pwaDesktopInstallHint{font-size:13px}
+        .pwa-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
+        .pwa-card{box-sizing:border-box}
         #pwaUpdateStatus:not(:empty){margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff5e8;color:#70431f;font-size:13px}
         #pwaUpdateReminder{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:150;box-shadow:0 5px 18px #44230e30;font-size:13px}
         #pwaUpdateReminder[hidden]{display:none!important}
@@ -346,16 +381,6 @@
       if (isAndroid()) {
         const dialog = document.getElementById('pwaAndroidInstallDialog');
         if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
-        return;
-      }
-
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        try {
-          const choice = await deferredInstallPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') button.remove();
-        } catch (_) {}
-        deferredInstallPrompt = null;
         return;
       }
 
