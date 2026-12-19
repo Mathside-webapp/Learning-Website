@@ -34,7 +34,10 @@
     });
     if(!response.ok) {
       const body=await response.json().catch(()=>({}));
-      const error=new Error(body.error||body.message||("Storage request failed ("+response.status+")"));
+      const raw=String(body.error||body.message||"Storage request failed. Please try again.");
+      const error=new Error(/supabase|cloudflare|\bR2\b|edge function|sql migration/i.test(raw)
+        ? (body.code==="DELETE_PENDING"?"Photo removed; cleanup is pending. Retry from Storage Management.":"The file service is temporarily unavailable. Please try again or contact your administrator.")
+        :raw);
       error.code=body.code;
       error.status=response.status;
       throw error;
@@ -98,7 +101,10 @@
   }
   window.MathsideR2={from,transfer,
     listPhotos(filters={}) { return request("list-photos","mathside-submission-proofs","",{extra:filters}); },
-    deletePhoto(path) { return request("delete-photo","mathside-submission-proofs",path); }
+    deletePhoto(path) { return request("delete-photo","mathside-submission-proofs",path); },
+    cleanupArchive() { return request("cleanup-archive","mathside-submission-proofs",""); },
+    cleanupProfile() { return request("cleanup-profile","mathside-avatars",""); },
+    checkCleanup(kind="archive") { return request(kind==="avatar"?"cleanup-profile":"cleanup-archive",kind==="avatar"?"mathside-avatars":"mathside-submission-proofs","",{extra:{check:1}}); }
   };
 })();
 function mathsideStorage(bucket) { return window.MathsideR2.from(bucket); }

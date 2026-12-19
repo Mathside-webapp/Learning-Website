@@ -94,7 +94,13 @@ const submissionAnswerCache = new Map();
 const messageQueue = [];
 let messagePopupOpen = false;
 
+function publicSystemMessage(value, fallback='The service is temporarily unavailable. Please try again or contact your administrator.') {
+  const text=String(value??'');
+  return /supabase|cloudflare|\bR2\b|edge function|sql editor|sql migration/i.test(text)?fallback:text;
+}
 function toast(message, type = 'orange', title = '') {
+  message=publicSystemMessage(message);
+  title=publicSystemMessage(title,'Mathside');
   if (state.profile?.role === 'student' && window.StudentUI) {
     StudentUI.message(String(message || ''), type, title);
     return;
@@ -151,7 +157,7 @@ function friendlyErrorMessage(error, fallback = 'Something went wrong. Please tr
       ? 'You appear to be offline. Connect to Wi-Fi or mobile data, then try again.'
       : 'Poor internet connection or temporary network problem. Check your Wi-Fi or mobile data, then try again.';
   }
-  return raw || fallback;
+  return publicSystemMessage(raw || fallback,fallback);
 }
 
 
@@ -401,7 +407,7 @@ function startLoading(title, message) {
   const overlay = $('#appLoading');
   if (!overlay) return;
   $('#loadingTitle').textContent = title;
-  $('#loadingMessage').textContent = message;
+  $('#loadingMessage').textContent = publicSystemMessage(message, 'Please wait…');
   if (window.StudentUI && (state.profile?.role==='student' || studentSigningIn)) StudentUI.decorateLoading();
   else overlay.classList.remove('sp-loading');
   overlay.hidden = false;
@@ -1683,7 +1689,7 @@ function renderStudentTracking(sectionId, studentId) {
     return `<article class="tracking-assignment-card ${submitted ? 'has-submission' : 'missing-submission'}"><div><span class="student-status ${graded ? 'status-graded' : submitted ? 'status-submitted' : ''}">${status}</span><h4>${esc(assignment.title)}</h4><p>${assignment.due_at ? `Deadline ${esc(formatDeadlineDate(assignment.due_at))}` : 'No deadline'}</p></div><div class="tracking-assignment-meta"><b>${displayScore}</b><small>${detail}</small></div>${live ? `<button class="btn btn-light btn-small" type="button" data-track-review-submission="${live.id}">Preview submission</button>` : '<span></span>'}</article>`;
   }).join('');
   if (!state.archiveHistoryAvailable) {
-    list.insertAdjacentHTML('afterbegin', '<div class="assignment-empty" role="note">Historical graded scores are included when saved. To also retain submitted-but-not-yet-graded work during future archives, run <b>sql/Mathside-Archive-Progress-History.sql</b> in Supabase.</div>');
+    list.insertAdjacentHTML('afterbegin', '<div class="assignment-empty" role="note">Historical graded scores are included when saved. Some archived submission statuses may be unavailable. Please contact your administrator.</div>');
   }
 }
 

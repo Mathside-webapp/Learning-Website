@@ -18,13 +18,13 @@
     const hint=String(e?.hint||'').trim();
     let action='';
     if(code==='PGRST202'&&/mathside_ct_delete_competency/i.test(raw))
-      action='Run SQL 28 (safe competency deletion) in your Supabase project, then reopen Competencies.';
+      action='Competency deletion is temporarily unavailable. Please contact your administrator.';
     else if(code==='PGRST202'||/Could not find the function.*mathside_ct_assign_competency/i.test(raw))
-      action='Run the included SQL 26 (secure competency tagging) in your Mathside Supabase project, then reload this page.';
+      action='Competency tagging is temporarily unavailable. Please contact your administrator.';
     else if(code==='42P01'||code==='PGRST205'||/relation .* does not exist|could not find the table/i.test(raw))
-      action='Run SQL 23 (Competency Tracker setup) before SQL 26.';
+      action='Competency records are unavailable. Please contact your administrator.';
     else if(code==='42501'||code==='PGRST301'||/row.level security|permission denied|not authorized/i.test(raw))
-      action='Access was denied. Confirm that this account owns the activity and competency, and that SQL 26 was installed.';
+      action='Access was denied. Confirm that this account owns the activity and competency.';
     else if(code==='23503')
       action='The referenced activity or competency could not be found. Refresh and select it again.';
     else if(code==='23505')
@@ -32,7 +32,7 @@
     else if(code==='P0001'&&/teacher|own|permitted|authenticated/i.test(raw))
       action='Sign in as the teacher who created the activity and selected competency.';
     const detailLine=[raw,details,hint].filter(Boolean).join(' — ').slice(0,650);
-    return [action,detailLine+(code?' [Supabase '+code+']':'')].filter(Boolean).join(' ');
+    return action || 'Could not complete this competency action. Please try again or contact your administrator.';
   }
   function selectedId(fieldId){return String($(fieldId)?.value||'').trim();}
   async function validateSelection(fieldId){
@@ -109,7 +109,7 @@
     renderLibrary();renderManager();await dashboard();
     return data;
   }
-  async function manager(){if(!teacher())return;const status=$('ctDashboardStatus');if(status)status.textContent='Loading competency records...';try{if(!(await load())){if(status)status.textContent='Competency database unavailable. Run the supplied Supabase SQL migration, then refresh. The dashboard layout remains available.';dashboardFilters();renderDashboard();$('ctTeacherList').textContent='Competency assignments unavailable until Supabase setup is complete.';renderLibrary();return;}renderFilters();renderManager();renderLibrary();await dashboard();}catch(e){console.error('Competency dashboard:',e);if(status)status.textContent='Could not load competency data. Check the browser console and Supabase permissions.';}}
+  async function manager(){if(!teacher())return;const status=$('ctDashboardStatus');if(status)status.textContent='Loading competency records...';try{if(!(await load())){if(status)status.textContent='Competency records are temporarily unavailable. Try refreshing or contact your administrator.';dashboardFilters();renderDashboard();$('ctTeacherList').textContent='Competency assignments are temporarily unavailable.';renderLibrary();return;}renderFilters();renderManager();renderLibrary();await dashboard();}catch(e){console.error('Competency dashboard:',e);if(status)status.textContent='Could not load competency records. Please try again or contact your administrator.';}}
   function renderFilters(){const sections=state.sections||[];const grade=$('ctGradeFilter'),sec=$('ctSectionFilter'),stu=$('ctStudentFilter');const oldGrade=grade.value,oldSec=sec.value,oldStu=stu.value;grade.innerHTML='<option value="">All grades</option>'+[...new Set(sections.map(s=>String(s.grade_level||'')).filter(Boolean))].sort().map(g=>`<option value="${esc(g)}">Grade ${esc(g)}</option>`).join('');grade.value=oldGrade;const eligible=sections.filter(s=>!grade.value||String(s.grade_level)===grade.value);sec.innerHTML='<option value="">All sections</option>'+eligible.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');sec.value=oldSec;if(!sec.value)sec.value='';const students=state.students||[];const memberships=state.members||[];const eligibleStudents=students.filter(st=>{if(sec.value)return memberships.some(m=>m.student_id===st.id&&m.section_id===sec.value);return !grade.value||String(st.grade_level)===grade.value;});stu.innerHTML='<option value="">All students</option>'+eligibleStudents.map(st=>`<option value="${esc(st.id)}">${esc(st.display_name)}</option>`).join('');stu.value=oldStu;if(!stu.value)stu.value='';}
   function renderManager(){const list=$('ctTeacherList');const text=$('ctFilter').value.toLowerCase(), archived=$('ctShowArchived').checked;const grade=$('ctGradeFilter').value,section=$('ctSectionFilter').value,student=$('ctStudentFilter').value;const memberships=state.members||[];const studentSections=student?new Set(memberships.filter(m=>m.student_id===student).map(m=>m.section_id)):null;const rows=(state.assignments||[]).filter(a=>(archived||a.status!=='archived')&&String(a.title||'').toLowerCase().includes(text)&&(!grade||String(state.sections?.find(s=>s.id===a.section_id)?.grade_level)===grade)&&(!section||a.section_id===section)&&(!studentSections||studentSections.has(a.section_id)));list.innerHTML=rows.length?rows.map(a=>{const selected=links.find(l=>l.assignment_id===a.id)?.competency_id||'';return `<div class="ct-activity"><input type="checkbox" class="ct-check" value="${esc(a.id)}" aria-label="Select ${esc(a.title)}"><div class="ct-activity-text"><strong>${esc(a.title)}</strong><small>${a.status==='archived'?'Archived · scores retained where available':'Active'} · ${esc(state.sections?.find(s=>s.id===a.section_id)?.name||'Class')}</small></div><select class="ct-row-select" data-id="${esc(a.id)}" aria-label="Competency for ${esc(a.title)}"><option value="">No competency</option>${names.map(n=>`<option value="${esc(n.id)}" ${selected===n.id?'selected':''}>${esc(n.name)}</option>`).join('')}</select></div>`}).join(''):'<p>No activities found. Try another search.</p>';}
   async function setLinks(pairs){
@@ -131,7 +131,7 @@
     : percent >= 40 ? 'Beginning' : 'Needs support';
   function studentErrorView(text,sqlNeeded=false){
     const root=$('ctStudentContent');if(!root)return;
-    root.innerHTML=`<div class="v20-ct-state v20-ct-error"><span class="v20-ct-state-icon" aria-hidden="true">!</span><h3>We couldn’t load your competency progress</h3><p>${esc(text)}</p>${sqlNeeded?'<small>Teacher setup: Run <strong>supabase/sql/30-student-competency-progress-repair.sql</strong> in Supabase SQL Editor.</small>':''}<button type="button" class="v20-ct-retry">Try again</button></div>`;
+    root.innerHTML=`<div class="v20-ct-state v20-ct-error"><span class="v20-ct-state-icon" aria-hidden="true">!</span><h3>We couldn’t load your competency progress</h3><p>${esc(text)}</p>${sqlNeeded?'<small>Please contact your teacher or administrator if the problem continues.</small>':''}<button type="button" class="v20-ct-retry">Try again</button></div>`;
     root.querySelector('.v20-ct-retry')?.addEventListener('click',student);
   }
   // Resilient student path: no service-role key, no other student's data.
@@ -198,7 +198,7 @@
       try {
         const result=await client().rpc('mathside_ct_my_progress');
         if(result.error)throw result.error;
-        if(!Array.isArray(result.data))throw Object.assign(new Error('Supabase returned an unexpected competency response.'),{code:'CT_RESPONSE'});
+        if(!Array.isArray(result.data))throw Object.assign(new Error('Competency records could not be loaded.'),{code:'CT_RESPONSE'});
         data=result.data;
       }catch(error){rpcIssue=error;console.warn('[Mathside CT] Primary student query failed:',error);}
       if(request!==studentRequestSerial)return;
@@ -482,7 +482,7 @@
       if(!name)return;
       createSubmit.disabled=true;createSubmit.textContent='Saving...';createError.hidden=true;
       try {
-        if(!ready&&!(await load()))throw lastLoadError||Error('Run SQL 23 (Competency Tracker setup) in Supabase first.');
+        if(!ready&&!(await load()))throw lastLoadError||Error('Competency Tracker is unavailable. Please contact your administrator.');
         const targetId=createTarget; // Remember the origin before closeCreator resets it.
         const wasExisting=names.some(n=>n.teacher_id===me()&&n.name.trim().toLowerCase()===name.toLowerCase());
         const id=await add(name); // Database insert uses the currently authenticated teacher ID.

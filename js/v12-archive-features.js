@@ -96,6 +96,7 @@
   };
 
   renderTeacher = function() {
+    retryOnReturn();
     const active = activeSections();
     const activeIds = new Set(active.map(section => section.id));
     const uniqueStudents = new Set(state.members.filter(m => activeIds.has(m.section_id)).map(m => m.student_id)).size;
@@ -229,22 +230,37 @@
     updateAssignmentBulkToolbar();
   };
 
-  // V24.12 — Queue-aware cleanup. Retain failed paths in Supabase so a
-  // network interruption cannot silently leak the uploaded student files.
-  // Archive queues from the old schema are acknowledgements only. Evidence
-  // remains in private storage and the R2 registry, never routine-deleted.
+  // The archive transaction durably queues all student images of the selected
+  // activity. A server-authorized bounded batch removes only those files.
+  let cleanupTask=null,cleanupOwner=null,cleanupRetry=null;
   async function finishArchivedStorageCleanup({ notify = false } = {}) {
-    const {data:pending,error:listError}=await db.from('mathside_archive_cleanup_queue')
-      .select('id').limit(1000);
-    if(listError) throw listError;
-    if(pending?.length) {
-      const {error}=await db.from('mathside_archive_cleanup_queue').delete().in('id',pending.map(r=>r.id));
-      if(error) throw error;
+    if(state.profile?.role!=='teacher')return 0;
+    if(!cleanupTask)cleanupTask=(async()=>{
+      const owner=state.profile?.id;
+      let remaining=0;
+      for(let i=0;i<200;i++){
+        if(state.profile?.id!==owner||state.profile?.role!=='teacher')break;
+        const result=await MathsideR2.cleanupArchive();
+        remaining=Number(result.remaining)||0;
+        if(!remaining || !Number(result.deleted) || Number(result.failed))break;
+      }
+      return remaining;
+    })().finally(()=>{cleanupTask=null;});
+    const remaining=await cleanupTask;
+    if(cleanupRetry)clearTimeout(cleanupRetry);
+    if(remaining&&state.profile?.role==='teacher'){
+      const owner=state.profile.id;
+      cleanupRetry=setTimeout(()=>{if(state.profile?.id===owner)finishArchivedStorageCleanup().catch(()=>{});},90000);
     }
-    if(notify) toast('Student evidence retained in private storage.', 'success');
-    return 0;
+    if(notify)toast(remaining?'Some photos still need cleanup. Retry when your connection is stable.':'Archived student photos have been removed.',remaining?'orange':'success',remaining?'Cleanup pending':'Cleanup complete');
+    return remaining;
   }
-
+  function retryOnReturn(){
+    const id=state.profile?.role==='teacher'?state.profile.id:null;
+    if(id&&cleanupOwner!==id){cleanupOwner=id;setTimeout(()=>finishArchivedStorageCleanup().catch(()=>{}),1500);}
+  }
+  window.addEventListener('online',()=>{if(state.profile?.role==='teacher')finishArchivedStorageCleanup().catch(()=>{});});
+  db?.auth?.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'){cleanupOwner=null;clearTimeout(cleanupRetry);}});
   $('#retryArchiveCleanupBtn')?.addEventListener('click', async () => {
     const btn = $('#retryArchiveCleanupBtn');
     if (btn?.disabled) return;
@@ -274,8 +290,8 @@
     const warning = $('.archive-warning span', modal);
     if (eyebrow) eyebrow.textContent = allPerformance ? 'ARCHIVE PERFORMANCE TASK' : 'ARCHIVE ACTIVITY';
     if (warning) warning.textContent = allPerformance
-      ? 'Archiving permanently deletes submitted response records, checked work, feedback, group memberships and participation ratings. Uploaded pictures remain in private storage; unarchiving cannot restore the old responses.'
-      : 'Archiving permanently deletes submitted answers, checked work and feedback. Uploaded pictures remain in private storage; unarchiving cannot restore the old response.';
+      ? 'Archiving permanently deletes submitted response records, checked work, feedback, group memberships and participation ratings. All student solution and output photos for this task will also be permanently deleted. Teacher attachments and Class Record scores are kept; unarchiving cannot restore the old responses.'
+      : 'Archiving permanently deletes submitted answers, checked work and feedback. All student solution photos for this activity will also be permanently deleted. Teacher attachments and Class Record scores are kept; unarchiving cannot restore the old response.';
     if (archiveAck) archiveAck.checked = false;
     if ($('#confirmArchiveAssignmentBtn')) $('#confirmArchiveAssignmentBtn').disabled = true;
     $('#archiveAssignmentTitle').textContent = `Archive ${title}?`;
@@ -296,7 +312,7 @@
         'Reopening for students without a recorded submission only. Existing Class Record scores and statuses stay protected.',
         async () => {
           const {data: version, error: migrationError} = await db.rpc('mathside_missing_only_restore_version');
-          if (migrationError || version !== 'missing-only-restore-v1') throw new Error('Install sql/Mathside-Missing-Only-Restore.sql in Supabase before restoring activities.');
+          if (migrationError || version !== 'missing-only-restore-v1') throw new Error('Activity restoration is temporarily unavailable. Please contact your administrator.');
           const now = Date.now();
           const scheduledIds = assignments
             .filter(a => a.publish_at && new Date(a.publish_at).getTime() > now)
@@ -354,9 +370,9 @@
     });
     if (!ids.length) return closeDialog('archiveAssignmentModal');
     if (!state.archiveHistoryAvailable) {
-      return toast('Archive paused to protect students’ submission counts. Run sql/Mathside-Archive-Progress-History.sql in Supabase, then reload Mathside before archiving.', 'orange', 'Install progress history first');
+      return toast('Archive paused to protect students’ submission counts. Please contact your administrator.', 'orange', 'Install progress history first');
     }
-    if (!archiveAck?.checked) return toast('Please acknowledge that submitted response records will be permanently deleted.', 'orange', 'Confirmation required');
+    if (!archiveAck?.checked) return toast('Please acknowledge that submitted responses and photos will be permanently deleted.', 'orange', 'Confirmation required');
     // Never allow destructive archiving using an older RPC that does not
     // snapshot ALL class-record values (including auto-scored written work).
     let retentionVersion = null;
@@ -367,7 +383,13 @@
       console.warn('Class Record archive protection verification failed:', guardError);
     }
     if (retentionVersion !== 'class-record-retention-v1') {
-      return toast('Archiving paused to protect your Class Record. First run sql/Mathside-Class-Record-Archive-Retention-Fix.sql in Supabase, then reload Mathside.', 'orange', 'Class Record protection required');
+      return toast('Archiving paused to protect your Class Record. Please contact your administrator.', 'orange', 'Class Record protection required');
+    }
+    try {
+      const status=await MathsideR2.checkCleanup('archive');
+      if(status?.ready!==true)throw new Error('Cleanup unavailable');
+    } catch {
+      return toast('Archiving is paused until photo cleanup is ready. Please contact your administrator.', 'orange', 'Archive unavailable');
     }
     const assignments = ids.map(id => assignmentById(id)).filter(Boolean);
     const allPerformance = assignments.length > 0 && assignments.every(isPerformanceTask);
@@ -377,14 +399,14 @@
       closeDialog('archiveAssignmentModal');
       await withLoading(
         allPerformance ? 'Archiving performance task…' : 'Archiving activity…',
-        'Saving Class Record scores and statuses and removing student responses; uploaded pictures are retained.',
+        'Saving Class Record scores and statuses, then deleting student responses and their photos.',
         async () => {
           // Secure server-side transaction preserves graded scores and removes
           // submissions/answer rows/groups before the status becomes archived.
           const { data: archivedResult, error } = await db.rpc('mathside_archive_assignments_clean', { p_assignment_ids: ids });
           if (error) {
             if (String(error.code) === 'PGRST202' || String(error.message || '').includes('mathside_archive_assignments_clean'))
-              throw new Error('Install sql/Mathside-V24-12-Archive-Cleanup-Scores.sql in your Mathside Supabase project first. No work was deleted.');
+              throw new Error('Archiving is not available yet. Please contact your administrator. No work was deleted.');
             throw error;
           }
           selectedAssignmentIds.clear();
@@ -398,9 +420,9 @@
           await refreshTeacher();
           showTeacherView(targetView);
           if (remainingCleanup) {
-            toast('Archive saved and Class Record entries preserved. Some archive acknowledgements still need processing; use Archived → Retry file cleanup.', 'orange', 'Finish file cleanup');
+            toast('Archive saved and Class Record entries preserved. Some photos are still pending deletion. Use Archived → Retry file cleanup.', 'orange', 'Finish file cleanup');
           } else {
-            toast(`Archive complete. ${Number(archivedResult?.deleted_submissions || 0)} responses permanently removed; Class Record scores/statuses preserved.`, 'success', 'Archived');
+            toast(`Archive complete. ${Number(archivedResult?.deleted_submissions || 0)} responses and their photos removed; Class Record scores and statuses preserved.`, 'success', 'Archived');
           }
         }
       );
@@ -646,7 +668,7 @@
       }
       const missingRpc = /mathside_clear_submission_with_reason|pgrst202|could not find the function|function does not exist/i.test(String(error?.message || error));
       toast(missingRpc
-        ? 'Database update required: run sql/Mathside-V24.37-Cleared-Submitted-Status.sql in the Supabase SQL Editor before clearing submissions.'
+        ? 'Clearing submissions is temporarily unavailable. Please contact your administrator.'
         : friendlyErrorMessage(error, 'Submission was not cleared. Please try again.'),
         'orange', 'Clear failed');
       // Preserve the selected reason and note if the operation fails.

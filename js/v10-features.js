@@ -1002,7 +1002,7 @@
             'assignment_id,student_id,score,display_status', assignmentIds, { optional: true })
         ]);
         if (assignments.some(a => a.status === 'archived') && savedScoreRows === null && snapshotRows === null) {
-          throw new Error('Archived grades cannot be read. Install the archive SQL migrations in Supabase before exporting.');
+          throw new Error('Archived grades are temporarily unavailable. Please contact your administrator before exporting.');
         }
         const archivedScores = classRecordRowsToMap(savedScoreRows, 'score');
         const archivedSnapshots = classRecordRowsToMap(snapshotRows, null);

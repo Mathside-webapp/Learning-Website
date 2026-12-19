@@ -51,9 +51,35 @@
     if (entry.url) show();
     else entry.ready.then(show);
   }
+  let cleanupOwner=null,cleanupJob=null,cleanupRetry=null;
+  async function cleanupPreviousPhotos() {
+    if(!state.profile?.id)return 0;
+    if(!cleanupJob)cleanupJob=(async()=>{
+      const owner=state.profile?.id;
+      try {
+        let remaining=0;
+        for(let i=0;i<10;i++){
+          if(state.profile?.id!==owner)break;
+          const result=await MathsideR2.cleanupProfile();
+          remaining=Number(result.remaining)||0;
+          if(!remaining||!Number(result.deleted)||Number(result.failed))break;
+        }
+        return remaining;
+      }catch{return -1;}
+    })().finally(()=>{cleanupJob=null;});
+    const remaining=await cleanupJob;
+    if(cleanupRetry)clearTimeout(cleanupRetry);
+    if(remaining>0&&state.profile?.id){
+      const owner=state.profile.id;
+      cleanupRetry=setTimeout(()=>{if(state.profile?.id===owner)cleanupPreviousPhotos();},90000);
+    }
+    return remaining;
+  }
+  window.addEventListener('online',()=>cleanupPreviousPhotos());
   function refresh() {
     const p = state.profile;
     if (!p) return;
+    if(cleanupOwner!==p.id){cleanupOwner=p.id;setTimeout(()=>cleanupPreviousPhotos(),1500);}
     if (p.role === "teacher") {
       by("teacherPhotoFace").textContent = studentInitials(p.display_name || "Teacher");
       paint(by("teacherPhotoFace"), p);
@@ -102,6 +128,8 @@
   }
   function clear() {
     session++;
+    cleanupOwner=null;
+    clearTimeout(cleanupRetry);
     closeEditor();
     for (const path of cache.keys()) forget(path);
     document.querySelectorAll("[data-photo]").forEach((el) => paint(el, null));
@@ -364,13 +392,15 @@
       Object.assign(state.profile, values);
       forget(e.old);
       refresh();
+      await discard(e.id, e.old);
+      const pending=await cleanupPreviousPhotos();
+      if(token!==session)return;
       closeEditor();
       toast(
-        path ? "Your profile picture has been saved." : "Your profile picture has been removed.",
+        (path ? "Your profile picture has been saved." : "Your profile picture has been removed.")+(pending!==0?" Previous photo cleanup will retry automatically.":""),
         "success",
         "Profile updated",
       );
-      await discard(e.id, e.old);
     } catch {
       // A lost response may follow a committed update. Never delete a possibly active version.
       if (!writing && token === session) await discard(e.id, path);
