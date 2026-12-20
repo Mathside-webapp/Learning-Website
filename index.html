@@ -1455,7 +1455,7 @@ body {
 <template id="msPolicyContent"><p class="ms-privacy-note" data-policy-publication>Platform privacy notice and terms of use · Published 19 December 2026. School-specific data responsibilities and formal policy acceptance remain subject to school review.</p><article id="privacy"><h2>Privacy Policy</h2><h3>Who we are</h3><p>Mathside supports authorized mathematics assessment through the website and installed application. Responsible organization: <span data-policy-controller>Your school or authorized education organization for school records; confirm its designated privacy representative.</span>. Privacy contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>.</p>
 <h3>Information we process</h3><p>Teacher identity and contact details; authorized learner identity, school, grade, section and learner reference number; login/session data; answers, submissions, solution images, scores, feedback, notes, optional profile photos, notification preferences and technical information needed for operation.</p>
 <h3>Why and how we use information</h3><p>We use information to secure accounts, organize classes, assign and submit work, review assessments, communicate reminders and troubleshoot. Educational records are not intended for unrelated advertising or research. Research participation must be separately approved and voluntary. The responsible organization must document the appropriate lawful basis under Philippine privacy law, including sensitive educational information where applicable.</p>
-<h3>Mathside Help</h3><p>Choosing Ask AI sends the current question to OpenAI for an answer. Do not include personal details. Find my account separately checks your full name, grade, section, LRN and school with Mathside and returns only your username. Close chat to clear it.</p><h3>Access and service providers</h3><p>Authorized teachers and school staff access records needed for their duties. Infrastructure providers support authentication, databases, hosting, storage and notifications under appropriate arrangements. The current services, locations and safeguards must be confirmed by the responsible organization.</p>
+<h3>Mathside Help</h3><p>General questions and calculations are processed on your device. Do not include personal details. Find my account separately checks your full name, grade, section, LRN and school with Mathside and returns only your username. Close chat to clear it.</p><h3>Access and service providers</h3><p>Authorized teachers and school staff access records needed for their duties. Infrastructure providers support authentication, databases, hosting, storage and notifications under appropriate arrangements. The current services, locations and safeguards must be confirmed by the responsible organization.</p>
 <h3>Retention and security</h3><p>Records are retained according to approved school requirements and applicable preservation obligations. Access controls, secure transport and protected uploads help safeguard information; no system is completely secure. See the retention guidance below.</p>
 <h3>Your rights</h3><p>You may request access, correction, objection or restriction, erasure or blocking where applicable, withdrawal of optional consent, and account deletion. We verify identity and explain applicable limitations. Contact the school's privacy representative or the <a href="https://privacy.gov.ph/">National Privacy Commission</a> for privacy assistance.</p>
 <h3>Students and changes</h3><p>Students receive a plain-language notice. Guardian authorization is handled separately if required. Reading a notice is not blanket consent. Material changes will be communicated with a new version.</p></article>
@@ -1515,8 +1515,8 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
 #msExiChat .ms-exi-scroll{flex:1}
 #msExiChat #msRecovery{display:grid;gap:10px;padding:12px;background:#fff;border:1px solid #edc6a6;border-radius:14px}
 #msRecovery label{display:grid;gap:4px;font:600 14px system-ui;color:#593118}
-#msRecovery input,#msRecovery select,#msRecovery button,#msAskAI{width:100%;padding:10px;border:1px solid #dfc3ac;border-radius:10px;background:white;font:16px system-ui;color:#38251b}
-#msRecovery button,#msAskAI{background:#a94108;color:white;font-weight:600;cursor:pointer}
+#msRecovery input,#msRecovery select,#msRecovery button{width:100%;padding:10px;border:1px solid #dfc3ac;border-radius:10px;background:white;font:16px system-ui;color:#38251b}
+#msRecovery button{background:#a94108;color:white;font-weight:600;cursor:pointer}
 #msExiChat #msRecovery[hidden],#msExiChat #msExiCompose[hidden],#msExiChat .ms-exi-options[hidden]{display:none!important}
 #msExiChat .ms-exi-compose{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #f1d9c5;background:#fff;flex:none}
 #msExiChat .ms-exi-compose input{flex:1;min-width:0;width:0;border:1px solid #dfc3ac;border-radius:20px;padding:10px 12px;font:16px system-ui;color:#38251b;background:#fff;outline-offset:2px}
@@ -1538,14 +1538,14 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
       <button type="button" id="msRecoveryCancel">Back to chat</button>
     </form>
   </div>
-  <form class="ms-exi-compose" id="msExiCompose"><input id="msExiInput" type="text" maxlength="500" autocomplete="off" placeholder="Type a message..." aria-label="Message Mathside Help" required><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><div class="ms-exi-foot">Keep personal details out of chat. Use your LRN only in Find my account. AI answers can be wrong.</div>
+  <form class="ms-exi-compose" id="msExiCompose"><input id="msExiInput" type="text" maxlength="500" autocomplete="off" placeholder="Type a message..." aria-label="Message Mathside Help" required><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><div class="ms-exi-foot">Keep personal details out of chat. Use your LRN only in Find my account. English • Filipino</div>
 </dialog>
 <script id="msExiLauncherScript">
 (()=>{
   const launcher=document.getElementById('msExiLauncher'),chat=document.getElementById('msExiChat'),messages=document.getElementById('msExiMessages'),options=document.getElementById('msExiOptions'),scroll=document.getElementById('msExiScroll');
   const publicSite=document.getElementById('publicSite'),student=document.getElementById('studentApp'),teacher=document.getElementById('teacherApp'),auth=document.getElementById('authDialog');
   const help=[
-    ['Find my account','Enter your registered details below to find your username. They go to Mathside only, never to the AI. No password needed.'],
+    ['Find my account','Enter your registered details below to find your username. Only Mathside checks these details. No password needed.'],
     ['What is Mathside?','Mathside helps teachers organize Mathematics assessments and lets students complete activities and performance tasks, submit solutions, and review their progress.'],
     ['How to submit an activity?','Open your task, answer each question, attach the required solution, and submit. Check that the submission was recorded successfully.'],
     ['How to use the math tools?','Open the math keyboard when entering a mathematical answer. Use the calculator icon to open the available calculation tools.'],
@@ -1555,13 +1555,12 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   const input=document.getElementById('msExiInput');
   const compose=document.getElementById('msExiCompose');
   const recovery=document.getElementById('msRecovery');
-  let helpRequest, offer;
-  function clearOffer(){offer?.remove();offer=null}
+  let helpRequest;
   function reset(){
-    helpRequest?.abort(); helpRequest=null; clearOffer();
+    helpRequest?.abort(); helpRequest=null;
     recovery.reset(); recovery.hidden=true; compose.hidden=false; input.value='';
     options.hidden=false; messages.replaceChildren();
-    add('Welcome to Mathside Help! Ask a question or choose an option.');scroll.scrollTop=0;
+    add('Hi! Ask about Mathside or try “25% of 80”. Puwede ring magtanong sa Filipino!');scroll.scrollTop=0;
   }
   async function capabilities(){
     try{
@@ -1574,7 +1573,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     }catch{}
     return {};
   }
-  async function recover(){
+  async function recover(filipino=false){
     reset();messages.replaceChildren();options.hidden=true;compose.hidden=true;
     add('Checking account support…');
     const status=messages.lastElementChild;
@@ -1582,7 +1581,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     if(!status.isConnected)return;
     status.remove();
     if(!features?.recover){
-      add('Username lookup is offline. Ask your teacher for your username. Keep your LRN and password private.');
+      add(filipino?'Hindi pa magagamit ang paghahanap ng username. Tanungin ang guro mo. Huwag ibigay ang LRN o password sa chat.':'Username lookup is offline. Ask your teacher for your username. Keep your LRN and password private.');
       compose.hidden=false;options.hidden=false;return;
     }
     add(help[0][1]);recovery.hidden=false;
@@ -1599,9 +1598,8 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   }
   async function send(payload){
     const controller=new AbortController();helpRequest=controller;
-    const lookup=payload.action==='recover';
     compose.hidden=true;recovery.hidden=true;recovery.reset();
-    add(lookup?'Checking your details…':'Thinking…');
+    add('Checking your details…');
     const status=messages.lastElementChild;
     const timeout=setTimeout(()=>controller.abort(),25000);
     try{
@@ -1614,12 +1612,9 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
       if(helpRequest!==controller)return;
       if(result.status===429)return add('Too many requests. Please try again in 10 minutes.');
       if(!result.ok)throw Error();
-      if(lookup){
-        add(data.username ? 'Your username: '+data.username : 'No unique match. Check your registered details or ask your teacher for help.');
-      }else if(data.answer)add(data.answer);
-      else throw Error();
+      add(data.username ? 'Your username: '+data.username : 'No unique match. Check your registered details or ask your teacher for help.');
     }catch{
-      if(helpRequest===controller)add(lookup?'Account lookup is unavailable. Please contact your teacher.':'AI help is unavailable right now. Try again later or use quick help.');
+      if(helpRequest===controller)add('Account lookup is unavailable. Please contact your teacher.');
     }finally{
       clearTimeout(timeout);status.remove();
       if(helpRequest===controller){helpRequest=null;compose.hidden=false;options.hidden=false;input.focus()}
@@ -1630,55 +1625,68 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     event.preventDefault();
     if(!helpRequest&&!recovery.hidden)send({action:'recover',...Object.fromEntries(new FormData(recovery))});
   });
-  function quickMath(q){
+  function quickMath(q,filipino){
+    q=q.replace(/^(?:magkano|ilan|ano|ilang|how much is|what is|calculate|solve)\b(?:\s+po)?(?:\s+ang)?\s*/,'').replace(/\s*\?$/,'').replace(/%\s*(?:ng|of)\s*/,'% of ');
+    const zero=filipino?'Hindi puwedeng maghati sa zero.':'Division by zero is undefined.';
+    const root=q.match(/^(?:sqrt|square root of|square root ng|√)\s*(\d{1,8})$/);
+    if(root){
+      const value=Math.sqrt(Number(root[1]));
+      return '√'+root[1]+(Number.isInteger(value)?' = ':' ≈ ')+Number(value.toPrecision(10));
+    }
+    const fractions=q.match(/^(\d{1,5})\s*\/\s*(\d{1,5})\s*([+-])\s*(\d{1,5})\s*\/\s*(\d{1,5})$/);
+    if(fractions){
+      const [,a,b,op,c,d]=fractions;
+      if(!Number(b)||!Number(d))return zero;
+      const n=a*d+(op==='+'?1:-1)*b*c,den=b*d;
+      let x=Math.abs(n),y=den;
+      while(y)[x,y]=[y,x%y];
+      return a*d+'/'+den+' '+op+' '+b*c+'/'+den+' = '+n/x+(den===x?'':'/'+(den/x));
+    }
     const match=q.match(/^(?:(?:what is|calculate|solve|how much is|magkano ang)\s+)?(-?\d{1,6}(?:\.\d{1,4})?)\s*(% of|[+*/×÷x-])\s*(-?\d{1,6}(?:\.\d{1,4})?)\s*\??$/);
     if(!match)return;
     const [,left,op,right]=match,a=Number(left),b=Number(right);
-    if((op==='/'||op==='÷')&&b===0)return 'Division by zero is undefined.';
+    if((op==='/'||op==='÷')&&b===0)return zero;;
     const result=op==='% of'?a*b/100:op==='+'?a+b:op==='-'?a-b:op==='/'||op==='÷'?a/b:a*b;
     const expression=op==='% of'?left+' ÷ 100 × '+right:left+' '+op+' '+right;
     const rounded=Number(result.toPrecision(14));
     return expression+(rounded===result?' = ':' ≈ ')+rounded;
   }
-  let questionNumber=0;
-  compose.addEventListener('submit',async event=>{
+  const topics=[
+    [/salamat|thank/, 'You’re welcome!', 'Walang anuman!'],
+    [/\b(hi|hello|hey|kumusta|kamusta|magandang umaga)\b[!. ]*$/, 'Hi! How can I help?', 'Kumusta! Ano ang maitutulong ko?'],
+    [/deadline|calendar|due date|missed|kailan|kelan|huling araw|pasahan/, 'Check Tasks and Calendar for the due date. Ask your teacher about late submissions.', 'Tingnan ang takdang petsa sa Tasks at Calendar. Tanungin ang guro kung puwede pang humabol.'],
+    [/grade|score|feedback|mark|result|marka|grado|puntos/, 'Open Grades to see scores and teacher feedback. Ask your teacher about a missing score.', 'Buksan ang Grades para makita ang marka at komento ng guro. Tanungin ang guro kung may kulang.'],
+    [/submit|submission|upload|attachment|ipasa|pasa|sagot|magpasa/,help[2][1], 'Buksan ang gawain sa Tasks. Sagutan ang mga tanong, ilakip ang solusyon kung kailangan, at pindutin ang Submit. Tiyaking naitala ang sagot.'],
+    [/task|activity|activities|gawain|assignment|takdang/, 'Open Tasks and select the activity to read its instructions.', 'Buksan ang Tasks at piliin ang gawain para mabasa ang mga panuto.'],
+    [/calculator|keyboard|math tool|symbol/,help[3][1], 'Buksan ang math keyboard sa pagsagot. Pindutin ang icon ng calculator para magkalkula.'],
+    [/fraction|praksiyon|praksyon/, 'A fraction describes equal parts of a whole. For 3/4, take 3 of 4 equal parts. Try 1/2 + 1/4.', 'Ang 3/4 ay tatlo sa apat na magkakapantay na bahagi. Subukan ang 1/2 + 1/4.'],
+    [/percent|porsiyento|porsyento/, 'Percent means per hundred. For 20% of 50, calculate 20 ÷ 100 × 50 = 10.', 'Ang porsiyento ay bahagi sa bawat 100. Halimbawa, 20% ng 50 = 20 ÷ 100 × 50 = 10.'],
+    [/error|connection|loading|internet|problem|assistance|ayaw|gumagana/,help[4][1], 'Suriin ang koneksiyon sa internet at subukang muli. Kung may problema pa rin, humingi ng tulong sa guro.'],
+    [/mathside|purpose/,help[1][1], 'Sa Mathside, puwede kang sumagot ng mga gawain sa matematika, magpasa ng solusyon, at tingnan ang mga marka.']
+  ];
+  function isFilipino(q){
+    return /\b(ko|ako|po|ang|ng|sa|mga|ba|ito|ano|paano|pano|saan|san|nasaan|kailan|kelan|bakit|ilan|magkano|kumusta|kamusta|salamat|gawain|marka|grado|nakalimutan|makapasok|magpasa|ipasa|porsyento|praksyon|magandang)\b/.test(q);
+  }
+  function localAnswer(q){
+    const fil=isFilipino(q);
+    const math=quickMath(q,fil);
+    if(math)return math;
+    const topic=topics.find(([pattern])=>pattern.test(q));
+    if(topic)return topic[fil?2:1];
+    return fil?'Magtanong tungkol sa Tasks, Grades o Calendar. Subukan din ang “25% ng 80” o “1/2 + 1/4”.':'I can help with Tasks, Grades, Calendar and calculations. Try “How do I submit?” or “1/2 + 1/4”.';
+  }
+  compose.addEventListener('submit',event=>{
     event.preventDefault();
-    const msg=input.value.trim();if(!msg||helpRequest||compose.hidden)return;
-    questionNumber++;clearOffer();input.value='';options.hidden=true;
-    if(/(?:\d[\s-]*){12}|\b(account|login|log in|sign in|password|passcode|username|lrn|forgot|nakalimutan|makapasok)\b/i.test(msg))return recover();
-    if(msg.includes('@')){add('Please leave email addresses out of chat.');options.hidden=false;return}
-    add(msg,true);
-    const q=msg.toLowerCase();let response;
-    if(/email|gmail/.test(q))return recover();
-    else if(/what is mathside|about mathside|ano.*mathside|purpose|^mathside$/.test(q))response=help[1][1];
-    else if(/calculator|keyboard|math tool|fraction|symbol/.test(q))response=help[3][1];
-    else if(/submit|submission|upload|activity|performance task|gawain|attachment/.test(q))response=help[2][1];
-    else if(/grade|score|feedback|mark|result/.test(q))response='Open your Grades panel to see recorded scores and teacher feedback. Contact your teacher if you think a score needs checking.';
-    else if(/deadline|calendar|due date|missed/.test(q))response='Check your Tasks and Calendar panels for deadlines. Contact your teacher about missed activities or resubmission requests.';
-    else if(/^(hi|hello|hey|kumusta|kamusta|good morning|good afternoon)[!?. ]*$/.test(q))response='Hello! I can help with Mathside, account assistance, submissions, grades, and math tools. What would you like to know?';
-    else if(/thank|salamat/.test(q))response='You’re welcome!';
-    else if(/error|help|connection|loading|internet|problem|assistance/.test(q))response=help[4][1];
-    const local=quickMath(q);
-    if(local){add(local);return}
-    if(response)add(response);
-    if(!response || /[?]|^(how|what|why|when|explain|paano|ano)\b/.test(q)){
-      const current=questionNumber;
-      if(!response)add('Checking AI availability…');
-      const last=messages.lastElementChild;
-      const features=await capabilities();
-      if(!last.isConnected)return;
-      if(!response)last.remove();
-      if(current!==questionNumber)return;
-      if(!features?.ask){
-        if(!response)add('AI help is offline. I can still answer Mathside questions and calculate expressions like 25% of 80 or 36 ÷ 4.');
-        return;
-      }
-      if(last!==messages.lastElementChild&&response)return;
-      add('Ask AI sends just this question to OpenAI. Leave out names and private details.');
-      offer=document.createElement('button');offer.id='msAskAI';offer.type='button';offer.textContent='Ask AI';
-      offer.addEventListener('click',()=>{clearOffer();send({action:'ask',question:msg})});
-      messages.append(offer);
+    const msg=input.value.trim();
+    if(!msg||helpRequest||compose.hidden)return;
+    input.value='';options.hidden=true;
+    const q=msg.toLowerCase();
+    if(/(?:\d[\s-]*){12}|\b(account|login|log in|sign in|passcode|username|lrn|forgot|nakalimutan|makapasok)\b/.test(q)&&!/password/.test(q))return recover(isFilipino(q));
+    if(/@|password|passphrase|sandi/.test(q)){
+      add(isFilipino(q)?'Huwag ibigay ang password o email dito. Para sa bagong password, kausapin ang guro.':'Keep passwords and email addresses private. Ask your teacher for a password reset.');
+      options.hidden=false;return;
     }
+    add(msg,true);add(localAnswer(q));
   });
   reset();
   const visible=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';

@@ -1,11 +1,11 @@
 # Mathside Help deployment
 
-The public site calls the Supabase Edge Function `mathside-help`. Quick help stays local. Ask AI sends one question to OpenAI with storage disabled. Recovery is separate and cannot create a session, reset a password or grant access to grades. A username match does not prove ownership.
+The public site calls the Supabase Edge Function `mathside-help`. Quick help stays local. Recovery is separate and cannot create a session, reset a password or grant access to grades. A username match does not prove ownership.
 
 ## Configure in staging first
 
 1. Verify the UUID keys and membership tables in `mathside-help.sql` against the project. Run that file in the Supabase SQL editor as the database owner. Keep the schema `mathside_help` outside the Data API exposed schemas.
-2. In Supabase Edge Function secrets, set `HELP_HMAC_KEY` to a randomly generated high-entropy string (at least 32 random bytes encoded as hex) and `OPENAI_API_KEY` to a server-only key with access to gpt-4.1-mini. Set usage alerts and review the school's student data and AI provider requirements before enabling AI. Never put secrets in the website or commit them.
+2. In Supabase Edge Function secrets, set `HELP_HMAC_KEY` to a randomly generated high-entropy string (at least 32 random bytes encoded as hex). Never put secrets in the website or commit them.
 3. From the repository root with the Supabase CLI linked to the intended project, run `supabase functions deploy mathside-help --no-verify-jwt`. The endpoint is intentionally available before login. The website uses the existing publishable key. The service role is used only inside the function. Verify the gateway supplies a trusted client IP header and configure upstream abuse protection. The SQL limits include a shared cap, so a busy school network may need tuning.
 4. Leave `HELP_RECOVERY_ENABLED` unset until the following mappings are populated and verified. Empty mappings will not find existing students.
 
@@ -20,4 +20,4 @@ The checkout only contains calls to create-students. Its private implementation 
 
 ## Verify before publishing the site
 
-Run `node tests/mathside-help.cjs` for mocked function checks. Using synthetic records in staging, try a correct five-field lookup, each field wrong individually, a teacher account, and an unregistered learner. Only the matching student should return a username. Confirm anonymous and authenticated roles cannot directly call either SQL function. Check the AI response to a harmless math question and verify the AI request has no recovery fields. Never record request bodies or use production learner details in test logs.
+Run `node tests/mathside-help.cjs` for mocked function checks. Using synthetic records in staging, try a correct five-field lookup, each field wrong individually, a teacher account, and an unregistered learner. Only the matching student should return a username. Confirm anonymous and authenticated roles cannot directly call either SQL function. Verify that normal chat questions make no network requests. Never record request bodies or use production learner details in test logs.

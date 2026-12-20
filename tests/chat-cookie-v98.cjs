@@ -22,3 +22,21 @@ policy.open=true;flush();assert(!chat.open);assert(launcher.hidden);
 policy.open=false;flush();assert(!launcher.hidden);
 cookie.hidden=false;flush();assert(launcher.hidden);assert(!chat.open);
 console.log('PASS: cookie banner and policy dialogs take priority; chat restored after dismissal, modal cannot block consent.');
+
+function ask(value, expected){
+  nodes.get('msExiInput').value=value;
+  nodes.get('msExiCompose').handlers.submit({preventDefault(){}});
+  assert.match(nodes.get('msExiMessages').children.at(-1).textContent,expected);
+}
+ask('Saan ko makikita ang grades ko?',/Buksan ang Grades/);
+ask('Paano magpasa ng activity?',/ilakip/);
+ask('Where are my activities?',/Open Tasks/);
+ask('What is a fraction?',/equal parts/);
+ask('Magkano ang 25% ng 80?',/= 20$/);
+ask('1/2 + 1/4',/= 3\/4$/);
+ask('square root of 144',/= 12$/);
+ask('1/0 + 1/3',/undefined/);
+ask('What is 36 ÷ 4?',/= 9$/);
+ask('Something else',/I can help/);
+ask('forgot my password',/teacher/);
+console.log('PASS: local English and Filipino help, arithmetic, fractions and recovery guidance');
