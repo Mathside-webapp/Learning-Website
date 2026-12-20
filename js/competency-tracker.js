@@ -6,7 +6,7 @@
   const client = () => typeof db !== 'undefined' ? db : null;
   const me = () => typeof state !== 'undefined' ? state.user?.id : null;
   const teacher = () => typeof state !== 'undefined' && state.profile?.role === 'teacher';
-  const message = s => { if(typeof toast === 'function') toast(s,'orange'); else alert(s); };
+  const message = s => { if(typeof toast === 'function') toast(s,'orange'); else window.MathsideDialog.notice({title:'Please check',message:s}); };
   async function query(table,cols='*') {const {data,error}=await client().from(table).select(cols);if(error)throw error;return data||[];}
   async function load(){if(!client()||!me())return false;try{names=await query('mathside_ct_competencies');links=await query('mathside_ct_links');ready=true;lastLoadError=null;populate();return true;}catch(e){console.warn('Competency Tracker setup needed',e);ready=false;lastLoadError=e;return false;}}
   function populate(){for(const id of ['ctAssignmentCompetency','ctPerformanceCompetency','ctBulkSelect']){const el=$(id);if(!el)continue;const value=el.value;el.innerHTML=`<option value="">${id==='ctBulkSelect'?'Select competency for checked activities':'No competency selected'}</option>`+names.map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');el.value=value;}}

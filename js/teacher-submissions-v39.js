@@ -92,6 +92,12 @@
   function move(id, destination) {
     const el=by(id); if(!el)return; const mark=document.createComment(id); el.before(mark); moved.push([el,mark]); destination.append(el);
   }
+  async function allowDiscard(message='Your checking changes have not been saved. Discard them?'){
+    if(!dirty)return true;
+    const reviewId=selected,owner=state.user?.id;
+    const allowed=await window.MathsideDialog.ask({title:'Discard unsaved changes?',message,acceptLabel:'Discard changes',cancelLabel:'Keep editing',tone:'danger'});
+    return allowed&&isInline()&&selected===reviewId&&state.user?.id===owner;
+  }
   function createLayout() {
     const box = dialog.querySelector('.modal-box');
     layout=document.createElement('div'); layout.className='ms39-review-layout';
@@ -104,7 +110,7 @@
     move('manualReviewSummary',layout.querySelector('.ms39-answers'));
     move('reviewPerformanceTeamInfo',layout.querySelector('.ms39-team')); move('reviewClassScoring',layout.querySelector('.ms39-team'));
     move('gradeForm',layout.querySelector('.ms39-grade'));
-    by('ms39Close').addEventListener('click',()=>{if(!dirty||window.confirm('Discard unsaved checking changes?'))closeDialog('reviewSubmissionModal');});
+    by('ms39Close').addEventListener('click',async()=>{if(await allowDiscard())closeDialog('reviewSubmissionModal');});
     layout.addEventListener('click', e=>{
       const tab=e.target.closest('[data-ms39-tab]');if(tab){switchTab(tab.dataset.ms39Tab);return;}
       const thumb=e.target.closest('[data-ms39-image]');if(thumb){imageIndex=Number(thumb.dataset.ms39Image);zoom=1;renderMedia();return;}
@@ -190,7 +196,7 @@
   openSubmissionReview=async function(id){
     if(opening)return;
     if(isInline()&&selected===id&&dialog.open)return;
-    if(isInline()&&dirty&&!window.confirm('Discard unsaved checking changes and open another submission?'))return;
+    if(isInline()&&dirty&&!await allowDiscard('Your checking changes have not been saved. Discard them and open another submission?'))return;
     if(isInline())closeDialog('reviewSubmissionModal');
     opening=true;
     try {if(isActive())submissionAnswerCache.delete(id);return await originalReview(id);}
@@ -198,11 +204,20 @@
     finally{opening=false;}
   };
   showTeacherView=function(name){
-    if(name!=='submissions'&&isInline()){if(dirty&&!window.confirm('Discard unsaved checking changes?'))return;closeDialog('reviewSubmissionModal');}
+    if(name!=='submissions'&&isInline()){
+      if(dirty)return allowDiscard().then(allowed=>{if(allowed){closeDialog('reviewSubmissionModal');return originalShow(name);}});
+      closeDialog('reviewSubmissionModal');
+    }
     return originalShow(name);
   };
   // Protect the original Cancel action from silently discarding edited answers.
-  dialog.addEventListener('click',e=>{if(isInline()&&dirty&&e.target.closest('[data-close="reviewSubmissionModal"]')&&!window.confirm('Discard unsaved checking changes?')){e.preventDefault();e.stopImmediatePropagation();}},true);
+  dialog.addEventListener('click',e=>{
+    if(isInline()&&dirty&&e.target.closest('[data-close="reviewSubmissionModal"]')){
+      e.preventDefault();e.stopImmediatePropagation();
+      allowDiscard().then(allowed=>{if(allowed)closeDialog('reviewSubmissionModal');});
+    }
+  },true);
+  dialog.addEventListener('cancel',e=>{if(isInline()&&dirty){e.preventDefault();allowDiscard().then(allowed=>{if(allowed)closeDialog('reviewSubmissionModal');});}});
   // Sign-out must not leave a previous account's selected work in the DOM.
   db?.auth?.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'&&isInline()){closeDialog('reviewSubmissionModal');by('reviewProofLinks').replaceChildren();by('reviewSubmissionAnswers').replaceChildren();by('teacherScoreInput').value='';by('teacherFeedbackInput').value='';}});
   window.MathsideSubmissionsV39={isReviewOpen:()=>opening||(isInline()&&dialog.open),

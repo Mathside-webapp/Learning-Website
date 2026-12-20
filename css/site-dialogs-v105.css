@@ -1,0 +1,22 @@
+/* Use the same compact orange/cream treatment as Mathside's existing notice cards. */
+#ms105Dialog{border:0;padding:0;background:transparent;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;border-radius:22px}
+#ms105Dialog::backdrop{background:rgba(34,25,20,.48);backdrop-filter:blur(3px)}
+#ms105Dialog .ms105-box{position:relative;box-sizing:border-box;width:min(460px,calc(100vw - 24px));padding:28px;background:#fffdf9;color:#272019;max-height:none;text-align:left;border:1px solid #eadfd1;border-radius:22px;box-shadow:0 20px 50px #2b1c132b}
+#ms105Dialog .ms105-x{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#675647;font:28px/1 Arial,sans-serif;cursor:pointer}
+#ms105Dialog .ms105-icon{height:52px;width:52px;border-radius:15px;background:#fff0df;color:#d45a00;display:grid;place-items:center;font-size:26px;font-weight:750}
+#ms105Dialog .ms105-eyebrow{margin:15px 0 7px;color:#b94a00;line-height:1.5;letter-spacing:1.6px;font-size:11px;font-weight:750}
+#ms105Dialog h2{margin:0 40px 10px 0;font-size:clamp(23px,5.8vw,30px);line-height:1.12;color:#28201a}
+#ms105Dialog #ms105Text{margin:0;color:#685e55;line-height:1.62;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+#ms105Dialog .ms105-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px}
+#ms105Dialog .ms105-actions button{min-height:44px;border-radius:12px;padding:10px 16px;white-space:normal;font-size:14px;font-weight:650;cursor:pointer}
+#ms105Dialog .ms105-cancel{background:#fffdf9;border:1px solid #ddd0c2;color:#47362c}
+#ms105Dialog .ms105-accept{background:#f76a00;color:white;border:1px solid #f76a00}
+#ms105Dialog[data-tone=danger] .ms105-icon{color:#b52936;background:#fce8e8}
+#ms105Dialog[data-tone=danger] .ms105-eyebrow{color:#a62b36}
+#ms105Dialog .ms105-copy{margin-top:18px}
+#ms105Dialog .ms105-copy label{font-size:12px;font-weight:600;color:#665a4f}
+#ms105Dialog .ms105-copy input{display:block;width:100%;min-height:44px;padding:10px;border:1px solid #d9c6b3;border-radius:10px;background:white;color:#32281f;margin-top:6px}
+#ms105Dialog .ms105-copy-status{color:#665a4f;font-size:12px;min-height:18px}
+#ms105Dialog [hidden]{display:none!important}
+#ms105Dialog button:focus-visible,#ms105Dialog input:focus-visible{outline:3px solid #a75c24;outline-offset:3px}
+@media(max-width:480px){#ms105Dialog .ms105-box{padding:22px}#ms105Dialog .ms105-actions button{flex:1} }

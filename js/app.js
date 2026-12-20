@@ -559,6 +559,7 @@ function clearAuthPassword() {
   $('#toggleAuthPassword')?.setAttribute('aria-label','Show password');
 }
 function resetState() {
+  window.MathsideDialog?.dismiss();
   window.ProfilePhoto?.clear();
   window.MathsideV10?.resetNotifications?.();
   ['accountsModal','resetPasswordsModal','resetPasswordsCompleteModal','studentModal','registerLrnModal','classStudentsModal'].forEach(closeDialog);
@@ -1692,10 +1693,12 @@ async function buildResetPasswordsExcel(accounts, section) {
   return { blob, filename:`Mathside-Reset-Passwords-${safeFileName(section?.name||'Class')}-${excelTimestamp(createdAt)}.xlsx` };
 }
 function isIOSDevice(){return /iPad|iPhone|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
-function downloadPreparedResetExcel(exportFile){
+async function downloadPreparedResetExcel(exportFile){
   if(state.profile?.role!=='teacher'||!$('#resetPasswordsCompleteModal')?.open)return;
   if(!exportFile?.blob||!exportFile?.filename)return toast('The reset Excel file is not ready. Please reset the password again.','orange','Download unavailable');
-  if(!window.confirm('This Excel file contains REAL student passwords. Save it only on your private device, do not upload it to GitHub or shared folders, and give each student only their own password. Download now?'))return;
+  const owner=state.user?.id;
+  if(!owner || !await window.MathsideDialog.ask({title:'Download student passwords?',message:'This Excel file contains real student passwords. Save it only on your private device. Do not upload it to GitHub or shared folders, and give each student only their own password.',acceptLabel:'Download Excel',tone:'danger'}))return;
+  if(state.user?.id!==owner||state.profile?.role!=='teacher'||!$('#resetPasswordsCompleteModal')?.open||exportFile!==latestResetPasswordExport)return;
   const url=URL.createObjectURL(exportFile.blob);
   const link=document.createElement('a');
   link.href=url; link.download=exportFile.filename; link.rel='noopener';
@@ -1994,11 +1997,13 @@ function excelTimestamp(date = new Date()) {
 }
 
 async function downloadGeneratedAccountsExcel() {
-  if (!window.confirm('This Excel file contains REAL student passwords. Keep it private, do not commit or share the complete file, and give each student only their own credentials. Download now?')) return;
   if (!window.ExcelJS) return toast('Excel export could not load. Check your internet connection and try again.', 'orange');
   const credentialOwner=state.user?.id;
   if (!credentialOwner || state.profile?.role!=='teacher' || !$('#accountsModal')?.open) return;
   if (!lastGeneratedAccounts.length) return toast('There are no newly generated student credentials to download.', 'orange');
+  const approvedAccounts=lastGeneratedAccounts;
+  if(!await window.MathsideDialog.ask({title:'Download student accounts?',message:'This Excel file contains real student passwords. Keep it private. Do not commit or share the complete file, and give each student only their own credentials.',acceptLabel:'Download Excel',tone:'danger'}))return;
+  if(state.user?.id!==credentialOwner||state.profile?.role!=='teacher'||!$('#accountsModal')?.open||lastGeneratedAccounts!==approvedAccounts)return;
 
   const section = lastGeneratedSection || sectionById(activeSectionId) || {};
   const generatedAt = new Date();
@@ -2728,7 +2733,7 @@ $('#questionBuilder').addEventListener('change', event => {
   const block = event.target.closest('[data-question-block]');
   block.querySelector('.option-list').hidden = event.target.value !== 'mcq';
 });
-$('#questionBuilder').addEventListener('click', event => {
+$('#questionBuilder').addEventListener('click', async event => {
   const suggestButton = event.target.closest('.q-auto-choices');
   if (suggestButton) {
     const block = suggestButton.closest('[data-question-block]');
@@ -2746,7 +2751,9 @@ $('#questionBuilder').addEventListener('click', event => {
       if (notice) notice.textContent = 'Could not suggest three distinct incorrect choices. Enter them manually.';
       return;
     }
-    if (optionInputs.some(input => input.value.trim()) && !window.confirm('Replace the four current choices? Mathside will suggest three incorrect answers (A–C) and use your entered correct answer as option D.')) return;
+    const owner=state.user?.id, originalQuestion=block.querySelector('.q-text').value, originalChoices=optionInputs.map(input=>input.value);
+    if (optionInputs.some(input => input.value.trim()) && !await window.MathsideDialog.ask({title:'Replace answer choices?',message:'Mathside will suggest three incorrect answers (A–C) and use your entered correct answer as option D.',acceptLabel:'Replace choices'})) return;
+    if(state.user?.id!==owner||!block.isConnected||block.querySelector('.q-text').value!==originalQuestion||block.querySelector('.q-answer').value.trim()!==teacherAnswer||optionInputs.some((input,i)=>input.value!==originalChoices[i]))return;
     optionInputs.forEach((input, index) => {
       input.value = index === 3 ? teacherAnswer : result.distractors[index];
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3493,7 +3500,9 @@ $('#assignmentForm').addEventListener('submit', async event => {
   if (questions.some(question => question.type === 'mcq' && question.options.length < 2)) return toast('Each multiple-choice question needs at least two options.', 'orange');
   if (questions.some(question => question.type === 'mcq' && question.correctAnswer && !question.options.some(option => option.trim().toLowerCase() === question.correctAnswer.trim().toLowerCase()))) return toast('For multiple choice, one of the choices must exactly match the correct answer. Check the answer key and choices.', 'orange');
   const duplicateGroups = duplicateQuestionGroups(questions);
-  if (duplicateGroups.length && !window.confirm(`Possible duplicate questions: ${duplicateGroups.map(group => group.join(' and ')).join('; ')}. Keep these repeated questions and continue?`)) return;
+  const confirmationOwner=state.user?.id, confirmationActivity=editingAssignmentId;
+  if (duplicateGroups.length && !await window.MathsideDialog.ask({title:'Possible duplicate questions',message:`Questions ${duplicateGroups.map(group => group.join(' and ')).join('; ')} may be repeated. Keep these questions and continue?`,acceptLabel:'Keep questions',cancelLabel:'Review questions'})) return;
+  if(state.user?.id!==confirmationOwner||editingAssignmentId!==confirmationActivity||!$('#assignmentModal')?.open)return;
 
   const missingAnswerCount = questions.filter(question => !question.correctAnswer).length;
   if (missingAnswerCount) {

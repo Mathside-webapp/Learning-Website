@@ -147,7 +147,7 @@
             copyBtn.textContent = 'Link copied';
             setTimeout(() => { copyBtn.textContent = 'Copy link'; }, 1800);
           } catch (_) {
-            window.prompt('Copy this Mathside link, then open it in Safari:', location.href);
+            await window.MathsideDialog.copyLink('Copy this Mathside link, then open it in Safari.', location.href);
           }
         });
       }
