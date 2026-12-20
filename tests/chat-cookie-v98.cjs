@@ -5,10 +5,10 @@ assert(!html.includes('z-index:2147483000!important'));
 const nodes=new Map(),frame=[];
 function node(id){
  const n={id,hidden:false,open:false,children:[],handlers:{},style:{},value:'',scrollHeight:0,
- classList:{contains:()=>false,remove(){}},append(x){x.parentNode=this;this.children.push(x)},replaceChildren(){this.children=[]},addEventListener(k,f){this.handlers[k]=f},setAttribute(){},focus(){},getClientRects(){return this.hidden?[]:[{}]},showModal(){this.open=true},close(){this.open=false;this.handlers.close?.()}};
+ classList:{contains:()=>false,remove(){}},append(x){x.parentNode=this;this.children.push(x)},replaceChildren(){this.children=[]},addEventListener(k,f){this.handlers[k]=f},reset(){},setAttribute(){},focus(){},getClientRects(){return this.hidden?[]:[{}]},showModal(){this.open=true},close(){this.open=false;this.handlers.close?.()}};
  nodes.set(id,n);return n;
 }
-const body=node('body');for(const id of ['msExiLauncher','msExiChat','msExiMessages','msExiOptions','msExiScroll','publicSite','studentApp','teacherApp','authDialog','appLoading','msExiInput','msExiCompose','msExiClose','msExiReset','msCookieNote','msPolicyDialog'])node(id);
+const body=node('body');for(const id of ['msExiLauncher','msExiChat','msExiMessages','msExiOptions','msExiScroll','publicSite','studentApp','teacherApp','authDialog','appLoading','msExiInput','msExiCompose','msRecovery','msRecoveryCancel','msExiClose','msExiReset','msCookieNote','msPolicyDialog'])node(id);
 nodes.get('studentApp').hidden=nodes.get('teacherApp').hidden=true;
 const document={body,getElementById:id=>nodes.get(id),createElement:()=>node('temp'+nodes.size),addEventListener(){},querySelector(){return nodes.get('msPolicyDialog').open?nodes.get('msPolicyDialog'):null}};
 const code=html.match(/<script id="msExiLauncherScript">([\s\S]*?)<\/script>/)[1];
