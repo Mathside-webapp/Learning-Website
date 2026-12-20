@@ -454,7 +454,7 @@ body {
 <p class="muted" id="authCopy">Continue to your Mathematics classroom.</p>
 <form class="form-stack" id="authForm">
 <label hidden="" id="nameField">Full name<input name="name" placeholder="Your name" type="text"/></label>
-<label>Email or student username<input name="email" placeholder="teacher@example.com or g9.santos.j" required="" type="text"/></label>
+<label><span id="authLoginLabel">Email or student username</span><input id="authLoginInput" name="email" placeholder="teacher@example.com or g9.santos.j" required="" type="text" autocomplete="username"/></label>
 <label>Password<div class="password-input-wrap"><input id="authPasswordInput" minlength="8" name="password" placeholder="At least 8 characters" required="" type="password"/><button aria-label="Show password" aria-pressed="false" class="password-eye-btn" id="toggleAuthPassword" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></label>
 <label hidden="" id="roleField">Account type
           <select id="roleSelect" name="role">
@@ -465,8 +465,9 @@ body {
 <div class="ms-privacy-signup ms-privacy" id="msPrivacySignup" hidden><label><input type="checkbox" id="msRegistrationTerms"><span>I have read and agree to the <a href="./privacy.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label><label><input type="checkbox" id="msRegistrationNotice"><span>I have read the <a href="./privacy.html#privacy" target="_blank" rel="noopener">Privacy Notice</a> and understand how my account information is used.</span></label><small id="msPrivacySignupNote">Draft policies are available for review.</small></div>
 <button class="btn btn-orange btn-full" id="authSubmit" type="submit">Log in</button>
 </form>
+<button class="link-button" type="button" id="authLrnHelp">Forgot your username? Use your LRN</button>
 <button class="link-button" id="switchAuth">Teacher without an account? Sign up</button>
-<p class="tiny-note">Teacher accounts use email and password. Student accounts are generated securely by a teacher and sign in with their Mathside username.</p>
+<p class="tiny-note">Teacher accounts use email and password. Student accounts use their Mathside username or registered LRN and current password.</p>
 </div>
 </dialog>
 <!-- TEACHER APP -->
@@ -1415,7 +1416,7 @@ body {
 <script src="js/student-notebook.js?v=94-verified-math"></script>
 <script src="js/r2-storage.js?v=89-security"></script>
 <script src="js/site-dialogs-v105.js?v=105"></script>
-<script src="js/app.js?v=105"></script>
+<script src="js/app.js?v=108"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1513,11 +1514,9 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
 #msExiChat{inset:auto max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto!important;height:min(600px,calc(100dvh - 32px))!important}
 
 #msExiChat .ms-exi-scroll{flex:1}
-#msExiChat #msRecovery{display:grid;gap:10px;padding:12px;background:#fff;border:1px solid #edc6a6;border-radius:14px}
-#msRecovery label{display:grid;gap:4px;font:600 14px system-ui;color:#593118}
-#msRecovery input,#msRecovery select,#msRecovery button{width:100%;padding:10px;border:1px solid #dfc3ac;border-radius:10px;background:white;font:16px system-ui;color:#38251b}
-#msRecovery button{background:#a94108;color:white;font-weight:600;cursor:pointer}
-#msExiChat #msRecovery[hidden],#msExiChat #msExiCompose[hidden],#msExiChat .ms-exi-options[hidden]{display:none!important}
+#msExiChat #msExiCompose[hidden],#msExiChat .ms-exi-options[hidden]{display:none!important}
+#msExiChat .ms-exi-recover-btn{display:block;width:100%;min-height:44px;padding:12px;border:0;border-radius:12px;background:#bc4b09;color:white;font-weight:650;text-align:center;margin:10px 0}
+
 #msExiChat .ms-exi-compose{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #f1d9c5;background:#fff;flex:none}
 #msExiChat .ms-exi-compose input{flex:1;min-width:0;width:0;border:1px solid #dfc3ac;border-radius:20px;padding:10px 12px;font:16px system-ui;color:#38251b;background:#fff;outline-offset:2px}
 #msExiChat .ms-exi-compose button{display:grid;place-items:center;background:#bc4b09;color:white;border:0;border-radius:50%;width:44px;height:44px;min-width:44px}
@@ -1528,15 +1527,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
 <dialog id="msExiChat" aria-labelledby="msExiHeading">
   <div class="ms-exi-head"><div class="ms-exi-avatar" aria-hidden="true"><svg class="ms-support-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M33.5 24.5c1.3-2 2-4.3 2-6.7C35.5 10.7 28.8 5 20.5 5S5.5 10.7 5.5 17.8c0 3 1.2 5.8 3.4 8L6.5 33l8-3.2c2 .7 3.9 1 6 1 1.7 0 3.3-.2 4.8-.7" stroke="#39271b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.5" cy="18" r="2.1" fill="#e9680b"/><circle cx="20.5" cy="18" r="2.1" fill="#e9680b"/><circle cx="27.5" cy="18" r="2.1" fill="#e9680b"/><path d="M42.8 24.1a8.1 8.1 0 0 1-10.2 10.3L22 45a3.4 3.4 0 0 1-4.8-4.8l10.6-10.6a8.1 8.1 0 0 1 10.3-10.2l-5.2 5.2 1.1 4 4 1.1z" fill="#f47716" stroke="#fff7e9" stroke-width="1.7" stroke-linejoin="round"/></svg></div><div class="ms-exi-title"><strong id="msExiHeading">Mathside Help</strong><small>Quick support</small></div><button class="ms-exi-icon" id="msExiReset" type="button" aria-label="Restart help" title="Restart">↻</button><button class="ms-exi-icon" id="msExiClose" type="button" aria-label="Close Mathside Help" title="Close">×</button></div>
   <div class="ms-exi-scroll" id="msExiScroll"><div id="msExiMessages" role="log" aria-live="polite"></div><div class="ms-exi-options" id="msExiOptions"></div>
-    <form id="msRecovery" hidden autocomplete="off" method="post">
-      <label>Full name as registered<input name="fullName" maxlength="160" required></label>
-      <label>Grade<select name="grade" required><option value="">Choose grade</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
-      <label>Section<input name="section" maxlength="160" required></label>
-      <label>LRN (12 digits)<input name="lrn" type="password" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" autocomplete="off" required></label>
-      <label>School name<input name="school" maxlength="160" required></label>
-      <button type="submit">Find my username</button>
-      <button type="button" id="msRecoveryCancel">Back to chat</button>
-    </form>
+
   </div>
   <form class="ms-exi-compose" id="msExiCompose"><input id="msExiInput" type="text" maxlength="500" autocomplete="off" placeholder="Type a message..." aria-label="Message Mathside Help" required><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><div class="ms-exi-foot">Keep personal details out of chat. Use your LRN only in Find my account. English • Filipino</div>
 </dialog>
@@ -1545,7 +1536,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   const launcher=document.getElementById('msExiLauncher'),chat=document.getElementById('msExiChat'),messages=document.getElementById('msExiMessages'),options=document.getElementById('msExiOptions'),scroll=document.getElementById('msExiScroll');
   const publicSite=document.getElementById('publicSite'),student=document.getElementById('studentApp'),teacher=document.getElementById('teacherApp'),auth=document.getElementById('authDialog');
   const help=[
-    ['Find my account','Enter your registered details below to find your username. Only Mathside checks these details. No password needed.'],
+    ['Find my account','Forgot your username? Use your registered 12-digit LRN and current password in the secure sign-in form. Your username is available in Account after signing in.'],
     ['What is Mathside?','Mathside helps teachers organize Mathematics assessments and lets students complete activities and performance tasks, submit solutions, and review their progress.'],
     ['How to submit an activity?','Open your task, answer each question, attach the required solution, and submit. Check that the submission was recorded successfully.'],
     ['How to use the math tools?','Open the math keyboard when entering a mathematical answer. Use the calculator icon to open the available calculation tools.'],
@@ -1554,39 +1545,18 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   function add(text,user=false){const b=document.createElement('div');b.className='ms-exi-bubble'+(user?' ms-exi-user':'');b.textContent=text;messages.append(b);requestAnimationFrame(()=>{scroll.scrollTop=scroll.scrollHeight})}
   const input=document.getElementById('msExiInput');
   const compose=document.getElementById('msExiCompose');
-  const recovery=document.getElementById('msRecovery');
-  let helpRequest;
   function reset(){
-    helpRequest?.abort(); helpRequest=null;
-    recovery.reset(); recovery.hidden=true; compose.hidden=false; input.value='';
-    options.hidden=false; messages.replaceChildren();
+    compose.hidden=false;input.value='';
+    options.hidden=false;messages.replaceChildren();
     add('Hi! Ask about Mathside or try “25% of 80”. Puwede ring magtanong sa Filipino!');scroll.scrollTop=0;
   }
-  async function capabilities(){
-    try{
-      const config=window.MATHSIDE_CONFIG;
-      const result=await fetch(config.SUPABASE_URL+'/functions/v1/mathside-help',{
-        method:'POST',headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
-        body:JSON.stringify({action:'status'}),signal:AbortSignal.timeout(5000),cache:'no-store'
-      });
-      if(result.ok)return await result.json();
-    }catch{}
-    return {};
-  }
-  async function recover(filipino=false){
-    reset();messages.replaceChildren();options.hidden=true;compose.hidden=true;
-    add('Checking account support…');
-    const status=messages.lastElementChild;
-    const features=await capabilities();
-    if(!status.isConnected)return;
-    status.remove();
-    if(!features?.recover){
-      add(filipino?'Hindi pa magagamit ang paghahanap ng username. Tanungin ang guro mo. Huwag ibigay ang LRN o password sa chat.':'Username lookup is offline. Ask your teacher for your username. Keep your LRN and password private.');
-      compose.hidden=false;options.hidden=false;return;
-    }
-    add(help[0][1]);recovery.hidden=false;
-    recovery.elements.fullName.focus();
-    requestAnimationFrame(()=>{scroll.scrollTop=0});
+  function recover(filipino=false){
+    reset();messages.replaceChildren();options.hidden=true;
+    add(filipino?'Nakalimutan ang username? Gamitin ang iyong rehistradong 12-digit LRN at kasalukuyang password sa ligtas na login form. Kung wala kang LRN o nakalimutan ang password, humingi ng tulong sa guro.':help[0][1]+' If your LRN is not registered or you forgot your password, ask your teacher.');
+    const b=document.createElement('button');b.type='button';b.className='ms-exi-recover-btn';
+    b.textContent=filipino?'Mag-login gamit ang LRN':'Sign in with LRN';
+    b.addEventListener('click',()=>{chat.close();setAuthMode('lrn','student');openDialog('authDialog');});
+    messages.append(b);requestAnimationFrame(()=>{scroll.scrollTop=scroll.scrollHeight});
   }
   for(const [label,answer] of help){
     const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -1596,35 +1566,6 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
     });
     options.append(b);
   }
-  async function send(payload){
-    const controller=new AbortController();helpRequest=controller;
-    compose.hidden=true;recovery.hidden=true;recovery.reset();
-    add('Checking your details…');
-    const status=messages.lastElementChild;
-    const timeout=setTimeout(()=>controller.abort(),25000);
-    try{
-      const config=window.MATHSIDE_CONFIG;
-      const result=await fetch(config.SUPABASE_URL+'/functions/v1/mathside-help',{
-        method:'POST',headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
-        body:JSON.stringify(payload),signal:controller.signal,cache:'no-store'
-      });
-      const data=await result.json();
-      if(helpRequest!==controller)return;
-      if(result.status===429)return add('Too many requests. Please try again in 10 minutes.');
-      if(!result.ok)throw Error();
-      add(data.username ? 'Your username: '+data.username : 'No unique match. Check your registered details or ask your teacher for help.');
-    }catch{
-      if(helpRequest===controller)add('Account lookup is unavailable. Please contact your teacher.');
-    }finally{
-      clearTimeout(timeout);status.remove();
-      if(helpRequest===controller){helpRequest=null;compose.hidden=false;options.hidden=false;input.focus()}
-    }
-  }
-  document.getElementById('msRecoveryCancel').addEventListener('click',reset);
-  recovery.addEventListener('submit',event=>{
-    event.preventDefault();
-    if(!helpRequest&&!recovery.hidden)send({action:'recover',...Object.fromEntries(new FormData(recovery))});
-  });
   function quickMath(q,filipino){
     q=q.replace(/^(?:magkano|ilan|ano|ilang|how much is|what is|calculate|solve)\b(?:\s+po)?(?:\s+ang)?\s*/,'').replace(/\s*\?$/,'').replace(/%\s*(?:ng|of)\s*/,'% of ');
     const zero=filipino?'Hindi puwedeng maghati sa zero.':'Division by zero is undefined.';
@@ -1678,7 +1619,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   compose.addEventListener('submit',event=>{
     event.preventDefault();
     const msg=input.value.trim();
-    if(!msg||helpRequest||compose.hidden)return;
+    if(!msg||compose.hidden)return;
     input.value='';options.hidden=true;
     const q=msg.toLowerCase();
     if(/(?:\d[\s-]*){12}|\b(account|login|log in|sign in|passcode|username|lrn|forgot|nakalimutan|makapasok)\b/.test(q)&&!/password/.test(q))return recover(isFilipino(q));

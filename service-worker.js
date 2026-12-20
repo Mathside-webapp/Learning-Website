@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v107-local-help';
+const CACHE_NAME = 'mathside-pwa-v108-lrn-login';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -27,7 +27,7 @@ const APP_SHELL = [
   "./js/student-notebook.js?v=94-verified-math",
   "./js/site-dialogs-v105.js?v=105",
   "./css/site-dialogs-v105.css?v=105",
-  "./js/app.js?v=105",
+  "./js/app.js?v=108",
   "./js/spreadsheet-worker.js?v=97",
   "./js/action-icons-v101.js?v=105",
   "./css/action-icons-v101.css?v=103",

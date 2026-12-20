@@ -12,8 +12,8 @@ const body=node('body');for(const id of ['msExiLauncher','msExiChat','msExiMessa
 nodes.get('studentApp').hidden=nodes.get('teacherApp').hidden=true;
 const document={body,getElementById:id=>nodes.get(id),createElement:()=>node('temp'+nodes.size),addEventListener(){},querySelector(){return nodes.get('msPolicyDialog').open?nodes.get('msPolicyDialog'):null}};
 const code=html.match(/<script id="msExiLauncherScript">([\s\S]*?)<\/script>/)[1];
-let observer;
-vm.runInNewContext(code,{document,window:{addEventListener(){}},getComputedStyle:()=>({display:'block'}),requestAnimationFrame:f=>frame.push(f),MutationObserver:class{constructor(f){observer=f}observe(){}}});
+let observer, selectedMode=null;
+vm.runInNewContext(code,{setAuthMode:(mode,role)=>{selectedMode={mode,role}},openDialog:id=>nodes.get(id).showModal(),document,window:{addEventListener(){}},getComputedStyle:()=>({display:'block'}),requestAnimationFrame:f=>frame.push(f),MutationObserver:class{constructor(f){observer=f}observe(){}}});
 function flush(){observer();while(frame.length)frame.shift()()}
 const launcher=nodes.get('msExiLauncher'),chat=nodes.get('msExiChat'),cookie=nodes.get('msCookieNote'),policy=nodes.get('msPolicyDialog');
 assert(launcher.hidden);launcher.handlers.click();assert(!chat.open);
@@ -40,3 +40,11 @@ ask('What is 36 ÷ 4?',/= 9$/);
 ask('Something else',/I can help/);
 ask('forgot my password',/teacher/);
 console.log('PASS: local English and Filipino help, arithmetic, fractions and recovery guidance');
+
+// Account recovery does not send or return personal identifiers in chat.
+cookie.hidden=true;flush();launcher.handlers.click();
+ask('find my account',/Sign in with LRN/);
+const action=nodes.get('msExiMessages').children.at(-1);action.handlers.click();
+assert.equal(selectedMode.mode,'lrn');assert.equal(selectedMode.role,'student');assert(!chat.open);assert(nodes.get('authDialog').open);
+assert(!code.includes('/functions/v1/mathside-help'));
+console.log('PASS: Find account opens secure LRN login and leaves bilingual chat local.');

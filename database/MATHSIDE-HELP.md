@@ -1,23 +1,14 @@
-# Mathside Help deployment
+# Mathside Help (V108)
 
-The public site calls the Supabase Edge Function `mathside-help`. Quick help stays local. Recovery is separate and cannot create a session, reset a password or grant access to grades. A username match does not prove ownership.
+The bilingual FAQ and small arithmetic examples run locally. The homepage chat does not collect or send student names, schools, LRNs, or passwords.
 
-## Configure in staging first
+"Find my account" opens the existing login form in LRN mode. The learner supplies their registered 12-digit LRN and current password. The `mathside-lrn-signin` Edge Function checks the private, authoritative `mathside_student_lrns` registry and authenticates with Supabase Auth. It returns session tokens only after a successful password check. The username is visible in the authenticated student's Account panel.
 
-1. Verify the UUID keys and membership tables in `mathside-help.sql` against the project. Run that file in the Supabase SQL editor as the database owner. Keep the schema `mathside_help` outside the Data API exposed schemas.
-2. In Supabase Edge Function secrets, set `HELP_HMAC_KEY` to a randomly generated high-entropy string (at least 32 random bytes encoded as hex). Never put secrets in the website or commit them.
-3. From the repository root with the Supabase CLI linked to the intended project, run `supabase functions deploy mathside-help --no-verify-jwt`. The endpoint is intentionally available before login. The website uses the existing publishable key. The service role is used only inside the function. Verify the gateway supplies a trusted client IP header and configure upstream abuse protection. The SQL limits include a shared cap, so a busy school network may need tuning.
-4. Leave `HELP_RECOVERY_ENABLED` unset until the following mappings are populated and verified. Empty mappings will not find existing students.
+The older `mathside-help` public username lookup is deprecated; leave `HELP_RECOVERY_ENABLED` unset. Do not expose learner usernames merely from identifying details. Learners without a registered LRN or current password must seek teacher assistance.
 
-## Connect the authoritative roster
-
-The checkout only contains calls to create-students. Its private implementation and the official school source are needed for this step. From the trusted registration backend or a protected import job, backfill both mappings and keep them synchronized when registrations or schools change. Use parameterized SQL with a private database connection. Never accept these mappings from the chat client.
-
-- Upsert `mathside_help.learners(student_id, lrn_mac)` for each verified student. Compute the lowercase hex HMAC-SHA256 of UTF-8 `lrn:` followed by exactly 12 digits, using the literal UTF-8 secret string as the key. Keep leading zeros. See `mac` in the function. If existing LRNs are stored as irreversible digests, adapt the lookup to the existing trusted verification routine instead of trying to recover raw values.
-- Upsert `mathside_help.schools(section_id, school)` from the official school assigned to each section. Do not infer school from a name typed by a student.
-- Remove revoked mappings immediately. Refresh all learner MACs on key rotation. Check that section membership represents current enrollment and profile display names are the registered full names. The query ignores case and repeated spaces but preserves name order and punctuation.
-- Set `HELP_RECOVERY_ENABLED=true` only after synchronization is in place. Disable it during any interruption of synchronization.
-
-## Verify before publishing the site
-
-Run `node tests/mathside-help.cjs` for mocked function checks. Using synthetic records in staging, try a correct five-field lookup, each field wrong individually, a teacher account, and an unregistered learner. Only the matching student should return a username. Confirm anonymous and authenticated roles cannot directly call either SQL function. Verify that normal chat questions make no network requests. Never record request bodies or use production learner details in test logs.
+## Deployment and protection
+- Apply `database/mathside-lrn-signin.sql` as the database owner.
+- Deploy `supabase/functions/mathside-lrn-signin` with gateway legacy JWT verification disabled because this is a pre-login endpoint; it performs password authentication itself. The service-role key is used only in the server runtime. Do not log request bodies, passwords, LRNs or session tokens.
+- The rate limiter is service-only and stores keyed hashes, not raw LRNs. It allows 5 attempts per identifier in 10 minutes and limits total requests. The private registry remains inaccessible to anon/authenticated roles.
+- CORS permits the production Cloudflare Pages origin.
+- Verify with a synthetic invalid LRN/password and a test learner whose LRN and password are known to its authorized tester. Never use real learner credentials in logs.
