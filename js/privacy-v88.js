@@ -56,14 +56,14 @@ async function showPermissions(){
   let info,unreachable=false;try{info=await api?.status?.()}catch{unreachable=true}
   if(!active())return;
   const diagnostic=api?.getDiagnostic?.(),supported=info?.supported??(unreachable&&!!api);
-  message.textContent=info?.enabled?'Enabled on this device.':info?.permission==='denied'?'Blocked in device/browser settings.':!supported?'Unsupported on this device. Use a compatible browser or iOS home-screen app.':diagnostic?.explanation||(unreachable?'Unable to check phone alerts. Try repairing while connected.':'Not enabled on this device.');
+  message.textContent=info?.enabled?'Enabled on this device.':info?.permission==='denied'?'Blocked in device/browser settings.':!supported?'Unsupported on this device. Use a compatible browser or iOS home-screen app.':diagnostic?.explanation||(info?.consent==='allowed'?'Permission granted; syncing device registration.':unreachable?'Unable to check phone alerts. Try repairing while connected.':'Not enabled on this device.');
   button.textContent=info?.enabled?'Turn off':'Enable';button.disabled=running||!supported||info?.permission==='denied'||unreachable;
   retry.hidden=!supported||info?.enabled||info?.permission==='denied'||(!diagnostic&&!unreachable);retry.disabled=running;
   button.onclick=()=>act(()=>info?.enabled?api.disable():api.enable({quiet:true}));
   retry.onclick=()=>act(()=>api.enable({quiet:true,repair:true}));
   if(test){test.hidden=!info?.enabled;test.disabled=running;test.onclick=async()=>{if(running||!active())return;test.disabled=true;try{await api.sendTest();if(active())setStatus('Test accepted by your phone’s push provider. Check the notification shade.')}catch(e){if(active())setStatus(e.message||'Test failed.')}finally{if(active())test.disabled=false}};}
  };
- render();
+ (async()=>{try{await api?.syncExistingSubscription?.()}catch{}await render()})();
 }
 const options=[['access','Access or copy'],['correction','Correction'],['restriction','Objection or restriction'],['erasure','Erasure or blocking'],['withdrawal','Withdraw optional consent'],['account_deletion','Account deletion']];
 async function requests(deletion=false){

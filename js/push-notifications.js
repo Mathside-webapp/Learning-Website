@@ -7,7 +7,7 @@
   'use strict';
 
   const FUNCTION_NAME = 'send-push-notification';
-  const PROMPT_KEY = 'mathside_push_prompt_dismissed_v1';
+  const CHOICE_KEY = 'mathside_push_device_consent_v104';
   const STUDENT_REOFFER_PREFIX = 'mathside_student_push_reoffer_v24_38_';
   const studentSession = () => typeof state !== 'undefined' && state?.profile?.role === 'student';
   const iosDevice = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -23,6 +23,16 @@
   const writeLocal = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
   const removeLocal = key => {try{localStorage.removeItem(key)}catch{}};
   const optedInUser = () => readLocal(PUSH_SYNC_KEY).split(':')[0];
+  let deviceChoice=null;
+  function choice(){
+    if(deviceChoice)return deviceChoice;
+    try{const saved=JSON.parse(readLocal(CHOICE_KEY)||'null');if(saved?.userId)return deviceChoice=saved}catch{}
+    const previous=optedInUser();
+    return previous?{userId:previous,decision:'allowed'}:null;
+  }
+  function remember(userId,decision){deviceChoice={userId,decision};writeLocal(CHOICE_KEY,JSON.stringify(deviceChoice));}
+  let lastAttempt=0;
+  let lastAttemptUser='';
   let busy = false;
   let promptTimer = null;
   let registrationFailure = null;
@@ -181,28 +191,28 @@
   async function syncExistingSubscription({ force = false } = {}) {
     if (suspending || busy || !supported() || Notification.permission !== 'granted') return false;
     const user = await currentUser();
-    // Never transfer a device opted in by one account to another silently.
-    if (!user || optedInUser()!==user.id) return false;
-    const epoch=registrationEpoch;
-    const registration = await getRegistration();
-    const subscription = await registration.pushManager.getSubscription();
-    if (!subscription || suspending || epoch!==registrationEpoch) return false;
-    const lastSync=Number(readLocal(PUSH_SYNC_KEY).split(':')[1]||0);
-    if (!force && registered?.userId===user.id && registered.endpoint===subscription.endpoint && Date.now()-lastSync<PUSH_SYNC_TTL_MS) return true;
+    if (!user || choice()?.userId!==user.id || choice()?.decision!=='allowed') return false;
     if (pushSyncPromise) return pushSyncPromise;
-    const job=(async()=>{
-      try { await saveSubscription(subscription,user.id,epoch); updateUi(); return true; }
-      catch(error) { if(epoch===registrationEpoch) registered=null; updateUi(); throw error; }
-    })();
+    const epoch=registrationEpoch;
+    const reg=await getRegistration();
+    const sub=await reg.pushManager.getSubscription();
+    const lastSync=Number(readLocal(PUSH_SYNC_KEY).split(':')[1]||0);
+    if (!force && registered?.userId===user.id && registered.endpoint===sub?.endpoint && Date.now()-lastSync<PUSH_SYNC_TTL_MS) return true;
+    // Retry permission already granted without repeating the consent prompt.
+    if(!force && lastAttemptUser===user.id && Date.now()-lastAttempt<30000)return false;
+    if(suspending || busy || epoch!==registrationEpoch || (await currentUser())?.id!==user.id)return false;
+    if(pushSyncPromise)return pushSyncPromise;
+    const job=enable({quiet:true,automatic:true,expectedUser:user.id});
     pushSyncPromise=job;
     try{return await job}finally{if(pushSyncPromise===job)pushSyncPromise=null}
   }
 
-  async function enable({ quiet = false, repair = false } = {}) {
+  async function enable({ quiet = false, repair = false, automatic = false, expectedUser = null } = {}) {
     if (busy || suspending) return false;
     busy = true;
     const epoch=registrationEpoch;
     let stage = 'compatibility';
+    let user=null,createdSubscription=null;
     updateUi();
     try {
       if (!supported()) throw errorWithStage(stage, new Error('This browser does not support Web Push.'));
@@ -210,37 +220,47 @@
       // Request permission before any network call while the user's tap is still active.
       stage = 'permission';
       let permission = Notification.permission;
-      if (permission === 'default') permission = await Notification.requestPermission();
+      if (permission === 'default' && !automatic) permission = await Notification.requestPermission();
       if (permission !== 'granted') {
+        const declined=await currentUser();
+        if(declined && registrationEpoch===epoch && !automatic)remember(declined.id,'declined');
         if (permission === 'denied') throw errorWithStage(stage, new Error('Notifications were blocked.'));
         return false;
       }
       stage = 'account';
-      const user = await currentUser();
-      if (!user) throw errorWithStage(stage, new Error('Sign in before enabling app notifications.'));
+      user = await currentUser();
+      if (!user || (expectedUser && user.id!==expectedUser) || registrationEpoch!==epoch || suspending) throw errorWithStage(stage, new Error('Sign in before enabling app notifications.'));
+      // Record opt-in before the network call, even if registration fails.
+      remember(user.id,'allowed');
+      lastAttempt=Date.now();lastAttemptUser=user.id;
+      const assertAccount=async()=>{if(suspending||registrationEpoch!==epoch||(await currentUser())?.id!==user.id)throw new Error('The signed-in account changed.')};
       stage = 'service-worker';
       const registration = await getRegistration({ refresh: repair });
       stage = 'configuration';
       if (repair) vapidCache=null;
       const key = await fetchVapidPublicKey();
+      await assertAccount();
       stage = 'push-service';
       let subscription = await registration.pushManager.getSubscription();
+      await assertAccount();
       if (subscription && !keysMatch(subscription, key)) {
         stage = 'stale-subscription';
         await removeStaleSubscription(subscription);
         subscription = null;
       }
       if (!subscription) {
+        await assertAccount();
         stage = 'push-service';
-        // Only subscribe following an explicit user tap (or the optional repair tap).
+        // Browser permission is granted and the current account has opted in.
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: key
         });
+        createdSubscription=subscription;
       }
+      await assertAccount();
       stage = 'database';
       await saveSubscription(subscription,user.id,epoch);
-      removeLocal(PROMPT_KEY);
       writeLocal(studentOfferKey(user), '1');
       registrationFailure = null;
       if (!quiet && typeof toast === 'function') toast('App alerts enabled on this device.', 'success', 'Notifications enabled');
@@ -248,6 +268,7 @@
       return true;
     } catch (error) {
       stage = error?.mathsideStage || stage;
+      if(createdSubscription&&(suspending||epoch!==registrationEpoch||(await currentUser())?.id!==user?.id)){try{await createdSubscription.unsubscribe()}catch{}}
       if(epoch===registrationEpoch)registered=null;
       console.warn('Mathside notification registration failed:', stage, error?.name);
       showFailureDialog(error, stage);
@@ -314,7 +335,7 @@
     try {
       const result=await unregisterForCurrentUser({unsubscribe:true});
       const user=await currentUser();
-      if(user)writeLocal(studentOfferKey(user),'1');
+      if(user){remember(user.id,'declined');writeLocal(studentOfferKey(user),'1');}
       if(result.localOK && result.serverOK) {
         registrationFailure=null;
         if(typeof toast==='function')toast('App notifications were turned off on this device.','success','Notifications off');
@@ -334,6 +355,7 @@
       supported:true,
       enabled: Notification.permission==='granted' && Boolean(subscription) && Boolean(user) && registered?.userId===user.id && registered.endpoint===subscription.endpoint && !suspending,
       subscribed:Boolean(subscription),
+      consent: user && choice()?.userId===user.id?choice().decision:null,
       permission:Notification.permission,
       standalone:isStandalone()
     };
@@ -411,19 +433,46 @@
         </div>
       </div>`;
     document.body.appendChild(dialog);
+    dialog.addEventListener('cancel',()=>{const id=dialog.dataset.uid;if(id)remember(id,'declined')});
     dialog.querySelector('#mathsidePushLaterBtn')?.addEventListener('click', async () => {
-      const user=await currentUser();if(user)writeLocal(studentOfferKey(user),'1');
+      const user=await currentUser();if(user&&dialog.dataset.uid===user.id){remember(user.id,'declined');writeLocal(studentOfferKey(user),'1');}
       dialog.close();
     });
     dialog.querySelector('#mathsidePushEnableBtn')?.addEventListener('click', async () => {
-      const ok = await enable();
-      if (ok) dialog.close();
+      const id=dialog.dataset.uid;
+      const job=enable({expectedUser:id}); // initiate permission request in the tap
+      dialog.close();
+      await job;
     });
   }
 
+  async function checkConsent(){
+    if(suspending||busy||!supported()||!window.isSecureContext)return;
+    const user=await currentUser();
+    if(!user||typeof state==='undefined'||state.user?.id!==user.id||!state.profile)return;
+    const cookie=document.getElementById('msCookieNote');if(cookie&&!cookie.hidden)return;
+    const previous=choice();
+    if(previous?.userId===user.id){
+      if(previous.decision==='allowed')await syncExistingSubscription();
+      return;
+    }
+    if(Notification.permission==='denied'){remember(user.id,'declined');return;}
+    // A granted permission on a fresh device with no prior account choice can
+    // be registered directly; a known different account must explicitly opt in.
+    if(!previous && Notification.permission==='granted'){
+      remember(user.id,'allowed');await syncExistingSubscription({force:true});return;
+    }
+    // Record the offer before displaying so it cannot repeat on navigation.
+    ensurePromptDialog();
+    const dialog=document.getElementById('mathsidePushPrompt');
+    if(!dialog||dialog.open||document.querySelector('dialog[open]'))return;
+    dialog.dataset.uid=user.id;
+    remember(user.id,'offered');
+    dialog.showModal();
+  }
   async function maybeOfferPush() {
     clearTimeout(promptTimer);
-    promptTimer=setTimeout(()=>syncExistingSubscription().catch(()=>{}),1400);
+    promptTimer=setTimeout(()=>checkConsent().catch(()=>{}),1400);
   }
 
   async function handlePushOpen(detail = {}) {
@@ -507,9 +556,11 @@
 
   document.getElementById('studentNotificationBtn')?.addEventListener('click', () => setTimeout(updateUi, 10));
   window.addEventListener('appinstalled', () => maybeOfferPush());
+  window.addEventListener('online',()=>maybeOfferPush());
+  document.addEventListener?.('click',event=>{if(event.target?.closest?.('#msCookieNote,[data-cookie-settings]'))maybeOfferPush()});
   window.addEventListener('focus', () => {
     updateUi();
-    if (supported() && Notification.permission === 'granted') syncExistingSubscription().catch(() => {});
+    maybeOfferPush();
   });
   navigator.serviceWorker?.addEventListener('message', event => {
     if (event.data?.type === 'MATHSIDE_PUSH_OPEN') handlePushOpen(event.data);
@@ -538,6 +589,7 @@
     disable,
     sendTest,
     status,
+    checkConsent,
     syncExistingSubscription,
     unregisterForCurrentUser,
     maybeOfferPush,

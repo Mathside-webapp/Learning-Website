@@ -63,7 +63,8 @@ async function testPush(){
  assert.equal((await api.status()).enabled,false);
  assert.equal(api.getDiagnostic().stage,'database');
  fail=false;
- assert.equal(await api.enable({quiet:true,repair:true}),true);
+ // The original permission grant survives a failed save; no repeat click.
+ assert.equal(await api.syncExistingSubscription({force:true}),true);
  assert.equal(api.getDiagnostic(),null);
  assert.equal((await api.status()).enabled,true);
  const before=saved;user={id:'student-b'};
@@ -73,7 +74,33 @@ async function testPush(){
  user={id:'teacher-a'};
  assert.equal(await api.disable(),true);assert.equal(unsub,1);assert.equal(removed,1);
  assert.equal((await api.status()).enabled,false);
+ assert.equal(await api.syncExistingSubscription({force:true}),false);
+ // A new page must restore independently persisted consent, not merely rely
+ // on the old last-successful-registration timestamp.
+ assert.equal(await api.enable({quiet:true}),true);
+ entries.delete('mathside_push_last_sync_v1');subscription=null;
+ vm.runInNewContext(src('js/push-notifications.js'),ctx);
+ assert.equal(await window.MathsidePush.syncExistingSubscription({force:true}),true);
+ assert.equal((await window.MathsidePush.status()).enabled,true);
  console.log('PASS push: failed DB save not shown enabled; success confirmed; account switch not auto-registered; disable cleans up');
+}
+async function testPushOffer(){
+ let user={id:'a'},shown=0,permissionRequests=0;
+ const entries=new Map(),nodes=new Map(),handlers={};
+ const dlg={open:false,dataset:{},querySelector:sel=>({addEventListener:(event,fn)=>handlers[sel]=fn}),addEventListener:()=>{},showModal(){this.open=true;shown++},close(){this.open=false}};
+ const document={getElementById:id=>nodes.get(id)||null,querySelector:()=>dlg.open?dlg:null,createElement:()=>dlg,body:{appendChild:d=>nodes.set(d.id,d)}};
+ const Notification={permission:'default',requestPermission:async()=>{permissionRequests++;return 'denied'}};
+ const navigator={userAgent:'Mock',platform:'Mock',serviceWorker:{addEventListener:()=>{}}};
+ const db={auth:{getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>{}}};
+ const state={get user(){return user},profile:{role:'student'}};
+ const window={navigator,Notification,PushManager:function(){},isSecureContext:true,matchMedia:()=>({matches:true}),addEventListener:()=>{}};
+ const ctx={window,navigator,document,Notification,db,state,MutationObserver:class{},localStorage:{getItem:k=>entries.get(k),setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)},console,Date,Promise,Uint8Array,setTimeout,clearTimeout,atob,Error};
+ vm.runInNewContext(src('js/push-notifications.js'),ctx);
+ await window.MathsidePush.checkConsent();assert.equal(shown,1);
+ await handlers['#mathsidePushLaterBtn']();await window.MathsidePush.checkConsent();assert.equal(shown,1);
+ vm.runInNewContext(src('js/push-notifications.js'),ctx);await window.MathsidePush.checkConsent();assert.equal(shown,1);
+ user={id:'b'};await window.MathsidePush.checkConsent();assert.equal(shown,2);assert.equal(permissionRequests,0);
+ console.log('PASS push consent: decline persists after reload; account change offers once; browser permission never requested automatically');
 }
 async function testNotificationRace(){
  const state={user:{id:'a'},profile:{role:'teacher'},assignments:[]};
@@ -98,7 +125,7 @@ async function testNotificationRace(){
  api.resetNotifications();assert(!nodes.get('v10NotificationList').innerHTML.includes('B only'));
  console.log('PASS bell: stale response cannot overwrite new account; reset clears old notifications');
 }
-(async()=>{await testWorker();await testStorage();await testPush();await testNotificationRace()})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await testWorker();await testStorage();await testPush();await testPushOffer();await testNotificationRace()})().catch(e=>{console.error(e);process.exitCode=1});
 
 
 require("./lrn-v95.cjs");
