@@ -524,14 +524,38 @@ window.MathsideActionButton = {
   busy: actionButtonBusy
 };
 
+let authDismissTimer = null, authOpenedAt = 0;
 function openDialog(id) {
   const dialog = document.getElementById(id);
-  if (dialog && !dialog.open) dialog.showModal();
+  if (dialog && !dialog.open) {
+    if (id === 'authDialog') {
+      clearTimeout(authDismissTimer);
+      authDismissTimer = null;
+      dialog.classList.remove('auth-closing');
+      authOpenedAt = Date.now();
+    }
+    dialog.showModal();
+  }
 }
 
-function closeDialog(id) {
+function closeDialog(id, animate = false) {
   const dialog = document.getElementById(id);
-  if (dialog?.open) dialog.close();
+  if (id !== 'authDialog') { if (dialog?.open) dialog.close(); return; }
+  if (authDismissTimer !== null) {
+    if (animate && dialog?.open) return;
+    clearTimeout(authDismissTimer);authDismissTimer = null;
+  }
+  if (!dialog) return;
+  const finish = () => {
+    authDismissTimer = null;
+    if (dialog.open) dialog.close();
+    dialog.classList.remove('auth-closing');
+  };
+  if (animate && dialog.open && !document.hidden &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches && Date.now() - authOpenedAt >= 250) {
+    dialog.classList.add('auth-closing');
+    authDismissTimer = setTimeout(finish, 150);
+  } else finish();
 }
 
 $('#messageCloseBtn')?.addEventListener('click', () => {
@@ -1048,7 +1072,7 @@ $('#authForm').addEventListener('submit', async event => {
 $$('[data-close]').forEach(btn => btn.addEventListener('click', () => {
   const id = btn.dataset.close;
   if ((id === 'answerModal' || id === 'performanceSubmitModal') && window.StudentUI) return StudentUI.exit(document.getElementById(id));
-  closeDialog(id);
+  closeDialog(id, id === 'authDialog');
 }));
 // Dialogs no longer close when the user clicks the shaded backdrop.
 // Action dialogs close only through their explicit X/Cancel/Done controls,

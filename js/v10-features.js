@@ -1398,7 +1398,7 @@
   function syncVisualViewport(){
     const viewport = window.visualViewport;
     if (viewport) {
-      root.style.setProperty('--mathside-vvh', `${Math.max(240, Math.round(viewport.height))}px`);
+      root.style.setProperty('--mathside-vvh', `${Math.max(1, Math.round(viewport.height))}px`);
       root.style.setProperty('--mathside-vv-top', `${Math.max(0, Math.round(viewport.offsetTop))}px`);
     } else {
       root.style.setProperty('--mathside-vvh', `${window.innerHeight}px`);
@@ -1407,12 +1407,17 @@
   }
 
   function revealFocusedAuthField(target){
-    if (!mobileQuery.matches || !target?.closest?.('#authDialog')) return;
+    if (!mobileQuery.matches || !target?.matches?.('input:not([type="checkbox"]):not([type="radio"]),textarea,select') ||
+        !target.closest('#authDialog')) return;
     window.setTimeout(() => {
-      try {
-        target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
-      } catch (_) {
-        target.scrollIntoView(false);
+      const dialog = target.closest('#authDialog');
+      if (!dialog?.open || document.activeElement !== target) return;
+      const box = target.closest('.auth-box');
+      if (!box) return;
+      const field = target.getBoundingClientRect(), bounds = box.getBoundingClientRect();
+      if (field.top < bounds.top + 12 || field.bottom > bounds.bottom - 12) {
+        box.scrollTop += field.top < bounds.top + 12
+          ? field.top - bounds.top - 12 : field.bottom - bounds.bottom + 12;
       }
     }, 140);
   }

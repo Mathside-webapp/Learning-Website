@@ -10,9 +10,9 @@ const timer=callbacks.values().next().value;callbacks.clear();timer();assert(!di
 dialog.open=true;ctx.closeNotifications(true);ctx.closeNotifications();assert.equal(callbacks.size,0);assert(!dialog.open);
 dialog.open=true;reduced=true;ctx.closeNotifications(true);assert(!dialog.open);assert.equal(callbacks.size,0);
 dialog.open=true;reduced=false;now=100;ctx.closeNotifications(true);assert(!dialog.open);assert.equal(callbacks.size,0);
-assert(css.includes('dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw)'));
+assert(css.includes('dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(#authDialog):not(.aw)'));
 assert(css.includes('#v10NotificationDialog:not([open]){display:none!important'));
 assert(css.includes('dialog.sp-window)[open] {'));assert(css.includes('margin:auto;'));assert(!css.includes('inset:auto 0 max(10px'));
 assert(fs.readFileSync('css/student-notebook.css','utf8').includes('.nb .nb-comments{background:#fff;'));
-for(const file of ['index.html','service-worker.js'])for(const asset of ['css/motion-v110.css?v=116','css/student-notebook.css?v=116','js/v10-features.js?v=116'])assert(fs.readFileSync(file,'utf8').includes(asset));
+for(const file of ['index.html','service-worker.js'])for(const asset of ['css/motion-v110.css?v=117','css/student-notebook.css?v=116','js/v10-features.js?v=117'])assert(fs.readFileSync(file,'utf8').includes(asset));
 console.log('PASS V116: native modal exit, repeated close, immediate account/navigation close, early close, reduced motion, centered notices, white feedback and cache wiring.');

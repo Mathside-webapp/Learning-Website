@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p,'utf8'),app=read('js/app.js'),css=read('css/refinements-v117.css'),html=read('index.html');
+let current=1000,sequence=0,reduced=false;const jobs=new Map(),classes=new Set();
+const dialog={open:false,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},showModal(){this.open=true},close(){this.open=false}};
+const ctx={document:{getElementById:()=>dialog,hidden:false},window:{matchMedia:()=>({matches:reduced})},Date:{now:()=>current},setTimeout:(fn,ms)=>{assert.equal(ms,150);jobs.set(++sequence,fn);return sequence},clearTimeout:id=>jobs.delete(id)};
+vm.runInNewContext(app.slice(app.indexOf('let authDismissTimer'),app.indexOf("$('#messageCloseBtn')")),ctx);
+ctx.openDialog('authDialog');current=1400;ctx.closeDialog('authDialog',true);
+assert(dialog.open&&classes.has('auth-closing'));ctx.closeDialog('authDialog',true);assert.equal(jobs.size,1);
+[...jobs.values()][0]();jobs.clear();assert(!dialog.open&&!classes.has('auth-closing'));
+ctx.openDialog('authDialog');current=1800;ctx.closeDialog('authDialog',true);ctx.closeDialog('authDialog');assert(!dialog.open);assert.equal(jobs.size,0);
+ctx.openDialog('authDialog');reduced=true;current=2200;ctx.closeDialog('authDialog',true);assert(!dialog.open);assert.equal(jobs.size,0);
+assert(css.includes('#authDialog[open]{align-items:center!important'));assert(css.includes('max-height:100%!important'));assert(css.includes('ms117-auth-in 250ms'));assert(html.includes('data-close="authDialog" type="button" autofocus'));
+assert(css.includes('.rg-stat{background:var(--tint);box-shadow:none'));assert(css.includes('.rg-row.roster-student-card{background:#fff!important'));assert(read('js/action-icons-v101.js').includes('.rg-manage-toggle'));
+const source=read('js/v10-features.js');assert(source.includes('document.activeElement !== target'));assert(source.includes('box.scrollTop +='));
+for(const path of ['index.html','service-worker.js'])assert(read(path).includes('css/refinements-v117.css?v=117'));
+console.log('PASS V117 centered auth, close timer cancellation, reduced motion, safe focused field scroll, flat roster styling and asset versions');

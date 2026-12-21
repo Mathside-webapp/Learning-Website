@@ -32,5 +32,5 @@ assert(!b.classes.has('ms-action-icon'));assert.equal(b.style.getPropertyValue('
 b.childNodes=[];b.append(...saved);b.removeAttribute('aria-busy');scan();
 assert(b.classes.has('ms-ai-plus'));assert.equal(b.textContent,'Add question');
 b.hidden=true;scan();assert(!b.classes.has('ms-action-icon'));assert.equal(b.style.getPropertyValue('font-size'),'12px');
-for(const file of ['index.html','service-worker.js'])assert(fs.readFileSync(file,'utf8').includes('action-icons-v101.js?v=115'));
+for(const file of ['index.html','service-worker.js'])assert(fs.readFileSync(file,'utf8').includes('action-icons-v101.js?v=117'));
 console.log('PASS V115 preserved text nodes and accessible names, important style isolation, primary text, busy restore and hidden controls');

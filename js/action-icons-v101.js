@@ -27,7 +27,7 @@
    b.append(content);
   }
  }
- const excluded='.ms32-action-menu,.pm-account-menu,.side-link,nav,[role="navigation"],[role="tablist"],[role="tab"],[role="menu"],[role="menuitem"],.ms-records-tabs,.ms-policy-dialog,.ms-privacy-dialog,.ms-cookie-note,#authDialog,#mathKeyboardModal,#mathCalculatorModal,#scientificCalculator,#msScientificCalculator,#msExiChat,#msExiLauncher,.pwa-dialog,#ms105Dialog,#publicSite,#nbNav,#studentApp .nb-nav,.nb-bottom-nav,.nb-top-nav,.nb-tabs,.ms35-tabs,.ms37-tabs,.submission-section-tabs,.submission-review-tabs,.ms-archive-category-tabs,[data-nb-go],[data-nb-filter]';
+ const excluded='.ms32-action-menu,.pm-account-menu,.side-link,.rg-manage-toggle,nav,[role="navigation"],[role="tablist"],[role="tab"],[role="menu"],[role="menuitem"],.ms-records-tabs,.ms-policy-dialog,.ms-privacy-dialog,.ms-cookie-note,#authDialog,#mathKeyboardModal,#mathCalculatorModal,#scientificCalculator,#msScientificCalculator,#msExiChat,#msExiLauncher,.pwa-dialog,#ms105Dialog,#publicSite,#nbNav,#studentApp .nb-nav,.nb-bottom-nav,.nb-top-nav,.nb-tabs,.ms35-tabs,.ms37-tabs,.submission-section-tabs,.submission-review-tabs,.ms-archive-category-tabs,[data-nb-go],[data-nb-filter]';
  const critical='#deleteStudentModal,#deleteClassModal,#deleteAssignmentModal,#archiveAssignmentModal,#archiveClassModal,#clearSubmissionModal,#resubmissionConfirmModal,#missingAnswerModal,#resetPasswordsModal,#ctDeleteDialog,#ms82ConfirmActions';
  function labelOf(button){
   return (button.textContent||'').replace(/\s+/g,' ').trim().replace(/^(?:[+＋✨∑↻]|ƒx|\s)+/u,'').replace(/\s*[→›↗]$/u,'').replace(/\s*\(\d+\)$/,'').replace(/^(Filter)\s+\d+$/i,'$1').trim();

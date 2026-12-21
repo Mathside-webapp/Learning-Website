@@ -1,0 +1,56 @@
+/* Center the login card inside the real visual viewport, including the
+   shortened viewport when a mobile keyboard is visible. */
+@media(max-width:760px){
+  #authDialog[open]{align-items:center!important;justify-content:center!important}
+  #authDialog[open]>.auth-box{margin:auto!important;max-height:100%!important;min-height:0!important;scroll-padding:12px!important}
+  #authDialog input,#authDialog select{scroll-margin:12px 0!important}
+  #authDialog .modal-close{width:44px!important;height:44px!important;right:8px!important;top:5px!important}
+}
+#authDialog:not([open]){display:none!important;transition:none!important}
+#authDialog:not([open])::backdrop{transition:none!important}
+@media(prefers-reduced-motion:no-preference){
+  body #authDialog[open]>.auth-box{animation:ms117-auth-in 250ms cubic-bezier(.16,1,.3,1) both}
+  body #authDialog.auth-closing[open]{pointer-events:none}
+  body #authDialog.auth-closing[open]>.auth-box,
+  body #authDialog.auth-closing[open]::backdrop{animation:ms116-notice-out 150ms ease-in both}
+}
+@keyframes ms117-auth-in{from{opacity:0;scale:.965}to{opacity:1;scale:1}}
+
+/* Class roster uses the same flat white surfaces and subtle outlines as the dashboard. */
+#classStudentsModal .rg-shell{background:#f8f9fa!important;border-color:#e6e7e8!important}
+#classStudentsModal .rg-emblem{background:#fff3e8;border:1px solid #f2dcc7;border-radius:12px;box-shadow:none}
+#classStudentsModal .rg-heading h2{color:#242424}
+#classStudentsModal .rg-stat{background:var(--tint);box-shadow:none;border-radius:12px;border:1px solid var(--edge)}
+#classStudentsModal .rg-stat:before,#classStudentsModal .rg-group summary:before{content:none}
+#classStudentsModal .rg-total{--tint:#fff1e5;--edge:#f1ddca;--ink:#ab500c}
+#classStudentsModal .rg-blue,#classStudentsModal .rg-male{--tint:#edf4ff;--edge:#d7e4f5;--ink:#22578f}
+#classStudentsModal .rg-pink,#classStudentsModal .rg-female{--tint:#fceef4;--edge:#efd8e3;--ink:#9f3e67}
+#classStudentsModal .rg-other{--tint:#f3f3f3;--edge:#e2e2e2;--ink:#565656}
+#classStudentsModal .rg-management{background:#fff;border-color:#e5e6e8;border-radius:12px;box-shadow:none}
+#classStudentsModal .rg-manage-toggle{width:auto;min-height:44px;color:#313131}
+#classStudentsModal .rg-manage-toggle[aria-expanded=false]{width:100%}
+#classStudentsModal .rg-manage-toggle svg:last-child{margin-left:auto}
+#classStudentsModal #rosterManagementTools{border-color:#e6e7e8}
+#classStudentsModal .rg-bulk span{background:#f5f6f7;border-color:#e5e6e8}
+#classStudentsModal .rg-search{background:#fff;border-color:#e1e3e5;box-shadow:none;border-radius:10px}
+#classStudentsModal .rg-filters{background:#f1f2f3;border-color:#e5e6e8;box-shadow:none;border-radius:10px}
+#classStudentsModal .rg-filters button{background:transparent;color:#454545;border-radius:7px}
+#classStudentsModal .rg-filters button[aria-pressed=true]{background:#e9650a;color:#fff;box-shadow:none}
+#classStudentsModal .rg-group{background:#fff;border:1px solid #e2e4e6;border-radius:12px;box-shadow:none}
+#classStudentsModal .rg-group summary{background:var(--tint);border-color:var(--edge);font-size:14px}
+#classStudentsModal .rg-rows{gap:0;padding:0}
+#classStudentsModal .rg-row.roster-student-card{background:#fff!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+#classStudentsModal .rg-row+.rg-row{border-top:1px solid #eceeef!important}
+#classStudentsModal .rg-row:hover{background:#f9fafb!important;box-shadow:none!important}
+#classStudentsModal .rg-row.is-selected,#classStudentsModal .rg-row.is-selected:hover{background:#fff2e7!important}
+#classStudentsModal .rg-avatar{background:var(--tint);border:0;box-shadow:none;border-radius:8px}
+#classStudentsModal .rg-name{color:#242424}
+#classStudentsModal .rg-icon{background:var(--tint)!important;box-shadow:none!important;border-radius:8px!important}
+#classStudentsModal .rg-icon:hover:not(:disabled){box-shadow:none!important;transform:none;filter:brightness(.97)}
+#classStudentsModal .rg-icon:active:not(:disabled){transform:scale(.96)}
+#classStudentsModal .rg-footer{background:#fff;border:1px solid #e1e3e5;box-shadow:none;color:#505050;border-radius:10px}
+#classStudentsModal .rg-footer #rosterFooterSelected{border-color:#e5e6e8}
+@media(max-width:760px){
+  #classStudentsModal .rg-manage-toggle{width:100%}
+  #classStudentsModal .rg-row.roster-student-card{border-radius:0!important}
+}

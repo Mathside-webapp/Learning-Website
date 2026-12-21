@@ -188,10 +188,10 @@ body[data-mathside-recovery] button:not(:disabled):active {scale:.98}
  body dialog.modal[open]:is(.aw,.math-keyboard-modal,#classStudentsModal)>.modal-box{animation:ms110-sheet-in 300ms var(--ms110-enter)}
  body dialog[open].sp-window.sp-out{animation:sp-close 140ms ease-in forwards}
  @supports (transition-behavior:allow-discrete){
-  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw):not(.sp-window):not([hidden]):not([open]){
+  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(#authDialog):not(.aw):not(.sp-window):not([hidden]):not([open]){
     opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
   }
-  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw):not(.sp-window):not([open])::backdrop{
+  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(#authDialog):not(.aw):not(.sp-window):not([open])::backdrop{
     opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
   }
  }

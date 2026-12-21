@@ -3,13 +3,14 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v116-notifications-feedback';
+const CACHE_NAME = 'mathside-pwa-v117-centered-auth-flat-roster';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./privacy.html",
   "./css/privacy-v88.css?v=112",
   "./css/forms-v113.css?v=113",
+  "./css/refinements-v117.css?v=117",
   "./css/privacy-v88.css",
   "./js/privacy-v88.js?v=113",
   "./js/privacy-public-v88.js",
@@ -28,16 +29,16 @@ const APP_SHELL = [
   "./js/student-notebook.js?v=114",
   "./js/site-dialogs-v105.js?v=105",
   "./css/site-dialogs-v105.css?v=105",
-  "./js/app.js?v=114",
+  "./js/app.js?v=117",
   "./js/motion-v110.js?v=114",
-  "./css/motion-v110.css?v=116",
+  "./css/motion-v110.css?v=117",
   "./js/spreadsheet-worker.js?v=97",
-  "./js/action-icons-v101.js?v=115",
+  "./js/action-icons-v101.js?v=117",
   "./css/action-icons-v101.css?v=115",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
   "./js/v15-performance-tasks.js?v=113",
-  "./js/v10-features.js?v=116",
+  "./js/v10-features.js?v=117",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
   "./assets/portal/exi-home.webp",
