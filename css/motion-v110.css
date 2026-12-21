@@ -1,0 +1,141 @@
+/* Mathside V110 — approved Adaptive Rhythm. CSS effects never gate app state. */
+:root {
+  --ms110-press:100ms;
+  --ms110-fast:170ms;
+  --ms110-nav:270ms;
+  --ms110-dialog:325ms;
+  --ms110-enter:cubic-bezier(.16,1,.3,1);
+  --ms110-spring:cubic-bezier(.22,1.18,.42,1);
+}
+:where(.btn,.nb-primary,.nb-outline,.nb-upcoming,.nb-row,.preview-class-card,.pwa-platform-option,.pwa-platform-action,.ms105-actions button,.sp-actions button,.side-link,#nbNav button,#pmAccountMenu button) {
+  transition:background-color var(--ms110-fast),color var(--ms110-fast),box-shadow var(--ms110-fast),scale var(--ms110-press) var(--ms110-enter);
+}
+@supports (scale:1) {
+  :where(.btn,.nb-primary,.nb-outline,.nb-upcoming,.nb-row,.preview-class-card,.pwa-platform-option,.pwa-platform-action,.ms105-actions button,.sp-actions button,.side-link,#nbNav button,#pmAccountMenu button):active:not(:disabled) {
+    scale:.98;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    :where(.preview-class-card,.nb-upcoming,.nb-reminder,.pm-class-card):hover {
+      translate:0 -2px;
+    }
+    :where(.preview-class-card,.nb-upcoming,.nb-reminder,.pm-class-card) {
+      transition:translate var(--ms110-fast) var(--ms110-enter),box-shadow var(--ms110-fast) var(--ms110-enter);
+    }
+  }
+}
+#studentApp #nbNav button {transition:background-color var(--ms110-fast),color var(--ms110-fast),box-shadow var(--ms110-fast),scale var(--ms110-press)}
+#teacherApp .side-link.active, #studentApp #nbNav button[aria-current="page"] {
+  animation:ms110-nav-select var(--ms110-fast) var(--ms110-enter);
+}
+@keyframes ms110-nav-select { from {opacity:.76} to {opacity:1} }
+
+/* Native dialog open/close, keyboard and focus behavior are unchanged. */
+dialog.modal[open] > .modal-box:not(.roster-modal-box) {
+  animation:ms110-dialog-in var(--ms110-dialog) var(--ms110-spring);
+}
+dialog.modal[open]::backdrop {
+  animation:ms110-backdrop-in 180ms ease-out;
+}
+dialog.sp-window[open]:not(.sp-out) {
+  animation:ms110-dialog-in var(--ms110-dialog) var(--ms110-spring);
+}
+dialog.sp-window[open]::backdrop {
+  animation:ms110-backdrop-in 180ms ease-out;
+}
+:is(#v10NotificationDialog,#msExiChat,#msPolicyDialog)[open] {
+  animation:ms110-dialog-in var(--ms110-dialog) var(--ms110-enter);
+}
+#pmAccountMenu:not([hidden]) {
+  transform-origin:top right;
+  animation:ms110-menu-in 240ms var(--ms110-enter);
+}
+@keyframes ms110-menu-in {
+  from {opacity:.25;translate:0 -5px;scale:.97}
+  to {opacity:1;translate:0 0;scale:1}
+}
+@keyframes ms110-dialog-in {
+  from {opacity:0;translate:0 12px;scale:.96}
+  80% {opacity:1}
+  to {opacity:1;translate:0 0;scale:1}
+}
+@keyframes ms110-backdrop-in {from {opacity:0} to {opacity:1}}
+@keyframes ms110-sheet-in {
+  from {opacity:.4;translate:0 24px}
+  to {opacity:1;translate:0 0}
+}
+
+/* Only compact notices use a mobile bottom-sheet position. Large editors,
+   answer workspaces, rosters and the native permission UI keep their layout. */
+@media (max-width:600px) {
+  :is(#ms105Dialog,#messageDialog,dialog.sp-window.sp-success)[open] {
+    position:fixed;
+    inset:auto 0 max(10px,env(safe-area-inset-bottom,0px)) 0;
+    margin:0 auto;
+    max-height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(10px,env(safe-area-inset-bottom,0px)));
+  }
+  :is(#ms105Dialog,#messageDialog)[open] > .modal-box,
+  dialog.sp-window.sp-success[open]:not(.sp-out) {
+    animation:ms110-sheet-in var(--ms110-dialog) var(--ms110-spring);
+  }
+}
+
+/* Small native scale/radius morph; no blur/filter of text or hit targets.
+   No change to the calculator's hidden state or math keyboard. */
+.aw-calc:not([hidden]) {
+  transform-origin:top right;
+  animation:ms110-calc-in var(--ms110-dialog) var(--ms110-spring);
+}
+@keyframes ms110-calc-in {
+  from {opacity:.35;scale:.94 .86;border-radius:24px}
+  to {opacity:1;scale:1;border-radius:inherit}
+}
+#messageDialog.message-success[open] #messageIcon,
+dialog.sp-success[open] .sp-art {
+  animation:ms110-success var(--ms110-dialog) var(--ms110-spring);
+}
+@keyframes ms110-success {
+  from {opacity:.45;scale:.84}
+  to {opacity:1;scale:1}
+}
+
+/* Status stays truthful: skeleton shimmer only for actual opening/loading,
+   not saves, password resets, or submission operations. */
+#appLoading .ms110-loading-skeleton {display:none}
+#appLoading[data-ms110-loading="read"] .ms110-loading-skeleton {
+  width:min(178px,70%);margin:12px auto 0;display:grid;gap:7px;
+}
+.ms110-loading-skeleton span {
+  display:block;height:7px;border-radius:7px;
+  background:#ffead2;
+  background:linear-gradient(100deg,#f6e4ce 20%,#fff6ea 50%,#f6e4ce 80%);
+  background-size:220% 100%;
+  animation:ms110-shimmer 1.25s linear infinite;
+}
+.ms110-loading-skeleton span:last-child {width:70%;margin:auto}
+@keyframes ms110-shimmer {to{background-position:-220% 0}}
+#appLoading.leaving .ms110-loading-skeleton span,
+#appLoading[hidden] .ms110-loading-skeleton span {animation:none}
+
+/* Recovery art is one flattened illustration, so use a finite gentle
+   breathing motion rather than inventing independent eye animation. */
+body[data-mathside-recovery] .art img {
+  animation:ms110-recovery-breathe 3.8s ease-in-out 1;
+}
+@keyframes ms110-recovery-breathe {
+  0% {opacity:.75;translate:0 4px;scale:.99}
+  20% {opacity:1;translate:0 0;scale:1}
+  55% {opacity:1;translate:0 -3px;scale:1.025}
+  100% {opacity:1;translate:0 0;scale:1}
+}
+body[data-mathside-recovery] button:not(:disabled):active {scale:.98}
+@media (prefers-reduced-motion:reduce) {
+  :where(.btn,.nb-primary,.nb-outline,.nb-upcoming,.nb-row,.preview-class-card,.pwa-platform-option,.pwa-platform-action,.ms105-actions button,.sp-actions button,.side-link,#nbNav button,#pmAccountMenu button),
+  #teacherApp .side-link.active,#studentApp #nbNav button[aria-current="page"],
+  dialog.modal[open] > .modal-box,dialog.sp-window[open],dialog.sp-window.sp-out,
+  dialog.modal[open]::backdrop,dialog.sp-window[open]::backdrop,
+  :is(#v10NotificationDialog,#msExiChat,#msPolicyDialog)[open],#pmAccountMenu:not([hidden]),.aw-calc:not([hidden]),#messageDialog.message-success[open] #messageIcon,
+  dialog.sp-success[open] .sp-art,#appLoading .loading-orbit,#appLoading .ms110-loading-skeleton span,
+  body[data-mathside-recovery] .art img,body[data-mathside-recovery] button {
+    animation:none!important;transition:none!important;translate:none!important;scale:none!important;
+  }
+}

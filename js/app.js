@@ -406,6 +406,7 @@ function startLoading(title, message) {
   loadingOverlayVersion += 1;
   const overlay = $('#appLoading');
   if (!overlay) return;
+  window.MathsideMotion?.loading(title, overlay);
   $('#loadingTitle').textContent = title;
   $('#loadingMessage').textContent = publicSystemMessage(message, 'Please wait…');
   if (window.StudentUI && (state.profile?.role==='student' || studentSigningIn)) StudentUI.decorateLoading();
@@ -1095,15 +1096,18 @@ function openTeacherApp() {
   $('#publicSite').hidden = true;
   $('#studentApp').hidden = true;
   $('#teacherApp').hidden = false;
+  window.MathsideMotion?.shellChanged();
   window.ProfilePhoto?.refresh();
   $('#teacherName').textContent = state.profile?.display_name || 'Teacher';
   renderTeacher();
+  window.MathsideMotion?.page('teacher', null, document.querySelector('.app-view.active')?.id?.replace('view-', '') || 'dashboard');
 }
 
 function openStudentApp() {
   $('#publicSite').hidden = true;
   $('#teacherApp').hidden = true;
   $('#studentApp').hidden = false;
+  window.MathsideMotion?.shellChanged();
   // A restored student session must never inherit a teacher editor.
   for (const id of ['sectionModal','studentModal','accountsModal','deleteStudentModal',
     'classStudentsModal','studentTrackingModal','assignmentModal','missingAnswerModal',
@@ -1114,6 +1118,7 @@ function openStudentApp() {
   MathsideNotebook.reset();
   window.ProfilePhoto?.refresh();
   showStudentPanel('overview');
+  window.MathsideMotion?.page('student', null, activeStudentPanel);
   startStudentGradeWatcher();
   if (studentLoginAlertsShownFor !== state.user?.id) {
     studentLoginAlertsShownFor = state.user?.id || null;
@@ -1127,6 +1132,7 @@ function returnPublic() {
   $('#teacherApp').hidden = true;
   $('#studentApp').hidden = true;
   $('#publicSite').hidden = false;
+  window.MathsideMotion?.shellChanged();
 }
 
 $('#teacherSignout').addEventListener('click', () => signOut('Saving your Mathside workspace.'));
@@ -1382,6 +1388,7 @@ async function refreshStudent() {
 
 // ---------- TEACHER NAV ----------
 function showTeacherView(view) {
+  const previousMotionView = document.querySelector('.app-view.active')?.id?.replace('view-', '');
   $$('.app-view').forEach(v => v.classList.remove('active'));
   $(`#view-${view}`)?.classList.add('active');
   $$('.side-link[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
@@ -1391,6 +1398,7 @@ function showTeacherView(view) {
   if (view === 'assignments') renderAssignments();
   if (view === 'submissions') renderSubmissions();
   window.MathsideV10?.renderTeacherView?.(view);
+  window.MathsideMotion?.page('teacher', previousMotionView, view);
 }
 
 function setTeacherSidebar(open) {
@@ -4048,7 +4056,11 @@ $('#confirmDeleteAssignmentBtn')?.addEventListener('click', async () => {
 
 // ---------- STUDENT WORKSPACE NAV ----------
 function showStudentPanel(panel = 'overview') {
-  if (state.profile?.role === 'student') activeStudentPanel = MathsideNotebook.show(panel);
+  if (state.profile?.role === 'student') {
+    const previousMotionPanel = activeStudentPanel;
+    activeStudentPanel = MathsideNotebook.show(panel);
+    window.MathsideMotion?.page('student', previousMotionPanel, activeStudentPanel);
+  }
 }
 
 function renderStudentAssignments() {

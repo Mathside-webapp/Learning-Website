@@ -358,6 +358,7 @@ body {
 <link rel="stylesheet" href="css/privacy-v88.css?v=91-account">
 <link rel="stylesheet" href="css/action-icons-v101.css?v=103">
 <link rel="stylesheet" href="css/site-dialogs-v105.css?v=105">
+<link rel="stylesheet" href="css/motion-v110.css?v=110">
 </head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
@@ -366,6 +367,7 @@ body {
 <div class="loading-orbit"><span></span><span></span><span></span></div>
 <h2 id="loadingTitle">Signing you in…</h2>
 <p id="loadingMessage">Preparing your Mathside classroom.</p>
+<div class="ms110-loading-skeleton" aria-hidden="true"><span></span><span></span></div>
 </div>
 </dialog>
 <div aria-live="polite" class="toast-area" id="toastArea"></div>
@@ -1417,7 +1419,8 @@ body {
 <script src="js/r2-storage.js?v=89-security"></script>
 <script src="js/site-dialogs-v105.js?v=105"></script>
 <script src="js/recovery-v109.js"></script>
-<script src="js/app.js?v=109"></script>
+<script src="js/motion-v110.js?v=110"></script>
+<script src="js/app.js?v=110"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
