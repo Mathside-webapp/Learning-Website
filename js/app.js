@@ -3982,6 +3982,12 @@ function openAssignmentDeleteModal(ids) {
   const eyebrow = $('.eyebrow', deleteModal);
   const choiceTitle = $('.delete-choice h3', deleteModal);
   const choiceText = $('.delete-choice p', deleteModal);
+  const setDeleteLabel = label => {
+    const button = $('#confirmDeleteAssignmentBtn');
+    button.textContent = label;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  };
   if (eyebrow) eyebrow.textContent = allPerformance ? 'DELETE PERFORMANCE TASK' : 'DELETE ACTIVITY';
   if (choiceTitle) choiceTitle.textContent = `Permanently delete this ${kindSingular}?`;
   if (choiceText) choiceText.textContent = allPerformance
@@ -3993,7 +3999,7 @@ function openAssignmentDeleteModal(ids) {
     const section = sectionById(assignment.section_id);
     $('#deleteAssignmentTitle').textContent = assignment.title || (allPerformance ? 'Performance Task' : 'Activity');
     $('#deleteAssignmentClass').textContent = sectionLabel(section);
-    $('#confirmDeleteAssignmentBtn').textContent = `Delete ${kindSingular} permanently`;
+    setDeleteLabel(`Delete ${kindSingular} permanently`);
   } else {
     const first = assignments[0];
     const displayGroup = first ? assignmentDisplayGroupForId(first.id) : [];
@@ -4002,13 +4008,13 @@ function openAssignmentDeleteModal(ids) {
       const labels = assignmentGroupSectionLabels(displayGroup);
       $('#deleteAssignmentTitle').textContent = first?.title || (allPerformance ? 'Shared performance task' : 'Shared activity');
       $('#deleteAssignmentClass').textContent = `This shared ${kindSingular} will be deleted from: ${labels.join(', ')}.`;
-      $('#confirmDeleteAssignmentBtn').textContent = `Delete from ${labels.length} classes`;
+      setDeleteLabel(`Delete from ${labels.length} classes`);
     } else {
       $('#deleteAssignmentTitle').textContent = `${uniqueIds.length} ${kindPlural} selected`;
       $('#deleteAssignmentClass').textContent = allPerformance
         ? 'The selected performance tasks may belong to different classes.'
         : 'The selected activities may belong to different classes.';
-      $('#confirmDeleteAssignmentBtn').textContent = `Delete ${uniqueIds.length} ${kindPlural} permanently`;
+      setDeleteLabel(`Delete ${uniqueIds.length} ${kindPlural} permanently`);
     }
   }
   openDialog('deleteAssignmentModal');

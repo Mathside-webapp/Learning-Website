@@ -1,0 +1,37 @@
+/* V118: a compact, flat primary action with the same geometry in all teacher panels. */
+#teacherApp #view-classes .ms32-create-main,
+#teacherApp #view-assignments .ms35-create,
+#teacherApp #view-performance .ms37-create{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  align-self:center!important;justify-self:end!important;width:max-content!important;max-width:100%!important;
+  height:auto!important;min-height:44px!important;padding:10px 16px!important;gap:9px!important;
+  background:#fff4e9!important;border:1px solid #e7ab79!important;border-radius:9px!important;
+  color:#993e08!important;box-shadow:none!important;filter:none!important;
+  font:700 13px/1.35 Inter,'Segoe UI',Arial,sans-serif!important;white-space:normal!important;
+  text-align:center!important;cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;
+}
+#teacherApp #view-classes .ms32-create-main:hover,
+#teacherApp #view-assignments .ms35-create:hover,
+#teacherApp #view-performance .ms37-create:hover{
+  background:#ffe7cf!important;border-color:#d77c39!important;color:#833405!important;
+}
+#teacherApp .ms118-create-icon{width:19px;height:19px;flex:0 0 19px;display:block}
+#teacherApp :is(.ms32-create-main,.ms35-create,.ms37-create):focus-visible{outline:3px solid #ef9a4f!important;outline-offset:3px}
+@media(min-width:1041px){
+  #teacherApp #view-classes .ms32-top-summary{grid-template-columns:repeat(3,minmax(0,1fr)) max-content!important}
+  #teacherApp #view-assignments .ms35-stats,#teacherApp #view-performance .ms37-stats{grid-template-columns:repeat(4,minmax(0,1fr)) max-content!important}
+}
+@media(max-width:1040px){
+  #teacherApp #view-classes #createClassBtn{grid-column:1/-1}
+  #teacherApp #view-assignments .ms35-create,#teacherApp #view-performance .ms37-create{grid-column:1/-1}
+}
+@media(max-width:600px){
+  #teacherApp #view-classes #createClassBtn,#teacherApp #view-assignments .ms35-create,#teacherApp #view-performance .ms37-create{width:100%!important;justify-self:stretch!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #teacherApp :is(.ms32-create-main,.ms35-create,.ms37-create){transition:none!important}
+}
+#deleteAssignmentModal #confirmDeleteAssignmentBtn,#deleteClassModal #confirmDeleteClassBtn{
+  width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;
+  padding:10px!important;flex:0 0 44px!important;border-radius:9px!important;
+}

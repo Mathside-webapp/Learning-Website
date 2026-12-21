@@ -61,7 +61,7 @@
       const body=await response.json().catch(()=>({}));
       const raw=String(body.error||body.message||"Storage request failed. Please try again.");
       const error=new Error(/supabase|cloudflare|\bR2\b|edge function|sql migration/i.test(raw)
-        ? (body.code==="DELETE_PENDING"?"Photo removed; cleanup is pending. Retry from Storage Management.":"The file service is temporarily unavailable. Please try again or contact your administrator.")
+        ? (body.code==="DELETE_PENDING"?"Photo removed; cleanup is pending. Contact your administrator.":"The file service is temporarily unavailable. Please try again or contact your administrator.")
         :raw);
       error.code=body.code;
       error.status=response.status;

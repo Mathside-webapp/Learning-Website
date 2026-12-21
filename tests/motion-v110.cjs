@@ -36,7 +36,7 @@ preference=false;document.hidden=true;events.visibilitychange();motion.page('tea
 document.hidden=false;els.teacherApp.hidden=true;motion.page('teacher','dashboard','classes');flush();assert.equal(animations.length,count,'no hidden workspace animation');
 let overlay={dataset:{}};motion.loading('Opening submission…',overlay);assert.equal(overlay.dataset.ms110Loading,'read');motion.loading('Saving grade…',overlay);assert.equal(overlay.dataset.ms110Loading,'write');
 const index=src('index.html'),worker=src('service-worker.js'),offline=src('offline.html'),css=src('css/motion-v110.css'),app=src('js/app.js');
-for(const asset of ['css/motion-v110.css?v=117','js/motion-v110.js?v=114','js/app.js?v=117']){assert(index.includes(asset));assert(worker.includes(asset))}
+for(const asset of ['css/motion-v110.css?v=117','js/motion-v110.js?v=114','js/app.js?v=118']){assert(index.includes(asset));assert(worker.includes(asset))}
 assert(offline.includes('css/motion-v110.css?v=117'));
 assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('env(safe-area-inset-bottom'));
 assert(app.includes("window.MathsideMotion?.page('student', previousMotionPanel, activeStudentPanel)"));

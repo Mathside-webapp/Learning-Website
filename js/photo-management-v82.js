@@ -12,9 +12,7 @@
     return n >= 1024**3 ? (n/1024**3).toFixed(2)+' GB' :
       n >= 1024**2 ? (n/1024**2).toFixed(2)+' MB' : n >= 1024 ? (n/1024).toFixed(1)+' KB' : n+' B';
   };
-  const gear = document.createElement('button');
-  gear.type='button';gear.className='btn btn-light ms82-launch';gear.textContent='Storage management';
-  controls.append(gear);
+  // V118: bulk storage management no longer exposed in the submissions toolbar.
   const panel=document.createElement('dialog');panel.className='ms82-dialog ms82-panel';
   panel.setAttribute('aria-labelledby','ms82Title');
   panel.innerHTML=`
@@ -111,12 +109,11 @@
       busy=false;controlsDisabled();if(confirm.open)confirm.close();
       const msg=[deleted?deleted+' deleted':null,pending?pending+' detached; cleanup pending':null,failed?failed+' not confirmed':null,cancelled?cancelled+' not attempted':null].filter(Boolean).join('; ')+'.';
       if(panel.open){await load();setStatus(msg+(errors.length?' '+errors[0]:pending?' Retry pending cleanup from the photo status filter.':''));}
-      else toast(msg+(errors.length?' '+errors[0]:pending?' Open Storage management to retry.':''),failed||pending?'orange':'green');
+      else toast(msg+(errors.length?' '+errors[0]:pending?' Cleanup will need to be retried by an administrator.':''),failed||pending?'orange':'green');
     };
   }
   by('ms82Cancel').onclick=()=>{if(!busy)confirm.close();};
   confirm.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-  gear.onclick=()=>{if(!panel.open){panel.showModal();load(true);}};
   panel.querySelector('.ms82-close').onclick=()=>{if(!busy)panel.close();};
   panel.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
   panel.addEventListener('close',()=>{epoch++;checked.clear();rows=[];loading=false;clearTimeout(searchTimer);by('ms82Rows').replaceChildren();});
@@ -157,3 +154,4 @@
     }
   };
 })();
+

@@ -359,7 +359,7 @@ body {
 <link rel="stylesheet" href="css/action-icons-v101.css?v=115">
 <link rel="stylesheet" href="css/site-dialogs-v105.css?v=105">
 <link rel="stylesheet" href="css/motion-v110.css?v=117">
-<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"></head>
+<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"></head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
 <div class="loading-card">
@@ -555,11 +555,11 @@ body {
     <div class="ms32-summary-card"><img src="assets/teacher-pixelmatch/icons/orange/02-classes.png" alt=""/><span><strong id="ms32TotalClasses">0</strong><small>Total Classes</small></span></div>
     <div class="ms32-summary-card"><img src="assets/teacher-pixelmatch/icons/orange/02-classes.png" alt=""/><span><strong id="ms32TotalStudents">0</strong><small>Total Students</small></span></div>
     <div class="ms32-summary-card ms32-average-card"><img src="assets/teacher-pixelmatch/icons/green/chart.png" alt=""/><span><strong id="ms32OverallAverage">—</strong><small>Overall Class Average</small></span></div>
-    <button class="ms32-create-main" id="createClassBtn" type="button"><span aria-hidden="true">+</span> Create Class</button>
+    <button class="ms32-create-main" id="createClassBtn" type="button"><svg class="ms118-create-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Create Class</button>
   </section>
   <section class="ms32-empty-state" id="ms32ClassesEmpty" hidden aria-label="No classes yet">
     <div class="ms32-empty-art"><img src="assets/teacher-classes-v32/class-roster-empty.png" alt="" aria-hidden="true"/></div>
-    <div class="ms32-empty-copy"><h3>You don't have any classes yet.</h3><p>Create your first class to start managing your learners,<br class="ms32-br"> activities, and class progress in Mathside.</p><button type="button" class="ms32-create-main" data-empty-create-class><span aria-hidden="true">+</span> Create Class</button></div>
+    <div class="ms32-empty-copy"><h3>You don't have any classes yet.</h3><p>Create your first class to start managing your learners,<br class="ms32-br"> activities, and class progress in Mathside.</p><button type="button" class="ms32-create-main" data-empty-create-class><svg class="ms118-create-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Create Class</button></div>
   </section>
   <section class="ms32-directory" id="ms32ClassesDirectory" aria-label="My Classes" hidden>
     <div class="ms32-directory-heading">
@@ -583,7 +583,7 @@ body {
     <article class="ms35-stat ms35-stat-posted"><span class="ms35-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/check.png" alt=""></span><div><strong id="ms35Posted">0</strong><small>Posted</small></div><span class="ms35-stat-arrow" aria-hidden="true">›</span></article>
     <article class="ms35-stat ms35-stat-scheduled"><span class="ms35-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/calendar.png" alt=""></span><div><strong id="ms35Scheduled">0</strong><small>Scheduled</small></div><span class="ms35-stat-arrow" aria-hidden="true">›</span></article>
     <article class="ms35-stat ms35-stat-check"><span class="ms35-stat-icon"><img src="assets/teacher-pixelmatch/icons/green/check.png" alt=""></span><div><strong id="ms35ToCheck">0</strong><small>To Check</small></div><span class="ms35-stat-arrow" aria-hidden="true">›</span></article>
-    <button class="ms35-create" type="button" id="postAssignmentBtn"><span aria-hidden="true">+</span> Create Activity</button>
+    <button class="ms35-create" type="button" id="postAssignmentBtn"><svg class="ms118-create-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Create Activity</button>
   </section>
   <div class="ms35-filters" role="group" aria-label="Activities view and filters">
     <div class="ms35-tabs" role="group" aria-label="Activity status views">
@@ -605,7 +605,7 @@ body {
 </section>
 <section class="app-view ms37-performance" id="view-performance" aria-label="Teacher Performance Tasks">
 <section class="ms37-hero" aria-label="Performance Tasks introduction"><div class="ms37-hero-copy"><span class="ms37-hero-icon" aria-hidden="true"><img src="assets/teacher-pixelmatch/icons/white/04-performance-tasks.png" alt=""></span><div><h2>Performance Tasks</h2><p>Create, manage, and monitor performance tasks.</p></div></div></section>
-<section class="ms37-stats" aria-label="Performance task overview"><article class="ms37-stat ms37-stat-total"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/file.png" alt=""></span><div><strong id="ms37Total">0</strong><small>Total Tasks</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-posted"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/check.png" alt=""></span><div><strong id="ms37Posted">0</strong><small>Posted</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-scheduled"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/calendar.png" alt=""></span><div><strong id="ms37Review">0</strong><small>Needs Review</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-check"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/02-classes.png" alt=""></span><div><strong id="ms37Groups">0</strong><small>Group Projects</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><button class="ms37-create" id="postPerformanceTaskBtn" type="button"><span aria-hidden="true">+</span> New Performance Task</button></section>
+<section class="ms37-stats" aria-label="Performance task overview"><article class="ms37-stat ms37-stat-total"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/file.png" alt=""></span><div><strong id="ms37Total">0</strong><small>Total Tasks</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-posted"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/check.png" alt=""></span><div><strong id="ms37Posted">0</strong><small>Posted</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-scheduled"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/calendar.png" alt=""></span><div><strong id="ms37Review">0</strong><small>Needs Review</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><article class="ms37-stat ms37-stat-check"><span class="ms37-stat-icon"><img src="assets/teacher-pixelmatch/icons/orange/02-classes.png" alt=""></span><div><strong id="ms37Groups">0</strong><small>Group Projects</small></div><span class="ms37-stat-arrow" aria-hidden="true">›</span></article><button class="ms37-create" id="postPerformanceTaskBtn" type="button"><svg class="ms118-create-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New Performance Task</button></section>
 <div class="ms37-filters"><div class="ms37-tabs" role="group" aria-label="Task views"><button type="button" class="ms37-tab active" data-ms37-tab="all" aria-pressed="true">All Tasks</button><button type="button" class="ms37-tab" data-ms37-tab="draft" aria-pressed="false">Drafts</button><button type="button" class="ms37-tab" data-ms37-tab="posted" aria-pressed="false">Posted</button><button type="button" class="ms37-tab" data-ms37-tab="scheduled" aria-pressed="false">Scheduled</button><button type="button" class="ms37-tab" data-ms37-tab="completed" aria-pressed="false">Completed</button><button type="button" class="ms37-tab" data-ms37-tab="archived" aria-pressed="false">Archived</button></div><div class="ms37-filter-fields"><label class="ms37-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="ms37Search" type="search" aria-label="Search performance tasks" placeholder="Search performance tasks…"></label>
 <label class="ms37-select"><select id="performanceTaskSectionFilter" aria-label="Filter by section"><option value="all">All sections</option></select></label>
 <label class="ms37-select"><select id="performanceTaskModeFilter" aria-label="Filter by work mode"><option value="all">All modes</option><option value="individual">Individual</option><option value="pair">Pair</option><option value="group">Group</option><option value="class">Whole class</option></select></label>
@@ -839,7 +839,7 @@ body {
 <label>Learner Reference Number<input id="existingLrnInput" type="text" inputmode="numeric" pattern="[0-9]{12}" autocomplete="off" spellcheck="false" required placeholder="12 digits"></label>
 <p class="muted">Check the learner’s official school record before saving. This links the LRN to the existing account, without changing grades or passwords.</p>
 <p id="existingLrnMessage" role="status" aria-live="polite"></p>
-<div class="modal-actions"><button class="btn btn-light" type="button" data-close="registerLrnModal">Cancel</button><button class="btn btn-orange" type="submit" id="registerLrnSave">Register LRN</button></div>
+<div class="modal-actions"><button class="btn btn-orange" type="submit" id="registerLrnSave">Register LRN</button></div>
 </form></div></dialog>
 <!-- GENERATED ACCOUNTS MODAL -->
 <dialog class="modal wide-modal" id="accountsModal">
@@ -851,7 +851,7 @@ body {
 <p class="muted">Download a new Excel file and give each student only their own credentials.</p>
 <p class="account-note credential-warning">Temporary passwords are shown only when accounts are generated. Download this sensitive file privately, give each student only their own details, and delete the exported file once credentials have been distributed.</p>
 <div class="student-table-wrap"><table class="student-entry-table"><thead><tr><th>Name</th><th>Gender</th><th>Username</th><th>Temporary password</th></tr></thead><tbody id="generatedAccountsBody"></tbody></table></div>
-<div class="modal-actions"><button class="btn btn-light" data-close="accountsModal">Done</button><button class="btn btn-orange" id="downloadAccountsExcelBtn" type="button" aria-label="Download student accounts (Excel)" title="Download Excel (.xlsx)" style="width:48px;min-width:48px;min-height:48px;padding:10px;flex:0 0 48px;justify-content:center"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg></button></div>
+<div class="modal-actions"><button class="btn btn-orange" id="downloadAccountsExcelBtn" type="button" aria-label="Download student accounts (Excel)" title="Download Excel (.xlsx)" style="width:48px;min-width:48px;min-height:48px;padding:10px;flex:0 0 48px;justify-content:center"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg></button></div>
 </div>
 </dialog>
 <!-- DELETE / REMOVE STUDENT MODAL -->
@@ -901,7 +901,7 @@ body {
 <label class="reset-password-show"><input id="showResetPasswords" type="checkbox"/> <span>Show passwords while typing</span></label>
 <p class="muted reset-password-help">Use at least 12 characters. Mathside does not store readable passwords after the reset, so download the Excel copy before closing the result.</p>
 <div class="modal-actions">
-<button class="btn btn-light" data-close="resetPasswordsModal" type="button">Cancel</button>
+
 <button class="btn btn-orange" id="confirmResetPasswordsBtn" type="submit">Set new password</button>
 </div>
 </form>
@@ -917,7 +917,7 @@ body {
 <p class="muted" id="resetPasswordsCompleteLead">Download the Excel file and give each learner only their own credentials.</p>
 <p class="account-note credential-warning" id="resetPasswordsExportStatus">For iPhone/iPad, tap Download Excel below. If Safari opens a preview, use Share → Save to Files.</p>
 <div class="student-table-wrap"><table class="student-entry-table"><thead><tr><th>Name</th><th>Gender</th><th>Username</th><th>New password</th></tr></thead><tbody id="resetPasswordsCompleteBody"></tbody></table></div>
-<div class="modal-actions"><button class="btn btn-light" data-close="resetPasswordsCompleteModal" type="button">Done</button><button class="btn btn-orange" id="downloadResetPasswordsExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
+<div class="modal-actions"><button class="btn btn-orange" id="downloadResetPasswordsExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
 </div>
 </dialog>
 <!-- CLASS RECORD EXPORT READY MODAL -->
@@ -929,7 +929,7 @@ body {
 <h2 id="classRecordExportTitle">Your Excel class record is ready.</h2>
 <p class="muted" id="classRecordExportLead">Tap Download Excel below. You can tap it again if you need another copy.</p>
 <p class="account-note credential-warning">On iPhone/iPad, Safari may open the Excel file in a preview. Use Share → Save to Files if needed.</p>
-<div class="modal-actions"><button class="btn btn-light" data-close="classRecordExportModal" type="button">Done</button><button class="btn btn-orange" id="downloadClassRecordExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
+<div class="modal-actions"><button class="btn btn-orange" id="downloadClassRecordExcelBtn" type="button"><svg aria-hidden="true" class="btn-icon" viewbox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>Download Excel</button></div>
 </div>
 </dialog>
 <!-- STUDENT TRACKING MODAL -->
@@ -1147,7 +1147,7 @@ body {
 </div>
 <div class="assignment-preview-question-list" id="assignmentPreviewQuestions"></div>
 </section>
-<div class="modal-actions"><button class="btn btn-orange" data-close="assignmentPreviewModal" type="button">Close</button></div>
+
 </div>
 </dialog>
 <!-- DELETE ASSIGNMENT MODAL -->
@@ -1162,8 +1162,8 @@ body {
 <p>This removes the assignment, its questions and answer keys, student submissions, and uploaded assignment/proof files from private file storage. This cannot be undone.</p>
 </div>
 <div class="modal-actions">
-<button class="btn btn-light" data-close="deleteAssignmentModal" type="button">Cancel</button>
-<button class="btn btn-danger" id="confirmDeleteAssignmentBtn" type="button">Delete activity permanently</button>
+
+<button class="btn btn-danger ms-action-icon ms-ai-trash" id="confirmDeleteAssignmentBtn" type="button" aria-label="Delete activity permanently" title="Delete activity permanently">Delete activity permanently</button>
 </div>
 </div>
 </dialog>
@@ -1305,7 +1305,7 @@ body {
 <span>The current submission stays visible until the student sends the new attempt. After resubmission, the previous answers and manual score are replaced.</span>
 </div>
 <div class="modal-actions">
-<button class="btn btn-light" data-close="resubmissionConfirmModal" type="button">Cancel</button>
+
 <button class="btn btn-orange" id="confirmAllowResubmissionBtn" type="button">Allow one new attempt</button>
 </div>
 </div>
@@ -1320,7 +1320,7 @@ body {
 <p class="muted" id="archiveAssignmentText"></p>
 <div class="archive-warning danger"><b>Permanent deletion of submitted work</b><span>Archiving permanently deletes submitted answers, feedback and performance task team records. All student solution and output photos for this activity will be permanently deleted. Teacher attachments and Class Record scores are kept; unarchiving cannot restore the original response.</span></div>
 <label class="archive-confirm-ack"><input id="archiveDeletionAck" type="checkbox"/><span>I understand that submitted response records and student photos cannot be recovered after archiving.</span></label>
-<div class="modal-actions"><button class="btn btn-light" data-close="archiveAssignmentModal" type="button">Cancel</button><button class="btn btn-danger" disabled="" id="confirmArchiveAssignmentBtn" type="button">Archive and delete submissions &amp; photos</button></div>
+<div class="modal-actions"><button class="btn btn-danger" disabled="" id="confirmArchiveAssignmentBtn" type="button">Archive and delete submissions &amp; photos</button></div>
 </div>
 </dialog>
 <!-- CLEAR SUBMISSION CONFIRMATION -->
@@ -1350,7 +1350,7 @@ body {
 <p class="clear-reason-help" id="clearSubmissionNoteCount">0 / 280 characters</p>
 
 </div>
-<div class="modal-actions"><button class="btn btn-light" data-close="clearSubmissionModal" type="button">Cancel</button><button class="btn btn-danger" id="confirmClearSubmissionBtn" type="button">Clear submission</button></div>
+<div class="modal-actions"><button class="btn btn-danger" id="confirmClearSubmissionBtn" type="button">Clear submission</button></div>
 </div>
 </dialog>
 <!-- ARCHIVE CLASS CONFIRMATION -->
@@ -1362,7 +1362,7 @@ body {
 <h2 id="archiveClassTitle">Archive this class?</h2>
 <p class="muted" id="archiveClassText"></p>
 <div class="archive-warning danger"><b>Class tasks and submissions will be deleted</b><span>Archiving permanently deletes this class’s activities, performance tasks and submissions. Students keep their accounts and stay on the archived roster. If you need a copy of the grades, export the Class Record before archiving. No file will download automatically.</span></div>
-<div class="modal-actions"><button class="btn btn-light" data-close="archiveClassModal" type="button">Cancel</button><button class="btn btn-danger" id="confirmArchiveClassBtn" type="button">Archive class and delete tasks</button></div>
+<div class="modal-actions"><button class="btn btn-danger" id="confirmArchiveClassBtn" type="button">Archive class and delete tasks</button></div>
 </div>
 </dialog>
 <!-- DELETE CLASS CONFIRMATION -->
@@ -1374,7 +1374,7 @@ body {
 <h2 id="deleteClassTitle">Delete this class?</h2>
 <p class="muted" id="deleteClassText"></p>
 <div class="archive-warning danger"><b>This cannot be undone</b><span>The class, its activities and performance tasks, submissions, group records, and related uploaded task/solution files will be permanently removed. Choose whether to keep student login accounts below. If you only want to end a term and reuse the roster later, use Archive class instead.</span></div>
-<fieldset class="ms111-delete-choice"><legend>Student accounts</legend><label><input type="radio" name="delete_class_accounts" value="keep" checked> Keep student accounts (recommended)</label><label><input type="radio" name="delete_class_accounts" value="delete"> Permanently delete eligible student accounts too</label><small>Accounts in other classes or created by another teacher are kept.</small></fieldset><div class="modal-actions"><button class="btn btn-light" data-close="deleteClassModal" type="button">Cancel</button><button class="btn btn-danger" id="confirmDeleteClassBtn" type="button">Delete class permanently</button></div>
+<fieldset class="ms111-delete-choice"><legend>Student accounts</legend><label><input type="radio" name="delete_class_accounts" value="keep" checked> Keep student accounts (recommended)</label><label><input type="radio" name="delete_class_accounts" value="delete"> Permanently delete eligible student accounts too</label><small>Accounts in other classes or created by another teacher are kept.</small></fieldset><div class="modal-actions"><button class="btn btn-danger ms-action-icon ms-ai-trash" id="confirmDeleteClassBtn" type="button" aria-label="Delete class permanently" title="Delete class permanently">Delete class permanently</button></div>
 </div>
 </dialog>
 <!-- STUDENT RESPONSE PREVIEW MODAL -->
@@ -1392,7 +1392,7 @@ body {
 <a class="btn btn-light" hidden="" id="studentResponseProofLink" rel="noopener" target="_blank">Open my uploaded solution</a>
 </div>
 <div class="student-response-feedback" hidden="" id="studentResponseFeedback"></div>
-<div class="modal-actions"><button class="btn btn-orange" data-close="studentResponseModal" type="button">Close</button></div>
+
 </div>
 </dialog>
 <dialog class="tw-search-dialog" id="twSearchDialog" aria-label="Search Mathside"><div class="tw-search-top"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" id="twSearchInput" placeholder="Search tools, classes, or activities…" aria-label="Search teacher workspace" autocomplete="off"><button type="button" id="twSearchClose" aria-label="Close search">Esc</button></div><div id="twSearchResults" class="tw-search-results" role="listbox"></div><p class="tw-search-foot">Choose a result to open its workspace. <span>↑ ↓ to move · Enter to open</span></p></dialog>
@@ -1416,11 +1416,11 @@ body {
 <script src="js/question-tools.js?v=96-answer-drafts"></script>
 
 <script src="js/student-notebook.js?v=114"></script>
-<script src="js/r2-storage.js?v=89-security"></script>
+<script src="js/r2-storage.js?v=118"></script>
 <script src="js/site-dialogs-v105.js?v=105"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=114"></script>
-<script src="js/app.js?v=117"></script>
+<script src="js/app.js?v=118"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1453,7 +1453,7 @@ body {
 <script src="js/teacher-classes-design-a-v32.js?v=44.0"></script>
 <script src="js/teacher-activities-design-b-v35.js?v=40.0"></script>
 <script src="js/teacher-submissions-v39.js?v=105"></script>
-<script src="js/photo-management-v82.js?v=83-cleanup"></script>
+<script src="js/photo-management-v82.js?v=118"></script>
 <script src="js/scientific-calculator.js?v=65"></script>
 <script src="js/answer-workspace.js?v=67"></script>
 <script src="js/student-popups.js?v=113"></script>
