@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v108-lrn-login';
+const CACHE_NAME = 'mathside-pwa-v109-recovery';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -27,7 +27,7 @@ const APP_SHELL = [
   "./js/student-notebook.js?v=94-verified-math",
   "./js/site-dialogs-v105.js?v=105",
   "./css/site-dialogs-v105.css?v=105",
-  "./js/app.js?v=108",
+  "./js/app.js?v=109",
   "./js/spreadsheet-worker.js?v=97",
   "./js/action-icons-v101.js?v=105",
   "./css/action-icons-v101.css?v=103",
@@ -238,6 +238,8 @@ const APP_SHELL = [
   "./assets/orange-exact/performance-hero.png",
   "./js/friendly-editors.js?v=1",
   "./offline.html",
+  "./js/recovery-v109.js",
+  "./assets/exi-recovery-v109.webp",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
@@ -343,6 +345,12 @@ function cacheablePublicAsset(request, response) {
   if (request.headers.has('Authorization') || request.headers.has('Range')) return false;
   return true;
 }
+async function boundedFetch(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try { return await fetch(request, {cache:'no-cache', signal:controller.signal}); }
+  finally { clearTimeout(timer); }
+}
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -352,8 +360,8 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(request, {cache:'no-cache'});
-        return fresh?.ok ? fresh : ((await caches.match('./offline.html')) || fresh || Response.error());
+        const fresh = await boundedFetch(request);
+        return fresh && fresh.status < 500 ? fresh : ((await caches.match('./offline.html')) || fresh || Response.error());
       } catch (_) {
         return (await caches.match('./offline.html')) || new Response('Mathside is temporarily unavailable.', {
           status: 503, headers: {'Content-Type':'text/plain; charset=utf-8'}
@@ -365,11 +373,11 @@ self.addEventListener('fetch', (event) => {
   if (!publicAssetUrls.has(request.url) || request.headers.has('Authorization') || request.headers.has('Range')) return;
   event.respondWith((async () => {
     try {
-      const fresh = await fetch(request, {cache:'no-cache'});
+      const fresh = await boundedFetch(request);
       if (cacheablePublicAsset(request, fresh)) {
         try { const cache = await caches.open(CACHE_NAME); await cache.put(request, fresh.clone()); } catch (_) {}
       }
-      return fresh;
+      return fresh?.status >= 500 ? ((await caches.match(request)) || fresh) : fresh;
     } catch (_) {
       return (await caches.match(request)) || Response.error();
     }

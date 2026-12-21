@@ -9,19 +9,28 @@ async function testWorker(){
  const origin='https://mathside-webapp.pages.dev';
  const self={location:{origin},registration:{scope:origin+'/',showNotification:async(title,options)=>notices.push({title,options})},addEventListener:(name,fn)=>events[name]=fn,clients:{matchAll:async()=>[],openWindow:async()=>{}}};
  let fetchResponse;
- const ctx={self,URL,URLSearchParams,Request,Response,Date,Set,caches:{open:async()=>({put:async(r)=>put.push(r.url)}),match:async()=>new Response('offline')},fetch:async r=>{requests.push(r.url);return fetchResponse||new Response('public')}};
+ const ctx={self,URL,URLSearchParams,Request,Response,Date,Set,AbortController,setTimeout,clearTimeout,caches:{open:async()=>({put:async(r)=>put.push(r.url)}),match:async()=>new Response('offline')},fetch:async r=>{requests.push(r.url);return fetchResponse||new Response('public')}};
  vm.runInNewContext(src('service-worker.js'),ctx);
  async function request(path,{navigate=false,headers={}}={}){
   const req={method:'GET',url:origin+path,mode:navigate?'navigate':'cors',headers:new Headers(headers)};
   let response;events.fetch({request:req,respondWith:p=>response=p});
   return response?await response:null;
  }
- assert(await request('/js/app.js?v=108'));assert.equal(put.length,1);
+ assert(await request('/js/app.js?v=109'));assert.equal(put.length,1);
  assert.equal(await request('/unknown?token=test'),null);
  assert.equal(await request('/downloads/Mathside.apk'),null);
- assert.equal(await request('/js/app.js?v=108',{headers:{Authorization:'Bearer fake'}}),null);
- fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=108');assert.equal(put.length,1);
+ assert.equal(await request('/js/app.js?v=109',{headers:{Authorization:'Bearer fake'}}),null);
+ fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=109');assert.equal(put.length,1);
  await request('/?push_notification=private-test',{navigate:true});assert.equal(put.length,1);
+ fetchResponse=new Response('server error',{status:503});
+ assert.equal(await (await request('/',{navigate:true})).text(),'offline');
+ assert.equal(await (await request('/assets/exi-recovery-v109.webp')).text(),'offline');
+ assert.equal(await request('/health-v109.json?t=1'),null);
+ fetchResponse=new Response('not found',{status:404});
+ assert.equal((await request('/not-found',{navigate:true})).status,404);
+ fetchResponse=null;
+ assert.equal(await (await request('/',{navigate:true})).text(),'public');
+
  let pending;
  events.push({data:{json:()=>({title:'Synthetic student name',body:'Synthetic grade 90',relatedAssignmentId:'secret',notificationId:'11111111-1111-1111-1111-111111111111'})},waitUntil:p=>pending=p});await pending;
  events.push({data:{json:()=>({kind:'new_performance_task',title:'Synthetic student name',body:'Synthetic grade 90',notificationId:'11111111-1111-1111-1111-111111111111'})},waitUntil:p=>pending=p});await pending;

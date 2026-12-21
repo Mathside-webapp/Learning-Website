@@ -4662,11 +4662,16 @@ $('#gradeForm').addEventListener('submit', async event => {
     return;
   }
   try {
-    const { data } = await db.auth.getSession();
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
     if (!data?.session) return;
     await withLoading('Welcome back!', 'Opening your Mathside classroom…', routeAuthenticatedUser);
   } catch (error) {
     console.error(error);
+    if (window.MathsideRecovery?.isServiceError(error)) {
+      window.MathsideRecovery.open();
+      return;
+    }
     try { await db.auth.signOut({ scope: 'local' }); } catch {}
     resetState();
     returnPublic();

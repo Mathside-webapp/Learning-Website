@@ -1,54 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#ff6500" />
-  <meta name="color-scheme" content="light" />
-  <title>Mathside — Temporarily Unavailable</title>
-  <style>
-    :root{
-      --orange:#ff6500;
-      --orange-dark:#d94f00;
-      --ink:#2f241d;
-      --muted:#75675d;
-      --paper:#fff9f4;
-      --card:#ffffff;
-      --line:#f0d9c9;
-    }
-    *{box-sizing:border-box}
-    html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
-    body{min-height:100vh;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
-    .shell{width:min(980px,100%);background:var(--card);border:1px solid var(--line);border-radius:30px;overflow:hidden;box-shadow:0 24px 70px rgba(76,48,31,.14)}
-    .illustration{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#f7eadf}
-    .content{padding:28px 28px 30px;text-align:center}
-    .eyebrow{margin:0 0 7px;color:var(--orange-dark);font-size:12px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
-    h1{font-size:clamp(26px,5vw,38px);line-height:1.08;margin:0 0 10px}
-    p{margin:0 auto;color:var(--muted);line-height:1.6;max-width:650px;font-size:15px}
-    .hint{font-size:13px;margin-top:8px}
-    .actions{margin-top:22px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-    button{border:0;border-radius:14px;background:var(--orange);color:#fff;font:800 15px system-ui;padding:12px 20px;cursor:pointer;transition:transform .15s ease,filter .15s ease}
-    button:hover{filter:brightness(.97);transform:translateY(-1px)}
-    button:active{transform:translateY(0)}
-    .ghost{background:#fff;color:var(--ink);border:1px solid #ead8cb}
-    @media (max-width:600px){
-      body{padding:12px}.shell{border-radius:22px}.content{padding:22px 18px 24px}.illustration{aspect-ratio:4/3;object-position:center}.actions{display:grid}.actions button{width:100%}
-    }
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8eb">
+<title>Mathside — Connection interrupted</title>
+<style>
+@font-face{font-family:Fredoka;src:url('./assets/portal/fredoka-600.woff2') format('woff2');font-weight:600;font-display:swap}
+*{box-sizing:border-box}body{margin:0;color:#30251d;background:radial-gradient(ellipse at 48% 28%,#fffdf7,#fff2dc 75%);font:16px/1.55 system-ui,sans-serif;min-height:100vh;min-height:100dvh;padding: max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column}
+header{max-width:1160px;width:100%;margin:0 auto;display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.2rem}.brand{font-family:Georgia,serif;font-style:italic;color:#f47708;font-size:2rem;line-height:1}.brand sup{font-size:.48em}
+main{flex:1;display:grid;place-items:center;padding:18px 0}.content{max-width:1080px;width:100%;display:grid;grid-template-columns:1.07fr 1fr;gap:clamp(20px,4vw,65px);align-items:center}.art{position:relative;display:grid;place-items:center;min-width:0}.art:before{content:"";position:absolute;width:83%;aspect-ratio:1;background:#ffcd8b;opacity:.24;border-radius:50%;filter:blur(36px)}.art img{position:relative;width:100%;height:auto;max-height:420px;object-fit:contain;filter:drop-shadow(0 16px 12px rgba(125,73,24,.10));animation:appear .55s ease-out}
+.eyebrow{color:#ac4a0c;font-size:.73rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:12px}.dot{width:9px;height:9px;border-radius:50%;background:#eb7c18;box-shadow:0 0 0 4px #ffe5ca}
+h1{font:600 clamp(2.25rem,5vw,3.75rem)/1.07 Fredoka,system-ui,sans-serif;letter-spacing:-.035em;margin:0 0 15px}h1 em{color:#ba4d06;font-style:normal}p{margin:0 0 22px;color:#6c5a49;max-width:450px}.actions{display:flex;gap:10px;flex-wrap:wrap}button{font:700 1rem system-ui,sans-serif;border-radius:13px;padding:14px 21px;min-height:48px;cursor:pointer;border:1px solid #e5cdae;background:#fffdf7;color:#684120;display:flex;gap:9px;align-items:center;justify-content:center}button.primary{background:#ee6400;color:#fff;border-color:#ee6400;box-shadow:0 6px 16px #e96f0029}button:hover{filter:brightness(.96)}button:focus-visible,a:focus-visible{outline:3px solid #974407;outline-offset:4px}button:disabled{opacity:.65;cursor:wait}button svg{width:19px;height:19px;flex:none}.hint{font-size:.85rem;margin:19px 0 0;color:#796655}.status{margin-top:18px;background:#fffdf7;border:1px solid #ead8bd;border-radius:15px;padding:16px;max-width:450px;font-size:.88rem}.status[hidden]{display:none}.status h2{margin:0 0 10px;font-size:1rem}.status dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px}.status dd{margin:0;text-align:right;font-weight:650}.status p{font-size:.8rem;margin:13px 0 0}.status a{color:#964207}.status-links{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px}
+footer{text-align:center;color:#826a53;font-size:.78rem}@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@media(max-width:700px){main{align-items:center;padding:16px 0}.content{grid-template-columns:1fr;gap:12px;text-align:center;max-width:430px}.art img{max-height: min(34vh,260px)}.eyebrow,.actions{justify-content:center}p{margin-left:auto;margin-right:auto}.actions button{flex:1;white-space:nowrap;padding:12px 10px;font-size:.88rem}.hint{margin-top:14px}.status{text-align:left}h1{font-size:clamp(2rem,8vw,2.75rem)}}@media(prefers-reduced-motion:reduce){.art img{animation:none}}@media(max-width:350px){.actions{flex-direction:column}}
+</style>
 </head>
-<body>
-  <main class="shell" role="main" aria-labelledby="offlineTitle">
-    <img class="illustration" src="assets/mathside-maintenance.png" alt="Mathside student site under maintenance illustration" />
-    <section class="content">
-      <p class="eyebrow">Mathside status</p>
-      <h1 id="offlineTitle">Mathside is temporarily unavailable</h1>
-      <p>The website could not load correctly. Check your internet connection and try again. If your connection is working, Mathside may be undergoing a short maintenance update.</p>
-      <p class="hint">Your account, classes, grades, and submissions are still saved.</p>
-      <div class="actions">
-        <button type="button" onclick="location.reload()">Try Mathside again</button>
-        <button class="ghost" type="button" onclick="history.length > 1 ? history.back() : location.assign('./')">Go back</button>
-      </div>
-    </section>
-  </main>
-</body>
-</html>
+<body data-mathside-recovery>
+<header><span class="brand" aria-hidden="true">e<sup>x</sup></span><span>Mathside</span></header>
+<main><div class="content">
+<div class="art"><img src="./assets/exi-recovery-v109.webp" alt="Exi, Mathside’s little robot, repairing a server." width="1050" height="700"></div>
+<section aria-labelledby="headline">
+<div class="eyebrow"><span class="dot"></span><span id="connection-label">Connection interrupted</span></div>
+<h1 id="headline">We’ll be back <em>in a moment.</em></h1>
+<p id="description">Exi is checking the connection. Mathside may be temporarily unavailable. Please try again shortly.</p>
+<div class="actions">
+<button class="primary" id="retry" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/></svg><span>Try again</span></button>
+<button id="check" type="button" aria-expanded="false" aria-controls="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Service status</button>
+</div>
+<p class="hint" id="hint" role="status" aria-live="polite">We’ll automatically check again when your connection returns.</p>
+<section class="status" id="status" hidden aria-labelledby="status-title"><h2 id="status-title">Connection checks</h2><dl><dt>Your connection</dt><dd id="device-status">—</dd><dt>Mathside website</dt><dd id="website-status">—</dd><dt>Account service</dt><dd id="account-status">—</dd></dl><p>These checks show whether services can be reached, not whether every feature is working.</p><div class="status-links"><a href="https://www.cloudflarestatus.com/" target="_blank" rel="noopener noreferrer">Hosting status</a><a href="https://status.supabase.com/" target="_blank" rel="noopener noreferrer">Account service status</a></div></section>
+<noscript><p>JavaScript is required for automatic checks. <a href="./">Open Mathside again</a>.</p></noscript>
+</section></div></main>
+<footer>Mathside · A little pause, not the end of learning.</footer>
+<script src="./js/config.js"></script><script src="./js/recovery-v109.js"></script>
+</body></html>
