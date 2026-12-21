@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v114-unified-motion';
+const CACHE_NAME = 'mathside-pwa-v115-button-refinement';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -32,8 +32,8 @@ const APP_SHELL = [
   "./js/motion-v110.js?v=114",
   "./css/motion-v110.css?v=114",
   "./js/spreadsheet-worker.js?v=97",
-  "./js/action-icons-v101.js?v=105",
-  "./css/action-icons-v101.css?v=103",
+  "./js/action-icons-v101.js?v=115",
+  "./css/action-icons-v101.css?v=115",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
   "./js/v15-performance-tasks.js?v=113",
