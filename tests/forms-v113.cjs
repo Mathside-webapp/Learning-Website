@@ -31,6 +31,6 @@ vm.createContext(ctx);vm.runInContext(src.slice(a,b)+'\nglobalThis.test={renderL
  assert(draft.includes('window.MathsideParticipation?.refresh()'));assert(privacy.includes('stroke="currentColor"'));assert(privacy.includes("settingsIcon('chevron')"));
  assert(css.includes('min-height:19px!important')&&css.includes('align-self:flex-start!important'));
  assert(privacy.includes('<input type="checkbox" required><span>I understand'));
- for(const v of ['css/forms-v113.css?v=113','js/privacy-v88.js?v=113','js/v15-performance-tasks.js?v=113','js/student-popups.js?v=119']){assert(html.includes(v));assert(sw.includes(v))}
+ for(const v of ['css/forms-v113.css?v=113','js/privacy-v88.js?v=113','js/v15-performance-tasks.js?v=113','js/student-popups.js?v=120']){assert(html.includes(v));assert(sw.includes(v))}
  console.log('PASS V113 rubric markup, unrated filtering, progress, native radio state, unchanged rating payload, draft sync, outline icons and checkbox alignment rules.');
 })().catch(e=>{console.error(e);process.exitCode=1});

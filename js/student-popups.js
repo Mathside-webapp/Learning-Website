@@ -97,11 +97,11 @@
   }
   function popup(kind, title, description, buttons, body = "", stack = false, compact = false) {
     const d = document.createElement("dialog");
-    d.className = "sp-window sp-" + kind;
+    d.className = "sp-window sp-" + kind + (compact ? " sp-alert" : "");
     d.setAttribute("closedby", "none");
     d.setAttribute("aria-label", title);
-    d.innerHTML = `<button type="button" class="sp-close" data-sp="${buttons ? "close" : "done"}" aria-label="Close" title="Close">${icon("x")}</button>
- <div class="sp-main">${art(kind, compact)}<h2>${esc(title)}</h2>${description ? `<p>${esc(description)}</p>` : ""}${body}
+    d.innerHTML = `<div class="sp-main"><div class="sp-visual-head">${art(kind, compact)}<button type="button" class="sp-close" data-sp="${buttons ? "close" : "done"}" aria-label="Close" title="Close">${icon("x")}</button></div>
+ <div class="sp-copy"><h2>${esc(title)}</h2>${description ? `<p>${esc(description)}</p>` : ""}</div>${body}
  <div class="sp-actions ${stack ? "sp-stack" : ""}">${buttons}</div></div>`;
     document.body.append(d);
     let resolve,
@@ -141,7 +141,6 @@
       "",
       "", false, good || error,
     );
-    if (good || error) view.d.classList.add("sp-alert");
     return view.result;
   }
   function missing(indices = [], photo = false, pt = false) {

@@ -8,5 +8,5 @@ assert(css.includes('position:static!important')&&css.includes('min-width:44px!i
 assert(site.includes("accept.hidden=mode==='notice'"));
 assert(student.includes('buttons ? "close" : "done"')&&student.includes('d.querySelector(".sp-actions").replaceChildren()'));
 assert(student.includes('button("cancel", "Cancel", null, "muted") + button("submit", "Submit", "check")'));
-for(const p of ['index.html','service-worker.js'])for(const a of ['css/popups-v119.css?v=119','js/site-dialogs-v105.js?v=119','js/student-popups.js?v=119'])assert(read(p).includes(a));
+for(const p of ['index.html','service-worker.js'])for(const a of ['css/popups-v119.css?v=119','js/site-dialogs-v105.js?v=119','js/student-popups.js?v=120'])assert(read(p).includes(a));
 console.log('PASS V119 single upper-right notice close in reserved header, student confirmation and upload behavior maintained.');
