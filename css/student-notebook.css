@@ -534,7 +534,7 @@
 .nb .nb-type{font-size:12px;font-weight:550}
 .nb .nb-taskrow:has(.nb-performance) .nb-type{color:#0d634f}
 .nb .nb-taskrow:not(.nb-labels):not(:has(.nb-performance)) .nb-type{color:#994617}
-.nb .nb-comments{background:linear-gradient(130deg,#fffaf0,#fff0c8);border-color:#f6d596}
+.nb .nb-comments{background:#fff;border-color:#eee2d4}
 .nb .nb-comments details{border-color:#e9cfa2}
 .nb .nb-comments p{color:#483328}
 .nb #ctStudentContent{margin-top:12px}

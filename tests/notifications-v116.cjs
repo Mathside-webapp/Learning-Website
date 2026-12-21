@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const js=fs.readFileSync('js/v10-features.js','utf8'),css=fs.readFileSync('css/motion-v110.css','utf8');
+let now=1000,reduced=false,next=0,closed=0;const callbacks=new Map(),classes=new Set();
+const dialog={open:true,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)},close(){this.open=false;closed++}};
+const ctx={document:{getElementById:()=>dialog,hidden:false},window:{matchMedia:()=>({matches:reduced})},Date:{now:()=>now},setTimeout:(fn,ms)=>{assert.equal(ms,150);callbacks.set(++next,fn);return next;},clearTimeout:id=>callbacks.delete(id)};
+vm.runInNewContext(js.slice(js.indexOf('  let noticeCloseTimer'),js.indexOf('  function ensureNotificationDialog()'))+'\nnoticeOpenedAt=0;',ctx);
+ctx.closeNotifications(true);assert(dialog.open);assert(classes.has('notice-closing'));assert.equal(callbacks.size,1);
+ctx.closeNotifications(true);assert.equal(callbacks.size,1);
+const timer=callbacks.values().next().value;callbacks.clear();timer();assert(!dialog.open);assert(!classes.has('notice-closing'));assert.equal(closed,1);
+dialog.open=true;ctx.closeNotifications(true);ctx.closeNotifications();assert.equal(callbacks.size,0);assert(!dialog.open);
+dialog.open=true;reduced=true;ctx.closeNotifications(true);assert(!dialog.open);assert.equal(callbacks.size,0);
+dialog.open=true;reduced=false;now=100;ctx.closeNotifications(true);assert(!dialog.open);assert.equal(callbacks.size,0);
+assert(css.includes('dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw)'));
+assert(css.includes('#v10NotificationDialog:not([open]){display:none!important'));
+assert(css.includes('dialog.sp-window)[open] {'));assert(css.includes('margin:auto;'));assert(!css.includes('inset:auto 0 max(10px'));
+assert(fs.readFileSync('css/student-notebook.css','utf8').includes('.nb .nb-comments{background:#fff;'));
+for(const file of ['index.html','service-worker.js'])for(const asset of ['css/motion-v110.css?v=116','css/student-notebook.css?v=116','js/v10-features.js?v=116'])assert(fs.readFileSync(file,'utf8').includes(asset));
+console.log('PASS V116: native modal exit, repeated close, immediate account/navigation close, early close, reduced motion, centered notices, white feedback and cache wiring.');

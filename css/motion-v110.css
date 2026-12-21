@@ -64,19 +64,17 @@ dialog.sp-window[open]::backdrop {
   to {opacity:1;translate:0 0}
 }
 
-/* Only compact notices use a mobile bottom-sheet position. Large editors,
-   answer workspaces, rosters and the native permission UI keep their layout. */
+/* Compact notices stay centered, including on narrow mobile screens.
+   Keep the safe-area clearance and scroll long content within the dialog. */
 @media (max-width:600px) {
-  :is(#ms105Dialog,#messageDialog,dialog.sp-window.sp-success)[open] {
+  :is(#ms105Dialog,#messageDialog,dialog.sp-window)[open] {
     position:fixed;
-    inset:auto 0 max(10px,env(safe-area-inset-bottom,0px)) 0;
-    margin:0 auto;
-    max-height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(10px,env(safe-area-inset-bottom,0px)));
+    inset:max(12px,env(safe-area-inset-top,0px)) 0 max(12px,env(safe-area-inset-bottom,0px)) 0;
+    margin:auto;
+    max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)) - max(12px,env(safe-area-inset-bottom,0px)));
+    overflow:auto;
   }
-  :is(#ms105Dialog,#messageDialog)[open] > .modal-box,
-  dialog.sp-window.sp-success[open]:not(.sp-out) {
-    animation:ms110-sheet-in var(--ms110-dialog) var(--ms110-spring);
-  }
+  #messageDialog[open]>.modal-box{max-height:inherit}
 }
 
 /* Small native scale/radius morph; no blur/filter of text or hit targets.
@@ -190,17 +188,13 @@ body[data-mathside-recovery] button:not(:disabled):active {scale:.98}
  body dialog.modal[open]:is(.aw,.math-keyboard-modal,#classStudentsModal)>.modal-box{animation:ms110-sheet-in 300ms var(--ms110-enter)}
  body dialog[open].sp-window.sp-out{animation:sp-close 140ms ease-in forwards}
  @supports (transition-behavior:allow-discrete){
-  body dialog:not(#appLoading):not(.sp-window):not([hidden]):not([open]){
+  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw):not(.sp-window):not([hidden]):not([open]){
     opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
   }
-  body dialog:not(#appLoading):not(.sp-window):not([open])::backdrop{
+  body dialog:not(#appLoading):not(#v10NotificationDialog):not(#messageDialog):not(.aw):not(.sp-window):not([open])::backdrop{
     opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
   }
  }
-}
-@media(max-width:600px) and (prefers-reduced-motion:no-preference){
- body dialog:is(#ms105Dialog,#messageDialog,.sp-success)[open]:not(.sp-out){animation:ms110-sheet-in 300ms var(--ms110-enter)}
- body dialog:is(#ms105Dialog,#messageDialog)[open]>.modal-box{animation:none}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  :is(.pm-metric,.pm-class-card,.preview-class-card,.nb-upcoming,.nb-row,.feature-card,.ms32-class-card){transition:translate 180ms var(--ms110-enter),box-shadow 180ms ease,scale 100ms ease,background-color 180ms ease}
@@ -214,3 +208,11 @@ body[data-mathside-recovery] button:not(:disabled):active {scale:.98}
 @media(prefers-reduced-motion:no-preference){
  button.ms-action-icon[aria-busy=true]::after{animation:ms114-dot 1s ease-in-out infinite}
 }
+
+/* V116: the notification panel releases the top layer and the body lock
+   together. Never keep the closed dialog or backdrop in a discrete exit. */
+#v10NotificationDialog:not([open]){display:none!important;animation:none!important;transition:none!important}
+#v10NotificationDialog:not([open])::backdrop{animation:none!important;transition:none!important}
+body dialog#v10NotificationDialog.notice-closing[open]:not(.sp-out){pointer-events:none;animation:ms116-notice-out 150ms ease-in both}
+body dialog#v10NotificationDialog.notice-closing[open]:not(.sp-out)::backdrop{animation:ms116-notice-out 150ms ease-in both}
+@keyframes ms116-notice-out{from{opacity:1}to{opacity:0}}

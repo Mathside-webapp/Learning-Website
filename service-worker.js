@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v115-button-refinement';
+const CACHE_NAME = 'mathside-pwa-v116-notifications-feedback';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -24,20 +24,20 @@ const APP_SHELL = [
   "./js/answer-workspace.js?v=67",
   "./js/student-popups.js?v=113",
   "./css/student-popups.css?v=79-note-feedback",
-  "./css/student-notebook.css?v=80-note-equations",
+  "./css/student-notebook.css?v=116",
   "./js/student-notebook.js?v=114",
   "./js/site-dialogs-v105.js?v=105",
   "./css/site-dialogs-v105.css?v=105",
   "./js/app.js?v=114",
   "./js/motion-v110.js?v=114",
-  "./css/motion-v110.css?v=114",
+  "./css/motion-v110.css?v=116",
   "./js/spreadsheet-worker.js?v=97",
   "./js/action-icons-v101.js?v=115",
   "./css/action-icons-v101.css?v=115",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
   "./js/v15-performance-tasks.js?v=113",
-  "./js/v10-features.js?v=91-account",
+  "./js/v10-features.js?v=116",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
   "./assets/portal/exi-home.webp",

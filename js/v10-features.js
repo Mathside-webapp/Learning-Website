@@ -339,6 +339,32 @@
     return 'system';
   }
 
+  // Keep the native modal (and its scroll lock) open until the visual exit
+  // finishes. Closing for navigation/account reset is always immediate.
+  let noticeCloseTimer = null;
+  let noticeOpenedAt = 0;
+  const NOTICE_CLOSE_MS = 150;
+  function closeNotifications(animate = false) {
+    const dialog = document.getElementById('v10NotificationDialog');
+    if (noticeCloseTimer !== null) {
+      if (animate && dialog?.open) return;
+      clearTimeout(noticeCloseTimer);
+      noticeCloseTimer = null;
+    }
+    if (!dialog) return;
+    const finish = () => {
+      noticeCloseTimer = null;
+      if (dialog.open) dialog.close();
+      dialog.classList.remove('notice-closing');
+    };
+    if (!dialog.open) { dialog.classList.remove('notice-closing'); return; }
+    // Avoid jumping from a partially played entrance to a full-opacity exit.
+    if (!animate || document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+        Date.now() - noticeOpenedAt < 300) { finish(); return; }
+    dialog.classList.add('notice-closing');
+    noticeCloseTimer = setTimeout(finish, NOTICE_CLOSE_MS);
+  }
+
   function ensureNotificationDialog() {
     if (document.getElementById('v10NotificationDialog')) return;
     document.body.insertAdjacentHTML('beforeend', `
@@ -357,7 +383,7 @@
         </div>
       </dialog>`);
     document.getElementById('v10NotificationDialog').addEventListener('cancel', e => e.preventDefault());
-    document.getElementById('v10NotificationClose')?.addEventListener('click', () => document.getElementById('v10NotificationDialog')?.close());
+    document.getElementById('v10NotificationClose')?.addEventListener('click', () => closeNotifications(true));
     document.getElementById('v10MarkAllRead')?.addEventListener('click', async () => {
       if (!connected()) return;
       const actor=currentUserId();
@@ -419,13 +445,16 @@
       const note = feature.notifications.find(n => n.id === btn.dataset.notificationId);
       if (!note || !connected()) return;
       const actor=currentUserId();
+      const openedAt = noticeOpenedAt;
       const {error}=await db.rpc('mathside_mark_notifications_read',{p_ids:[note.id]});
       if(currentUserId()!==actor)return;
       if(error){toast('Could not mark the notification as read. Please retry.','orange');return;}
       note.read_at=new Date().toISOString();
       renderNotifications();
       feature.notificationFetchedAt = Date.now();
-      document.getElementById('v10NotificationDialog')?.close();
+      const dialog = document.getElementById('v10NotificationDialog');
+      if (!dialog?.open || dialog.classList.contains('notice-closing') || openedAt !== noticeOpenedAt) return;
+      closeNotifications();
       routeNotification(note);
     });
   }
@@ -456,7 +485,7 @@
     feature.notificationFetchedAt=0;
     feature.notificationCleanupDone=false;
     feature.notificationFetchPromise=null;
-    document.getElementById('v10NotificationDialog')?.close();
+    closeNotifications();
     renderNotifications();
   }
   function renderNotifications() {
@@ -550,11 +579,14 @@
   async function openNotifications() {
     const userId=currentUserId();if(!userId)return;
     ensureNotificationDialog();
+    if (document.getElementById('v10NotificationDialog')?.open) return;
     await refreshNotifications({force:true});
     if(currentUserId()!==userId)return;
     const dialog = document.getElementById('v10NotificationDialog');
     if (dialog && !dialog.open) {
+      dialog.classList.remove('notice-closing');
       dialog.showModal();
+      noticeOpenedAt = Date.now();
       dialog.querySelector('.notice-scroll').scrollTop = 0;
     }
   }
