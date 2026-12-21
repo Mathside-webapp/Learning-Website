@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p,'utf8'),app=read('js/app.js');
+const tasks=[],fades=[],overlay={hidden:true,dataset:{},classList:{add(){},remove(){}},setAttribute(){},showModal(){this.open=true},close(){this.open=false}};
+const fields={'#appLoading':overlay,'#loadingTitle':{},'#loadingMessage':{}};
+let reduced=false;
+const ctx={loadingDepth:0,$:key=>fields[key],window:{matchMedia:()=>({matches:reduced})},document:{getElementById:()=>null},publicSystemMessage:v=>v,setTimeout:f=>tasks.push(f),sleep:ms=>new Promise(resolve=>fades.push(resolve))};
+vm.runInNewContext(app.slice(app.indexOf('let loadingOverlayVersion'),app.indexOf('// Cross-platform anti-double-click')),ctx);
+(async()=>{
+ assert.equal(await ctx.withLoading('Reading','',()=>42),42);
+ assert(overlay.hidden);assert.equal(fades.length,0);
+ const a=ctx.startLoading('Opening',''),b=ctx.startLoading('Saving','');
+ tasks.shift()();assert.equal(overlay.dataset.motionVisible,'no');
+ tasks.shift()();assert.equal(overlay.dataset.motionVisible,'yes');
+ await ctx.stopLoading(b);assert.equal(fields['#loadingTitle'].textContent,'Opening');
+ const closing=ctx.stopLoading(a),c=ctx.startLoading('Import','');
+ fades.shift()();await closing;assert(overlay.open);
+ reduced=true;await ctx.stopLoading(c);assert(overlay.hidden);
+ await assert.rejects(ctx.withLoading('Read','',()=>{throw Error('offline')}));assert(overlay.hidden);
+ assert(!read('js/student-notebook.js').includes('StudentUI.panelLoading('));
+ for(const file of ['service-worker.js','index.html'])assert(read(file).includes('js/student-notebook.js?v=114'));
+ console.log('PASS V114 fast operations, stale timers, nested and interrupted loads, reduced motion, error cleanup and direct student navigation');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -11,7 +11,7 @@
   const enter = 'cubic-bezier(.16,1,.3,1)';
   const order = {
     teacher: ['dashboard','classes','assignments','performance','submissions','records','competencies','archive'],
-    student: ['overview','activities','grades','notebook','calendar','account']
+    student: ['overview','activities','grades','calendar','notebook','account']
   };
   function cancelAll() {
     for (const a of running.values()) a.cancel();
@@ -27,18 +27,18 @@
     return bounds.height > 0 && bounds.width > 0 &&
       bounds.bottom > 0 && bounds.top < window.innerHeight;
   }
-  function play(el, axis='y', distance=10, delay=0, duration=270) {
+  function play(el, axis='y', distance=10, delay=0, duration=320) {
     if (!enabled() || !visible(el) || typeof el.animate !== 'function') return;
     running.get(el)?.cancel();
     const supported = window.CSS?.supports?.('translate','1px 0px');
-    const start = {opacity:.72};
+    const start = {opacity:.18};
     const end = {opacity:1};
     if (supported) {
       start.translate = axis === 'x' ? distance+'px 0px' : '0px '+distance+'px';
       end.translate='0px 0px';
     }
     // No fill mode: final geometry always belongs to existing CSS.
-    const a = el.animate([start,end], {duration,delay,easing:enter});
+    const a = el.animate([start,end], {duration,delay,easing:enter,fill:"backwards"});
     running.set(el,a);
     const clear = () => {if(running.get(el)===a)running.delete(el)};
     a.onfinish = clear;
@@ -46,7 +46,12 @@
   }
   function listVisible(container, selector, limit) {
     if (!container) return [];
-    return Array.from(container.querySelectorAll(selector)).filter(visible).slice(0,limit);
+    const items=[];
+    for(const node of container.querySelectorAll(selector)){
+      if(!items.some(parent=>parent.contains(node)) && visible(node)) items.push(node);
+      if(items.length===limit)break;
+    }
+    return items;
   }
   function page(role, previous, next) {
     if (previous === next) return;
@@ -77,10 +82,10 @@
         }
       }
       const targets = listVisible(container,role==='teacher'
-        ? '.pm-class-card, .pm-list-card, .ms32-class-card, .pm-metric'
-        : '.nb-card, .nb-focus, .nb-upcoming',4)
+        ? '.pm-class-card, .pm-list-card, .ms32-class-card, .pm-metric, .ms32-summary-card, .ms35-stat, .ms37-stat, .ms39-metrics, .ms41-table-top, .ms43-metrics, .ms-records-toolbar, .ct-toolbar'
+        : '.nb-card, .nb-focus, .nb-tools, .nb-study-cloud',4)
         .filter(el => el!==header && !header?.contains(el));
-      targets.forEach((el,i)=>play(el,'y',6,i*35,role==='teacher'?220:270));
+      targets.forEach((el,i)=>play(el,'y',12,i*32,300));
     });
   }
   function home() {
@@ -110,6 +115,41 @@
     const read = /^(opening|preparing your activity|loading|welcome back)/i.test(String(title||''));
     overlay.dataset.ms110Loading=read?'read':'write';
   }
+  // Animate the new results only on user input, never on background sync.
+  let frame=0, searchTimer;
+  function reveal(target,selector,axis='y',distance=7) {
+    if(!enabled() || !window.requestAnimationFrame)return;
+    window.cancelAnimationFrame(frame);
+    const token=epoch;
+    frame=window.requestAnimationFrame(()=>{
+      if(token!==epoch||!enabled())return;
+      const root=target?.isConnected?target:doc;
+      listVisible(root,selector,3).forEach((item,i)=>play(item,axis,distance,i*24,215));
+    });
+  }
+  const results='.nb-tasks,.nb-study-list,.nb-calendar,.ms32-class-grid > :nth-child(-n+3),.assignment-list > :nth-child(-n+3),.archive-center-list > :nth-child(-n+3),tbody > tr:nth-child(-n+3),.ms113-rating-member:not([hidden])';
+  doc.addEventListener('click',event=>{
+    const button=event.target.closest?.('button');
+    if(!button||button.disabled||!enabled())return;
+    if(button.closest('.ms-settings-nav,.ms-settings-back,.ms-settings-list')){
+      reveal(doc,'.ms-settings-dialog[open] .ms-settings-content, .ms-privacy-dialog[open]:not(.ms-settings-dialog) .ms-privacy-card','x',button.matches('.ms-settings-back')?-12:12);
+    } else if(button.closest('.nb-tabs,.ms35-tabs,.ms37-tabs,.ms-records-tabs,.ms-archive-category-tabs,.submission-review-tabs,.submission-section-tabs,[data-month],.aw-tabs')){
+      reveal(button.closest('dialog,.app-view,#nbView'),results+',.aw-buttons');
+    }
+  },true);
+  doc.addEventListener('input',event=>{
+    const el=event.target;
+    if(!el.matches?.('input[type=search],#nbSearch,.ms32-search input,.ms35-search input,.ms37-search input,.ms41-search input,.ms43-search input'))return;
+    const scope=el.closest('dialog,.app-view,#studentApp');
+    clearTimeout(searchTimer);
+    if(scope)searchTimer=setTimeout(()=>{if(scope.isConnected && doc.activeElement===el)reveal(scope,results,'y',3)},110);
+  },true);
+  doc.addEventListener('change',event=>{
+    const el=event.target;
+    if(el.matches?.('.ms113-choice input')) {
+      play(el.closest('fieldset')?.querySelector('.ms113-rating-summary'),'y',4,0,180);
+    }
+  });
   function cleanup() {++epoch;cancelAll();stopObserver();}
   reduced.addEventListener?.('change',cleanup);
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cleanup();});

@@ -400,17 +400,27 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
 // Always show saving/loading ABOVE Create/Edit Activity and Performance Task
 // native dialogs. A high z-index DIV cannot rise above the browser top layer.
-let loadingOverlayVersion = 0;
+let loadingOverlayVersion = 0, loadingReveal = 0;
+const loadingJobs = [];
 function startLoading(title, message) {
+  const job = {title,message};
+  loadingJobs.push(job);
   loadingDepth += 1;
   loadingOverlayVersion += 1;
   const overlay = $('#appLoading');
-  if (!overlay) return;
+  if (!overlay) return job;
   window.MathsideMotion?.loading(title, overlay);
   $('#loadingTitle').textContent = title;
   $('#loadingMessage').textContent = publicSystemMessage(message, 'Please wait…');
-  if (window.StudentUI && (state.profile?.role==='student' || studentSigningIn)) StudentUI.decorateLoading();
-  else overlay.classList.remove('sp-loading');
+  overlay.classList.remove('sp-loading');
+  overlay.setAttribute('aria-live','polite');
+  if (overlay.hidden) {
+    overlay.dataset.motionVisible = 'no';
+    const reveal = ++loadingReveal;
+    setTimeout(() => {
+      if (loadingDepth && reveal === loadingReveal && !overlay.hidden) overlay.dataset.motionVisible = 'yes';
+    }, 130);
+  }
   overlay.hidden = false;
   overlay.classList.remove('leaving');
   if (typeof overlay.showModal === 'function') {
@@ -419,16 +429,30 @@ function startLoading(title, message) {
       catch (error) { console.warn('Mathside loading dialog:', error); overlay.setAttribute('open', ''); }
     }
   } else overlay.setAttribute('open', '');
+  return job;
 }
 
-async function stopLoading() {
-  loadingDepth = Math.max(0, loadingDepth - 1);
-  if (loadingDepth) return;
+async function stopLoading(job = loadingJobs[loadingJobs.length-1]) {
+  const index = loadingJobs.indexOf(job);
+  if (index < 0) return;
+  loadingJobs.splice(index,1);
+  loadingDepth = loadingJobs.length;
+  if (loadingDepth) {
+    if (index === loadingDepth && $('#appLoading')) {
+      const previous = loadingJobs[loadingDepth-1];
+      window.MathsideMotion?.loading(previous.title,$('#appLoading'));
+      $('#loadingTitle').textContent = previous.title;
+      $('#loadingMessage').textContent = publicSystemMessage(previous.message,'Please wait…');
+    }
+    return;
+  }
   const overlay = $('#appLoading');
   if (!overlay) return;
   const thisVersion = ++loadingOverlayVersion;
   overlay.classList.add('leaving');
-  await sleep(320);
+  // Keep the modal guard until the fade ends. Fast operations never flash it.
+  if (overlay.dataset.motionVisible === 'yes' && !document.hidden &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) await sleep(150);
   if (loadingDepth || thisVersion !== loadingOverlayVersion) return;
   if (overlay.open && typeof overlay.close === 'function') overlay.close();
   else overlay.removeAttribute('open');
@@ -442,14 +466,11 @@ document.getElementById('appLoading')?.addEventListener('cancel', event => {
 });
 
 async function withLoading(title, message, fn) {
-  startLoading(title, message);
-  const started = Date.now();
+  const job = startLoading(title, message);
   try {
     return await fn();
   } finally {
-    const elapsed = Date.now() - started;
-    if (elapsed < 450) await sleep(450 - elapsed);
-    await stopLoading();
+    await stopLoading(job);
   }
 }
 

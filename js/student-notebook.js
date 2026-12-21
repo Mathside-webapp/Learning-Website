@@ -733,7 +733,6 @@ function createStudyWorkspace(){
     }
     if(data.nbGo){
       if(data.nbGo==='calendar'){cursor=monthStart(new Date());selected='';}
-      if(data.nbGo!=='account')StudentUI.panelLoading('Opening '+pages[data.nbGo][0]+'…');
       return navigate(data.nbGo);
     }
     if(data.nbTab){kind='all';filter=data.nbTab;sort=filter==='submitted'?'recent':'due';return navigate('activities');}

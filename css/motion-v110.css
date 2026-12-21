@@ -139,3 +139,78 @@ body[data-mathside-recovery] button:not(:disabled):active {scale:.98}
     animation:none!important;transition:none!important;translate:none!important;scale:none!important;
   }
 }
+
+/* V114 shared timing for both workspaces. Preserve component positioning. */
+:root{--ms110-nav:320ms;--ms110-dialog:300ms;--ms110-fast:180ms;--ms114-out:150ms;--ms114-tab:220ms}
+#appLoading.app-loading,#appLoading.app-loading .loading-card,#appLoading.app-loading::backdrop{
+ animation:none!important;transition:opacity var(--ms114-out) ease-out;opacity:1
+}
+#appLoading[data-motion-visible=no],#appLoading.app-loading.leaving,
+#appLoading[data-motion-visible=no]::backdrop,#appLoading.app-loading.leaving::backdrop{opacity:0!important}
+#appLoading.app-loading[hidden],#appLoading.app-loading:not([open]){display:none!important}
+#appLoading .loading-card{max-width:390px;padding:24px 20px;border-radius:22px}
+#appLoading .loading-card h2{font-family:inherit;font-size:clamp(19px,4vw,24px);line-height:1.25}
+#appLoading .loading-logo img{width:64px;height:50px}
+#appLoading .loading-orbit{display:none}
+#appLoading[data-ms110-loading=write] .loading-orbit{display:flex;align-items:center;justify-content:center;gap:6px;height:14px;margin:10px auto 14px;animation:none}
+#appLoading .loading-orbit span:nth-child(n){position:static;width:8px;height:8px;animation:ms114-dot 1s ease-in-out infinite}
+#appLoading .loading-orbit span:nth-child(2){animation-delay:120ms}
+#appLoading .loading-orbit span:nth-child(3){animation-delay:240ms}
+@keyframes ms114-dot{0%,65%,100%{opacity:.45;translate:0 0}32%{opacity:1;translate:0 -4px}}
+@keyframes ms114-select{from{opacity:.55;scale:.96}to{opacity:1;scale:1}}
+@keyframes ms114-check{from{scale:.88}60%{scale:1.08}to{scale:1}}
+@keyframes ms114-lift{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes ms114-spin{to{rotate:360deg}}
+@media(prefers-reduced-motion:no-preference){
+ body button:not(:disabled),body .btn,body .ms-settings-row,body .ms-settings-switch{
+ transition-property:background-color,border-color,color,box-shadow,scale,translate,transform,opacity;
+ transition-duration:180ms,180ms,180ms,180ms,100ms,180ms,180ms,180ms;
+ transition-timing-function:var(--ms110-enter)
+ }
+ body button:not(:disabled):active,body .btn:not(:disabled):active{scale:.97}
+ body input[type=checkbox]:checked:not(#toggleAuthPassword),.ms113-choice input:checked+span{animation:ms114-check 170ms ease-out}
+ .ms113-rating-progress progress::-webkit-progress-value{transition:width 220ms var(--ms110-enter)}
+ .ms-settings-switch>span{transition:transform 180ms var(--ms110-enter)}
+ :is(.ms35-tab,.ms37-tab,.submission-review-tab,.submission-section-tab,.ms-records-tabs button,.ms-archive-category-tabs button).active,
+ .nb-tabs button[aria-pressed=true],.ms-settings-nav button[aria-current=page],#teacherApp .side-link.active,#studentApp #nbNav button[aria-current=page]{
+ animation:ms114-select var(--ms114-tab) var(--ms110-enter)
+ }
+ :is(.compact-filter-panel,.ms32-action-menu,#pmAccountMenu):not([hidden]){animation:ms110-menu-in var(--ms114-tab) var(--ms110-enter)}
+ .toast,.action-done,.aw-keys:not([hidden]){animation:ms114-lift 220ms var(--ms110-enter)}
+ .aw-sheet:not([hidden]){animation:ms110-sheet-in 300ms var(--ms110-enter)}
+ .ms-settings-dialog .ms-settings-group{animation:ms114-lift 220ms var(--ms110-enter)}
+ button[data-mathside-busy="1"][aria-busy=true]:not(.ms-ai-only)::before{
+ content:"";display:inline-block;box-sizing:border-box;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:middle;margin-inline-end:.4em;animation:ms114-spin .8s linear infinite
+ }
+ /* Keep fixed-position descendants anchored. The surface moves independently of its backdrop. */
+ body dialog[open]:not(#appLoading):not(.sp-out)::backdrop{animation:ms110-backdrop-in 180ms ease-out}
+ body dialog[open]:not(#appLoading):not(.sp-out):not(.modal),body dialog.modal[open]>.modal-box{
+ animation:ms110-dialog-in var(--ms110-dialog) var(--ms110-enter)
+ }
+ body dialog.modal[open]:is(.aw,.math-keyboard-modal,#classStudentsModal)>.modal-box{animation:ms110-sheet-in 300ms var(--ms110-enter)}
+ body dialog[open].sp-window.sp-out{animation:sp-close 140ms ease-in forwards}
+ @supports (transition-behavior:allow-discrete){
+  body dialog:not(#appLoading):not(.sp-window):not([hidden]):not([open]){
+    opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
+  }
+  body dialog:not(#appLoading):not(.sp-window):not([open])::backdrop{
+    opacity:0;pointer-events:none;transition:opacity 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete
+  }
+ }
+}
+@media(max-width:600px) and (prefers-reduced-motion:no-preference){
+ body dialog:is(#ms105Dialog,#messageDialog,.sp-success)[open]:not(.sp-out){animation:ms110-sheet-in 300ms var(--ms110-enter)}
+ body dialog:is(#ms105Dialog,#messageDialog)[open]>.modal-box{animation:none}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :is(.pm-metric,.pm-class-card,.preview-class-card,.nb-upcoming,.nb-row,.feature-card,.ms32-class-card){transition:translate 180ms var(--ms110-enter),box-shadow 180ms ease,scale 100ms ease,background-color 180ms ease}
+ :is(button.pm-metric,.pm-class-card,.preview-class-card,.nb-upcoming,.nb-row,.feature-card,.ms32-class-card):hover:not(:disabled){translate:0 -2px}
+}
+@media(prefers-reduced-motion:reduce){
+ html,body,body *,body *::before,body *::after,body dialog::backdrop,#appLoading.app-loading,#appLoading.app-loading::backdrop,#appLoading.app-loading .loading-card{
+ animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ button.ms-action-icon[aria-busy=true]::after{animation:ms114-dot 1s ease-in-out infinite}
+}
