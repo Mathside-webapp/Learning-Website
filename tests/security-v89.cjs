@@ -16,11 +16,11 @@ async function testWorker(){
   let response;events.fetch({request:req,respondWith:p=>response=p});
   return response?await response:null;
  }
- assert(await request('/js/app.js?v=110'));assert.equal(put.length,1);
+ assert(await request('/js/app.js?v=111'));assert.equal(put.length,1);
  assert.equal(await request('/unknown?token=test'),null);
  assert.equal(await request('/downloads/Mathside.apk'),null);
- assert.equal(await request('/js/app.js?v=110',{headers:{Authorization:'Bearer fake'}}),null);
- fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=110');assert.equal(put.length,1);
+ assert.equal(await request('/js/app.js?v=111',{headers:{Authorization:'Bearer fake'}}),null);
+ fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=111');assert.equal(put.length,1);
  await request('/?push_notification=private-test',{navigate:true});assert.equal(put.length,1);
  fetchResponse=new Response('server error',{status:503});
  assert.equal(await (await request('/',{navigate:true})).text(),'offline');

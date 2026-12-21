@@ -3,14 +3,14 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v110-adaptive-motion';
+const CACHE_NAME = 'mathside-pwa-v111-pair-and-class';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./privacy.html",
   "./css/privacy-v88.css?v=91-account",
   "./css/privacy-v88.css",
-  "./js/privacy-v88.js?v=104",
+  "./js/privacy-v88.js?v=111",
   "./js/privacy-public-v88.js",
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",
@@ -27,7 +27,7 @@ const APP_SHELL = [
   "./js/student-notebook.js?v=94-verified-math",
   "./js/site-dialogs-v105.js?v=105",
   "./css/site-dialogs-v105.css?v=105",
-  "./js/app.js?v=110",
+  "./js/app.js?v=111",
   "./js/motion-v110.js?v=110",
   "./css/motion-v110.css?v=110",
   "./js/spreadsheet-worker.js?v=97",
@@ -35,7 +35,7 @@ const APP_SHELL = [
   "./css/action-icons-v101.css?v=103",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
-  "./js/v15-performance-tasks.js?v=97-grade-icons",
+  "./js/v15-performance-tasks.js?v=111",
   "./js/v10-features.js?v=91-account",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
@@ -292,7 +292,7 @@ const APP_SHELL = [
   "./css/v14-layout-fixes.css?v=14.0",
   "./css/v15-performance-calendar.css?v=15.11",
   "./css/performance-class-mode.css?v=2",
-  "./js/v12-archive-features.js?v=83-cleanup",
+  "./js/v12-archive-features.js?v=111",
   "./downloads/Mathside-Assignment-Import-Template.xlsx",
 ];
 

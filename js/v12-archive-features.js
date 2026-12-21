@@ -471,7 +471,7 @@
     archiveState.classId = section.id;
     const assignments = state.assignments.filter(a => a.section_id === section.id);
     $('#archiveClassTitle').textContent = `Archive ${section.name}?`;
-    $('#archiveClassText').textContent = `${sectionLabel(section)} has ${studentsForSection(section.id).length} students and ${assignments.length} task${assignments.length === 1 ? '' : 's'}.`;
+    $('#archiveClassText').textContent = `${sectionLabel(section)} has ${studentsForSection(section.id).length} students and ${assignments.length} task${assignments.length === 1 ? '' : 's'}. No Class Record file will download automatically.`;
     openDialog('archiveClassModal');
   });
 
@@ -518,6 +518,7 @@
     const studentCount = studentsForSection(section.id).length;
     $('#deleteClassTitle').textContent = `Delete ${section.name}?`;
     $('#deleteClassText').textContent = `${sectionLabel(section)} has ${studentCount} student${studentCount === 1 ? '' : 's'} and ${assignments.length} activity/performance-task record${assignments.length === 1 ? '' : 's'}.`;
+    const keep = $('input[name="delete_class_accounts"][value="keep"]'); if (keep) keep.checked = true;
     openDialog('deleteClassModal');
   });
 
@@ -527,7 +528,20 @@
     if (!section) return closeDialog('deleteClassModal');
     if (!window.MathsideActionButton?.start(button, 'Deleting…')) return;
 
+    const deleteAccounts = $('input[name="delete_class_accounts"]:checked')?.value === 'delete';
+    let deletedAccounts = 0;
     try {
+      if (deleteAccounts) {
+        const eligible = await db.rpc('mathside_class_account_delete_candidates',{p_section_id:section.id});
+        if (eligible.error) throw eligible.error;
+        for (const id of eligible.data || []) {
+          const fresh = await db.rpc('mathside_class_account_delete_candidates',{p_section_id:section.id});
+          if (fresh.error) throw fresh.error;
+          if (!(fresh.data || []).includes(id)) continue;
+          await invokeTeacherFunction('delete-student',{section_id:section.id,student_id:id,delete_account:true});
+          deletedAccounts++;
+        }
+      }
       const assignmentIds = state.assignments.filter(a => a.section_id === section.id).map(a => a.id);
       if (assignmentIds.length) {
         const { data: sessionData, error: sessionError } = await db.auth.getSession();
@@ -555,11 +569,11 @@
       showTeacherView('classes');
       await window.MathsideActionButton.done(button, 'Deleted');
       closeDialog('deleteClassModal');
-      toast('Class deleted permanently. Student login accounts were kept.', 'success', 'Class deleted');
+      toast(deleteAccounts ? `Class deleted. ${deletedAccounts} eligible accounts deleted; other accounts kept.` : 'Class deleted permanently. Student login accounts were kept.', 'success', 'Class deleted');
     } catch (error) {
       console.error(error);
       window.MathsideActionButton?.reset(button);
-      toast(friendlyErrorMessage(error, 'Could not delete this class.'), 'orange', 'Delete failed');
+      toast(deletedAccounts ? `${deletedAccounts} accounts were deleted before the operation stopped. Refresh and review the class before retrying.` : friendlyErrorMessage(error, 'Could not delete this class.'), 'orange', 'Delete failed');
     }
   });
 

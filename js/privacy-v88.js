@@ -27,8 +27,8 @@ async function getPolicy(){
 function signUpMode(signup){
  const box=by('msPrivacySignup');if(!box)return;
  box.hidden=!signup;
- box.querySelectorAll('input').forEach(el=>{el.required=signup&&ready();el.disabled=!ready();if(!signup)el.checked=false});
- by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Read the platform terms and privacy notice. Formal acceptance will be requested after school review.';
+ box.querySelectorAll('input').forEach(el=>{el.required=signup;el.disabled=false;if(!signup)el.checked=false});
+ by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Confirm that you have read both documents. Formal acceptance will be requested after school review.';
 }
 async function showCenter(){
  if(!identity())return;

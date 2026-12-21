@@ -359,7 +359,7 @@ body {
 <link rel="stylesheet" href="css/action-icons-v101.css?v=103">
 <link rel="stylesheet" href="css/site-dialogs-v105.css?v=105">
 <link rel="stylesheet" href="css/motion-v110.css?v=110">
-</head>
+<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style></head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
 <div class="loading-card">
@@ -464,10 +464,10 @@ body {
 <option value="student">Student</option>
 </select>
 </label>
-<div class="ms-privacy-signup ms-privacy" id="msPrivacySignup" hidden><label><input type="checkbox" id="msRegistrationTerms"><span>I have read and agree to the <a href="./privacy.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label><label><input type="checkbox" id="msRegistrationNotice"><span>I have read the <a href="./privacy.html#privacy" target="_blank" rel="noopener">Privacy Notice</a> and understand how my account information is used.</span></label><small id="msPrivacySignupNote">Draft policies are available for review.</small></div>
+<div class="ms-privacy-signup ms-privacy" id="msPrivacySignup" hidden><label><input type="checkbox" id="msRegistrationTerms"><span>I have read the <a href="./privacy.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label><label><input type="checkbox" id="msRegistrationNotice"><span>I have read the <a href="./privacy.html#privacy" target="_blank" rel="noopener">Privacy Notice</a> and understand how my account information is used.</span></label><small id="msPrivacySignupNote">Draft policies are available for review.</small></div>
 <button class="btn btn-orange btn-full" id="authSubmit" type="submit">Log in</button>
 </form>
-<button class="link-button" type="button" id="authLrnHelp">Forgot your username? Use your LRN</button>
+<button class="link-button" type="button" id="authLrnHelp">Student login with LRN + password</button>
 <button class="link-button" id="switchAuth">Teacher without an account? Sign up</button>
 <p class="tiny-note">Teacher accounts use email and password. Student accounts use their Mathside username or registered LRN and current password.</p>
 </div>
@@ -1103,7 +1103,7 @@ body {
 <label class="performance-mode-option performance-class-mode"><input name="performance_mode" type="radio" value="class"/><span><b>Whole Class</b><small>One project per section. Choose a class representative to submit for everyone.</small></span></label>
 </div>
 <div class="performance-grouping-options" hidden="" id="performanceGroupingOptions">
-<p class="performance-class-help" id="performanceClassHelp" hidden>Each selected section creates one project. Select its representative in the class list below. The teacher awards one common score and may adjust scores for individual learners.</p>
+<p id="performancePairHelp" hidden>Students choose their own partner when submitting. One shared submission records both learners.</p><p class="performance-class-help" id="performanceClassHelp" hidden>Each selected section creates one project. Select its representative in the class list below. The teacher awards one common score and may adjust scores for individual learners.</p>
 <div><p class="field-label">Who creates the teams?</p><div class="performance-creator-options"><label><input checked="" name="grouping_creator" type="radio" value="teacher"/><span>Teacher creates teams</span></label><label><input name="grouping_creator" type="radio" value="students"/><span>Students create their teams</span></label></div></div>
 <label hidden="" id="performanceGroupCountWrap">How many groups per class?<input id="performanceGroupCount" min="1" name="group_count" step="1" type="number" value="4"/><small>Mathside will distribute students as evenly as possible.</small></label>
 <div class="performance-grouping-tools" id="performanceTeacherGroupingTools">
@@ -1373,8 +1373,8 @@ body {
 <p class="eyebrow">DELETE CLASS</p>
 <h2 id="deleteClassTitle">Delete this class?</h2>
 <p class="muted" id="deleteClassText"></p>
-<div class="archive-warning danger"><b>This cannot be undone</b><span>The class, its activities and performance tasks, submissions, group records, and related uploaded task/solution files will be permanently removed. Student login accounts are kept. If you only want to end a term and reuse the roster later, use Archive class instead.</span></div>
-<div class="modal-actions"><button class="btn btn-light" data-close="deleteClassModal" type="button">Cancel</button><button class="btn btn-danger" id="confirmDeleteClassBtn" type="button">Delete class permanently</button></div>
+<div class="archive-warning danger"><b>This cannot be undone</b><span>The class, its activities and performance tasks, submissions, group records, and related uploaded task/solution files will be permanently removed. Choose whether to keep student login accounts below. If you only want to end a term and reuse the roster later, use Archive class instead.</span></div>
+<fieldset class="ms111-delete-choice"><legend>Student accounts</legend><label><input type="radio" name="delete_class_accounts" value="keep" checked> Keep student accounts (recommended)</label><label><input type="radio" name="delete_class_accounts" value="delete"> Permanently delete eligible student accounts too</label><small>Accounts in other classes or created by another teacher are kept.</small></fieldset><div class="modal-actions"><button class="btn btn-light" data-close="deleteClassModal" type="button">Cancel</button><button class="btn btn-danger" id="confirmDeleteClassBtn" type="button">Delete class permanently</button></div>
 </div>
 </dialog>
 <!-- STUDENT RESPONSE PREVIEW MODAL -->
@@ -1420,7 +1420,7 @@ body {
 <script src="js/site-dialogs-v105.js?v=105"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=110"></script>
-<script src="js/app.js?v=110"></script>
+<script src="js/app.js?v=111"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1438,8 +1438,8 @@ body {
 <script src="js/design-v9.js?v=9"></script>
 <script src="js/pwa.js?v=105"></script>
 <script src="js/push-notifications.js?v=104"></script>
-<script src="js/v12-archive-features.js?v=83-cleanup"></script>
-<script src="js/v15-performance-tasks.js?v=97-grade-icons"></script>
+<script src="js/v12-archive-features.js?v=111"></script>
+<script src="js/v15-performance-tasks.js?v=111"></script>
 <script src="js/friendly-editors.js?v=1"></script>
 <script src="js/orange-exact-forms.js?v=3"></script>
 <script src="js/teacher-preview-match-v24.31.js?v=41.0"></script>
@@ -1469,7 +1469,7 @@ body {
 <article id="contact"><h2>Privacy contact</h2><p>Mathside developer and maintainer: Simon Gruba Jr. For platform support and privacy inquiries, email <a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a>. This is the platform contact, not a designation of the school’s data protection officer.</p><p>Responsible organization: <span data-policy-controller>Your school or authorized education organization for school records; confirm its designated privacy representative.</span>.</p><p>Platform contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>. For school-record questions, contact the authorized privacy representative at your school. Do not send passwords, learner reference numbers or student photos to unverified contacts.</p></article>
 <article id="deletion"><h2>Account deletion and data requests</h2><p>Sign in to Mathside and open Privacy &amp; security to submit or review a request if the school has activated request processing. If request processing is unavailable or you cannot sign in, email the platform contact above or contact your school’s authorized privacy representative. Do not include sensitive student data in your initial message. The school verifies your request, explains which records must be retained and why, and confirms completed deletion. Do not share login credentials.</p><p><a href="mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request">Email Mathside privacy support</a></p></article></template>
 <dialog id="msPolicyDialog" class="ms-policy-dialog ms-privacy" aria-labelledby="msPolicyTitle"><div class="ms-policy-dialog-layout"><header class="ms-policy-dialog-header"><div><h2 id="msPolicyTitle"></h2><p>Mathside Privacy Center</p></div><button type="button" id="msPolicyClose" aria-label="Close policy">×</button></header><div id="msPolicyScroll" class="ms-policy-scroll"><div id="msPolicyBody"></div></div><footer class="ms-policy-dialog-footer"><button type="button" id="msPolicyDone" class="ms-primary">Close</button></footer></div></dialog>
-<script src="js/privacy-v88.js?v=104"></script>
+<script src="js/privacy-v88.js?v=111"></script>
 <script defer src="js/action-icons-v101.js?v=105"></script>
 
 

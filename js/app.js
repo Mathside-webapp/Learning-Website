@@ -957,7 +957,7 @@ $('#authForm').addEventListener('submit', async event => {
 
   if (authMode === 'signup') {
     await window.MathsidePrivacy?.getPolicy();
-    if (window.MathsidePrivacy?.ready() && (!$('#msRegistrationTerms')?.checked || !$('#msRegistrationNotice')?.checked)) {
+    if (!$('#msRegistrationTerms')?.checked || !$('#msRegistrationNotice')?.checked) {
       window.MathsidePrivacy.signUpMode(true);
       return toast('Review and acknowledge the Terms and Privacy Notice first.', 'orange');
     }

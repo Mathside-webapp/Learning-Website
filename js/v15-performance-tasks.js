@@ -253,7 +253,12 @@
     return $('input[name="performance_mode"]:checked')?.value || 'individual';
   }
 
+  function legacyTeacherPair() {
+    const task = editingPerformanceTaskId && assignmentById(editingPerformanceTaskId);
+    return Boolean(task?.collaboration_mode === 'pair' && task.grouping_creator === 'teacher');
+  }
   function performanceGroupingCreator() {
+    if (performanceMode() === 'pair' && !legacyTeacherPair()) return 'students';
     return $('input[name="grouping_creator"]:checked')?.value || 'teacher';
   }
 
@@ -266,9 +271,15 @@
     const mode = performanceMode();
     const grouped = mode !== 'individual';
     if (mode === 'class') { const teacherRadio = $('input[name="grouping_creator"][value="teacher"]'); if (teacherRadio) teacherRadio.checked = true; }
+    const studentPair = mode === 'pair' && !legacyTeacherPair();
+    if (studentPair) {
+      const studentRadio = $('input[name="grouping_creator"][value="students"]');
+      if (studentRadio) studentRadio.checked = true;
+    }
+    const pairHelp = $('#performancePairHelp'); if (pairHelp) pairHelp.hidden = !studentPair;
     const creator = performanceGroupingCreator();
     const help = $('#performanceClassHelp'); if (help) help.hidden = mode !== 'class';
-    const creatorRow = $('#performanceGroupingOptions .performance-creator-options')?.parentElement; if (creatorRow) creatorRow.hidden = mode === 'class';
+    const creatorRow = $('#performanceGroupingOptions .performance-creator-options')?.parentElement; if (creatorRow) creatorRow.hidden = mode === 'class' || studentPair;
     const shuffle = $('#reshufflePerformanceTeamsBtn'); if (shuffle) shuffle.hidden = mode === 'class';
     const generate = $('#generatePerformanceTeamsBtn'); if (generate) generate.hidden = mode === 'class';
     const importRow = $('#performanceGroupingOptions .performance-import-groups-row'); if (importRow) importRow.hidden = mode === 'class';
@@ -1372,7 +1383,7 @@
         const creatorLabel = (task.grouping_creator || 'teacher') === 'teacher' ? 'Teacher-created groups' : 'Student-created groups';
         return `<section class="performance-formed-team-section" data-team-manager-assignment="${esc(task.id)}"><div class="performance-formed-team-section-head"><div><b>${esc(section?.name || 'Class')}</b><small>Grade ${esc(section?.grade_level || '')} · ${esc(creatorLabel)}</small></div><span>${groups.length} team${groups.length===1?'':'s'} formed</span></div>${groups.length ? `<div class="performance-formed-team-grid">${groups.map(group => {
           const members = Array.isArray(group.members) ? group.members : [];
-          return `<article class="performance-formed-team-card"><div class="performance-formed-team-title"><b>${esc(group.name || 'Team')}</b>${group.leader_id ? '<span>Leader selected</span>' : '<span class="needs-leader">Needs leader</span>'}</div><label class="performance-leader-picker"><span>Team leader</span><select data-student-team-leader-select data-assignment-id="${esc(task.id)}" data-group-id="${esc(group.id)}"><option value="">Choose leader</option>${members.map(member => `<option value="${esc(member.id)}" ${member.id===group.leader_id?'selected':''}>${esc(member.display_name || 'Student')}</option>`).join('')}</select></label><div class="performance-team-members">${members.map(member => `<span>${member.id===group.leader_id?'<strong>Leader</strong> ':''}${esc(member.display_name || 'Student')}</span>`).join('')}</div></article>`;
+          return `<article class="performance-formed-team-card"><div class="performance-formed-team-title"><b>${esc(group.name || 'Team')}</b>${group.leader_id ? '<span>Leader selected</span>' : '<span class="needs-leader">Needs leader</span>'}</div><label class="performance-leader-picker"><span>Team leader</span><select ${task.collaboration_mode === 'pair' && task.grouping_creator === 'students' && group.leader_id ? 'disabled' : ''} data-student-team-leader-select data-assignment-id="${esc(task.id)}" data-group-id="${esc(group.id)}"><option value="">Choose leader</option>${members.map(member => `<option value="${esc(member.id)}" ${member.id===group.leader_id?'selected':''}>${esc(member.display_name || 'Student')}</option>`).join('')}</select></label><div class="performance-team-members">${members.map(member => `<span>${member.id===group.leader_id?'<strong>Leader</strong> ':''}${esc(member.display_name || 'Student')}</span>`).join('')}</div></article>`;
         }).join('')}</div>` : '<p class="muted performance-no-formed-teams">No teams have been formed in this class yet.</p>'}${ungrouped.length ? `<div class="performance-ungrouped-students"><b>Still without a team</b><span>${ungrouped.map(student => esc(student.display_name || 'Student')).join(', ')}</span></div>` : ''}</section>`;
       }).join('')}<div class="performance-team-manager-actions"><button type="button" class="btn btn-orange" data-save-student-team-leaders>Save team leaders</button></div>`;
     } catch (error) {
@@ -1699,6 +1710,13 @@
     if (!box) return;
     box.hidden = false;
     box.innerHTML = '<p class="muted">Loading classmates…</p>';
+    if (a.collaboration_mode === 'pair' && a.grouping_creator === 'students') {
+      const result = await db.rpc('mathside_pair_candidates', {p_assignment_id:a.id});
+      if (result.error) throw result.error;
+      const peers = Array.isArray(result.data) ? result.data : [];
+      box.innerHTML = `<div class="performance-team-builder-head"><h3>Choose your partner</h3><p>Choose one classmate. Submitting your output marks both of you as submitted.</p></div><div class="performance-peer-list">${peers.length ? peers.map(peer => `<label><input type="radio" name="performance_pair_partner" value="${esc(peer.id)}"><span>${esc(peer.display_name)}</span></label>`).join('') : '<p class="muted">No unsubmitted classmates are available. Contact your teacher if you need a partner.</p>'}</div>`;
+      return;
+    }
     const result = await db.rpc('mathside_get_available_groupmates', { p_assignment_id:a.id });
     if (result.error) throw result.error;
     const data = result.data || {};
@@ -1954,13 +1972,14 @@
 
     let team = null;
     const mode = a.collaboration_mode || 'individual';
+    const studentPair = mode === 'pair' && a.grouping_creator === 'students';
     if (mode !== 'individual') {
       try { team = await getPerformanceTeamInfo(a.id); }
       catch (error) { return toast(friendlyErrorMessage(error, 'Could not load your team.'), 'orange'); }
       if (!team?.group) {
         if ((a.grouping_creator || 'teacher') === 'students') {
-          if (form) form.hidden = true;
-          await renderStudentTeamBuilder(a);
+          if (form) form.hidden = !studentPair;
+          try { await renderStudentTeamBuilder(a); } catch (error) { return toast(friendlyErrorMessage(error, 'Could not load available classmates.'), 'orange'); }
         } else {
           if (form) form.hidden = true;
           if (teamPanel) {
@@ -1979,14 +1998,14 @@
           teamPanel.innerHTML = `<p class="eyebrow">${mode === 'class' ? 'YOUR CLASS PROJECT' : 'YOUR TEAM'}</p><h3>${esc(team.group.name || collaborationLabel(a))}</h3><ul class="performance-team-member-list">${renderTeamMembers(team)}</ul>${leaderMessage}`;
         }
         if (!team.is_leader && form) form.hidden = true;
-        if (team.is_leader) await renderLeaderParticipationRatings(a, team);
+        if (team.is_leader && !studentPair) await renderLeaderParticipationRatings(a, team);
       }
     }
 
     const existing = submissionFor(a.id), oldPaths = submissionOutputPaths(existing);
     $('#performanceOutputImages').value = '';
     const submitBtn = $('#performanceSubmitForm button[type="submit"]');
-    const allowed = a.status !== 'archived' && (!existing || existing.resubmit_allowed) && (mode === 'individual' || Boolean(team?.is_leader));
+    const allowed = a.status !== 'archived' && (!existing || existing.resubmit_allowed) && (mode === 'individual' || Boolean(team?.is_leader) || (studentPair && !team?.group && Boolean($('input[name="performance_pair_partner"]'))));
     if (submitBtn) {
       submitBtn.disabled = !allowed;
       submitBtn.textContent = a.status === 'archived' ? 'Archived' : existing && !existing.resubmit_allowed ? 'Waiting for teacher approval' : 'Submit performance task';
@@ -2017,6 +2036,12 @@
     const existing = submissionFor(a.id);
     if (a.status === 'archived') return toast('This performance task has been archived.', 'orange');
     if (existing && !existing.resubmit_allowed) return toast('Your teacher must allow another attempt before you can resubmit.', 'orange');
+    const studentPair = a.collaboration_mode === 'pair' && a.grouping_creator === 'students';
+    const partnerId = $('input[name="performance_pair_partner"]:checked')?.value || null;
+    if (studentPair && !existing && !partnerId) {
+      const team = await getPerformanceTeamInfo(a.id).catch(() => null);
+      if (!team?.is_leader) return toast('Choose an available partner before submitting.', 'orange');
+    }
     const files = [...($('#performanceOutputImages')?.files || [])];
     const classVideoUrl = a.collaboration_mode === 'class' ? String($('#performanceClassVideoUrl')?.value || '').trim() : '';
     const classProjectUrl = a.collaboration_mode === 'class' ? String($('#performanceClassProjectUrl')?.value || '').trim() : '';
@@ -2033,13 +2058,13 @@
       if (explanation) files.unshift(await window.MathsideAnswers.outputImage(explanation));
       const newPaths = await StudentUI.submitFiles(files);
       await withLoading('Submitting performance task…','Saving your output.', async () => {
-        if ((a.collaboration_mode || 'individual') !== 'individual') {
+        if (!studentPair && (a.collaboration_mode || 'individual') !== 'individual') {
           const team = await getPerformanceTeamInfo(a.id);
           if (!team?.is_leader) throw new Error('Only the assigned leader can submit this output.');
           await saveLeaderParticipationRatings(a, team);
         }
         StudentUI.pendingRecord();
-        const { error } = await db.rpc('mathside_submit_work', { p_assignment_id:a.id, p_answers:[], p_proof_paths:newPaths });
+        const { error } = studentPair ? await db.rpc('mathside_submit_pair', {p_assignment_id:a.id,p_partner_id:partnerId,p_proof_paths:newPaths}) : await db.rpc('mathside_submit_work', { p_assignment_id:a.id, p_answers:[], p_proof_paths:newPaths });
         if (error) {StudentUI.rejected(error);throw error;}
         submittedToServer = true;
         await StudentUI.recorded();
@@ -2055,7 +2080,7 @@
       window.MathsideActionButton.reset(submitBtn);
     }
     closeDialog('performanceSubmitModal');
-    StudentUI.success(classLinksWarning ? 'Your project was submitted. Optional links could not be confirmed. Please contact your teacher.' : 'Your performance task has been submitted.');
+    StudentUI.success(classLinksWarning ? 'Your project was submitted. Optional links could not be confirmed. Please contact your teacher.' : studentPair ? 'Your pair output was submitted for both partners.' : 'Your performance task has been submitted.');
     // Previous attempts remain retained in private storage.
     refreshStudent().then(()=>showStudentPanel('performance')).catch(()=>toast('Your project was recorded. Refresh to see its status.','orange','Refresh needed'));
   });
