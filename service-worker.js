@@ -3,14 +3,14 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v111-pair-and-class';
+const CACHE_NAME = 'mathside-pwa-v112-settings-center';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
   "./privacy.html",
-  "./css/privacy-v88.css?v=91-account",
+  "./css/privacy-v88.css?v=112",
   "./css/privacy-v88.css",
-  "./js/privacy-v88.js?v=111",
+  "./js/privacy-v88.js?v=112",
   "./js/privacy-public-v88.js",
   "./js/photo-management-v82.js?v=83-cleanup",
   "./css/photo-management-v82.css?v=82",

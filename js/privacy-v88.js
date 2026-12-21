@@ -7,14 +7,24 @@ const role=()=>typeof state!=='undefined'?state.profile?.role:null;
 const ready=()=>!!policy?.approved;
 const routes='<a target="_blank" rel="noopener" href="./privacy.html#privacy">Privacy policy</a><a target="_blank" rel="noopener" href="./privacy.html#terms">Terms &amp; conditions</a><a target="_blank" rel="noopener" href="./privacy.html#storage">Storage &amp; cookies</a><a target="_blank" rel="noopener" href="./privacy.html#contact">Privacy contact</a>';
 const dialog=document.createElement('dialog');dialog.className='ms-privacy-dialog ms-privacy';dialog.setAttribute('aria-labelledby','msPrivacyTitle');
-dialog.innerHTML='<div class="ms-privacy-inner"><header class="ms-privacy-head"><div><h2 id="msPrivacyTitle"></h2><p id="msPrivacySubtitle"></p></div><button type="button" id="msPrivacyClose" aria-label="Close privacy center">×</button></header><div id="msPrivacyBody" class="ms-privacy-card"></div><p id="msPrivacyStatus" role="status" class="ms-privacy-status"></p></div>';
+const settingsNav=[['center','Privacy &amp; security','◈'],['notifications','Notifications','<img src="assets/teacher-pixelmatch/icons/charcoal/09-notifications.png" alt="">'],['permissions','Device permissions','☷'],['cookies','Cookies &amp; storage','◉'],['legal','Legal &amp; policies','▤']];
+dialog.innerHTML='<div class="ms-privacy-inner"><header class="ms-settings-top"><div><span class="ms-settings-brand">Mathside</span><strong>Settings</strong></div><button type="button" id="msSettingsClose" aria-label="Close settings">×</button></header><div class="ms-settings-layout"><nav id="msSettingsNav" class="ms-settings-nav" aria-label="Settings categories">'+settingsNav.map(([id,name,icon])=>'<button type="button" data-privacy-action="'+id+'" data-settings-nav="'+id+'"><span aria-hidden="true" class="ms-settings-icon">'+icon+'</span><span>'+name+'</span><span class="ms-settings-chevron" aria-hidden="true">›</span></button>').join('')+'</nav><section class="ms-settings-content"><button type="button" id="msSettingsBack" class="ms-settings-back">‹ All settings</button><header class="ms-privacy-head"><div><h2 id="msPrivacyTitle"></h2><p id="msPrivacySubtitle"></p></div><button type="button" id="msPrivacyClose" aria-label="Close privacy notice">×</button></header><div id="msPrivacyBody" class="ms-privacy-card"></div><p id="msPrivacyStatus" role="status" class="ms-privacy-status"></p></section></div></div>';
 document.body.append(dialog);
 const body=by('msPrivacyBody'), status=by('msPrivacyStatus');
 const setStatus=s=>status.textContent=s;
-const open=(title,sub,html,mode)=>{currentMode=mode;by('msPrivacyTitle').textContent=title;by('msPrivacySubtitle').textContent=sub;body.innerHTML=html;setStatus('');if(!dialog.open)dialog.showModal()};
-by('msPrivacyClose').onclick=()=>dialog.close();
+const open=(title,sub,html,mode)=>{
+ currentMode=mode;const isSettings=!['notice','notice-info'].includes(mode);
+ dialog.classList.toggle('ms-settings-dialog',isSettings);dialog.classList.remove('ms-settings-mobile-menu');
+ const selected=['request','history','teacher'].includes(mode)?'center':mode;
+ by('msSettingsNav').querySelectorAll('[data-settings-nav]').forEach(b=>{if(b.dataset.settingsNav===selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ by('msPrivacyTitle').textContent=title;by('msPrivacySubtitle').textContent=sub;body.innerHTML=html;setStatus('');
+ if(!dialog.open)dialog.showModal();
+};
+by('msPrivacyClose').onclick=by('msSettingsClose').onclick=()=>dialog.close();
+by('msSettingsBack').onclick=()=>{dialog.classList.add('ms-settings-mobile-menu');by('msSettingsNav').querySelector('[aria-current]')?.focus()};
 dialog.addEventListener('close',()=>{currentMode='';body.replaceChildren();setStatus('')});
-const row=(title,copy,action,label)=>'<div class="ms-privacy-row"><div><strong>'+title+'</strong><p>'+copy+'</p></div><button type="button" data-privacy-action="'+action+'">'+label+'</button></div>';
+const row=(title,copy,action,label)=>'<button type="button" class="ms-settings-row" data-privacy-action="'+action+'"><span class="ms-settings-icon" aria-hidden="true">'+({policy:'▤',cookies:'◉',permissions:'☷',requests:'↗',deletion:'×',history:'◷',teacher:'◈',photos:'▣',archive:'▤',profile:'○',legal:'▤',notifications:'<img src="assets/teacher-pixelmatch/icons/charcoal/09-notifications.png" alt="">',contact:'✉',terms:'▤',storage:'◉',deletionPolicy:'▤'}[action]||'◈')+'</span><span class="ms-settings-copy"><strong>'+title+'</strong><small>'+copy+'</small></span><span class="ms-settings-chevron" aria-hidden="true">›</span></button>';
+const group=(title,html)=>'<section class="ms-settings-group"><h3>'+title+'</h3><div class="ms-settings-list">'+html+'</div></section>';
 async function getPolicy(){
  if(policyFetch)return policyFetch;
  policyFetch=(async()=>{try{
@@ -28,28 +38,41 @@ function signUpMode(signup){
  const box=by('msPrivacySignup');if(!box)return;
  box.hidden=!signup;
  box.querySelectorAll('input').forEach(el=>{el.required=signup;el.disabled=false;if(!signup)el.checked=false});
- by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Confirm that you have read both documents. Formal acceptance will be requested after school review.';
+ by('msPrivacySignupNote').textContent=ready()?'Only add learners and materials you are authorized to manage.':'Read both documents before creating your account. Formal acknowledgment is recorded when that feature is activated.';
 }
 async function showCenter(){
  if(!identity())return;
- open('Privacy & security','Manage your data and device permissions.',
- row('Privacy policy','Read how your information is used.','policy','Open')+row('Cookie preferences','Manage essential browser storage.','cookies','Manage')+
- row('Device permissions','Notifications, camera and file access.','permissions','Manage')+
- row('Access or correct my information','Request a copy or report a correction.','requests','Request')+
- row('Account deletion','Review consequences and request deletion.','deletion','Request')+
- row('My privacy requests','Review receipts and request status.','history','View')+
- (role()==='teacher'?row('Student privacy and storage','Review data retention and safe handling.','teacher','Open'):'')+
- '<p class="ms-policy-links">'+routes+'</p>','center');
+ open('Privacy & security','Manage your personal information and account privacy.',
+ group('Your information',row('Privacy policy','How Mathside uses your information.','policy','Open')+row('Access or correct information','Request a copy or report a correction.','requests','Request')+row('My privacy requests','Review your request history.','history','View'))+
+ group('Account management',row('Account deletion','Review what happens when you request deletion.','deletion','Request'))+
+ group('Help and support',row('Privacy contact','Contact Mathside for privacy assistance.','contact','Open')+(role()==='teacher'?row('Student privacy and storage','Review responsible handling and retention.','teacher','Open'):'')),'center');
  await getPolicy();
+}
+function showDevicePermissions(){
+ if(!identity())return;
+ open('Device permissions','See when Mathside needs access to your device.',
+ group('Permissions',row('Notifications','Manage alerts on this device.','notifications','Manage')+
+ '<div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">▣</span><span class="ms-settings-copy"><strong>Camera</strong><small>Requested when you take a solution or profile photo.</small></span><span class="ms-settings-pill">As needed</span></div><div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">▤</span><span class="ms-settings-copy"><strong>Photos &amp; files</strong><small>Mathside receives files you choose to upload.</small></span><span class="ms-settings-pill">As needed</span></div>')+
+ '<p class="ms-settings-hint">Change blocked permissions in your browser or device settings. Mathside cannot override device permissions.</p>','permissions');
+}
+function showSettingsCookies(){
+ if(!identity())return;
+ open('Cookies & storage','Manage essential browser and app storage.',
+ group('Storage preferences','<div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">✓</span><span class="ms-settings-copy"><strong>Essential storage</strong><small>Required for login, drafts, settings and reliability.</small></span><span class="ms-settings-pill on">Always active</span></div><div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">◉</span><span class="ms-settings-copy"><strong>Optional tracking</strong><small>No optional advertising or analytics cookies are in use.</small></span><span class="ms-settings-pill">Not used</span></div>'+row('Cookie preferences','Review and save preferences on this browser.','cookieDialog','Manage')+row('Storage notice','Read the full storage and retention notice.','storage','Open'))+
+ '<p class="ms-settings-hint">Clearing browser data can sign you out and remove unsynced work. Save your work first.</p>','cookies');
+}
+function showLegal(){
+ if(!identity())return;
+ open('Legal & policies','Read the Mathside documents.',
+ group('Documents',row('Terms & conditions','Rules for using Mathside.','terms','Read')+row('Privacy policy','What we collect and why.','policy','Read')+row('Cookies and retention','Browser storage and record handling.','storage','Read')+row('Account deletion and data requests','Your rights and request process.','deletionPolicy','Read')+row('Privacy contact','How to get help.','contact','Read')),'legal');
 }
 async function showPermissions(){
  if(!identity())return;
- open('Notification settings','Manage phone alerts on this device.',
- '<div class="ms-privacy-row"><div><strong>Phone notifications</strong><p id="msPrivacyPushState" role="status">Checking…</p></div><button type="button" id="msPrivacyPush" disabled>Enable</button></div>'+
- '<div class="ms-privacy-actions"><button type="button" id="msPrivacyRepair" hidden>Repair and retry</button><button type="button" id="msPrivacyTest" hidden>Send test alert</button></div>'+
- '<div class="ms-privacy-row"><div><strong>Camera and files</strong><p>Access is requested when you upload a photo or take a picture. Change permissions in your device or browser settings.</p></div></div><p class="ms-privacy-note">In-app notifications remain available even when phone alerts are off.</p><button type="button" data-privacy-action="center">Back</button>','permissions');
- const uid=identity(),button=by('msPrivacyPush'),retry=by('msPrivacyRepair'),message=by('msPrivacyPushState'),test=by('msPrivacyTest'),api=window.MathsidePush;
- const active=()=>currentMode==='permissions'&&uid===identity()&&by('msPrivacyPush')===button;
+ open('Notifications','Choose how Mathside alerts you on this device.',
+ group('On this device','<div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true"><img src="assets/teacher-pixelmatch/icons/charcoal/09-notifications.png" alt=""></span><span class="ms-settings-copy"><strong>Push notifications</strong><small id="msPrivacyPushState" role="status">Checking device registration…</small></span><button type="button" class="ms-settings-switch" role="switch" aria-label="Push notifications" aria-checked="false" id="msPrivacyPush" disabled><span aria-hidden="true"></span></button></div><div class="ms-privacy-actions ms-settings-repair"><button type="button" id="msPrivacyRepair" hidden>Repair and retry</button></div>')+
+ group('In Mathside','<div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">✓</span><span class="ms-settings-copy"><strong>In-app notifications</strong><small>Available in your notification inbox even when push alerts are off.</small></span><span class="ms-settings-pill on">Always on</span></div>'),'notifications');
+ const uid=identity(),button=by('msPrivacyPush'),retry=by('msPrivacyRepair'),message=by('msPrivacyPushState'),api=window.MathsidePush;
+ const active=()=>currentMode==='notifications'&&uid===identity()&&by('msPrivacyPush')===button;
  let running=false;
  const act=async(fn)=>{if(running||!active())return;running=true;button.disabled=retry.disabled=true;message.textContent='Updating…';try{const ok=await fn();if(active())setStatus(ok?'Notification settings updated.':'Could not complete the change. Check the status below.')}catch{if(active())setStatus('Could not complete the change. Try again when connected.')}finally{running=false;if(active())await render()}};
  const render=async()=>{
@@ -57,21 +80,22 @@ async function showPermissions(){
   if(!active())return;
   const diagnostic=api?.getDiagnostic?.(),supported=info?.supported??(unreachable&&!!api);
   message.textContent=info?.enabled?'Enabled on this device.':info?.permission==='denied'?'Blocked in device/browser settings.':!supported?'Unsupported on this device. Use a compatible browser or iOS home-screen app.':diagnostic?.explanation||(info?.consent==='allowed'?'Permission granted; syncing device registration.':unreachable?'Unable to check phone alerts. Try repairing while connected.':'Not enabled on this device.');
-  button.textContent=info?.enabled?'Turn off':'Enable';button.disabled=running||!supported||info?.permission==='denied'||unreachable;
+  button.setAttribute('aria-checked',String(Boolean(info?.enabled)));button.disabled=running||!supported||info?.permission==='denied'||unreachable;
   retry.hidden=!supported||info?.enabled||info?.permission==='denied'||(!diagnostic&&!unreachable);retry.disabled=running;
   button.onclick=()=>act(()=>info?.enabled?api.disable():api.enable({quiet:true}));
   retry.onclick=()=>act(()=>api.enable({quiet:true,repair:true}));
-  if(test){test.hidden=!info?.enabled;test.disabled=running;test.onclick=async()=>{if(running||!active())return;test.disabled=true;try{await api.sendTest();if(active())setStatus('Test accepted by your phone’s push provider. Check the notification shade.')}catch(e){if(active())setStatus(e.message||'Test failed.')}finally{if(active())test.disabled=false}};}
+
  };
  (async()=>{try{await api?.syncExistingSubscription?.()}catch{}await render()})();
 }
+const studentNoticeContent=()=>'<div class="ms-student-notice-list"><div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">☷</span><span class="ms-settings-copy"><strong>What we use</strong><small>Your account, class, answers and scores.</small></span></div><div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">◈</span><span class="ms-settings-copy"><strong>Who can see your work</strong><small>Your authorized teacher and others who need access for legitimate educational duties.</small></span></div><div class="ms-settings-static"><span class="ms-settings-icon" aria-hidden="true">?</span><span class="ms-settings-copy"><strong>Need help?</strong><small>Ask your teacher or parent if you have questions about your information.</small></span></div></div><p><a href="./privacy.html#privacy">Read the full privacy policy</a></p>';
 const options=[['access','Access or copy'],['correction','Correction'],['restriction','Objection or restriction'],['erasure','Erasure or blocking'],['withdrawal','Withdraw optional consent'],['account_deletion','Account deletion']];
 async function requests(deletion=false){
- open(deletion?'Request account deletion':'Data request','Your school must verify your request before taking action.',
- '<p class="ms-privacy-note">'+(deletion?'Deleting your account may remove access to activities and feedback. Some school records may need to be kept. You will be informed before a verified deletion is completed.':'Choose the type of request. Do not include sensitive information. Your privacy representative will follow up through approved channels.')+'</p><form id="msPrivacyRequestForm"><label>Request type<select id="msPrivacyKind">'+options.map(([v,l])=>'<option value="'+v+'"'+(deletion&&v==='account_deletion'?' selected':'')+'>'+l+'</option>').join('')+'</select></label><p><label class="ms-policy-agreement"><input type="checkbox" required> I understand that my identity must be verified before action is taken.</label></p><div class="ms-privacy-actions"><button type="button" data-privacy-action="center">Back</button><button type="submit" class="ms-primary" id="msPrivacySend" disabled>Send request</button></div></form>','request');
+ open(deletion?'Request account deletion':'Data request','Your identity must be verified before a request is processed.',
+ '<p class="ms-privacy-note">'+(deletion?'Deleting your account may remove access to activities and feedback. Some school records may need to be kept. You will be informed before a verified deletion is completed.':'Choose the type of request. Do not include sensitive information. Mathside privacy support or the responsible teacher will follow up securely.')+'</p><form id="msPrivacyRequestForm"><label>Request type<select id="msPrivacyKind">'+options.map(([v,l])=>'<option value="'+v+'"'+(deletion&&v==='account_deletion'?' selected':'')+'>'+l+'</option>').join('')+'</select></label><p><label class="ms-policy-agreement"><input type="checkbox" required> I understand that my identity must be verified before action is taken.</label></p><div class="ms-privacy-actions"><button type="button" data-privacy-action="center">Back</button><button type="submit" class="ms-primary" id="msPrivacySend" disabled>Send request</button></div></form>','request');
  await getPolicy();if(currentMode!=='request')return;
  const send=by('msPrivacySend');send.disabled=!ready();
- if(!ready()){setStatus('Online request processing is not activated yet. Use the email link or contact your school privacy representative. Do not include sensitive student information in your initial message.');const a=document.createElement('a');a.href='mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request';a.textContent='Email Mathside privacy support';body.append(a);}
+ if(!ready()){setStatus('Online request processing is not activated yet. Use the email link or contact Mathside privacy support or the responsible educator. Do not include sensitive student information in your initial message.');const a=document.createElement('a');a.href='mailto:learningmathside@gmail.com?subject=Mathside%20privacy%20request';a.textContent='Email Mathside privacy support';body.append(a);}
  by('msPrivacyRequestForm').onsubmit=async e=>{e.preventDefault();if(busy||!ready()||!identity())return;
  const uid=identity(),kind=by('msPrivacyKind').value;busy=true;send.disabled=true;setStatus('Sending…');
  try{const {data,error}=await client().from('mathside_privacy_requests').insert({request_type:kind}).select('id,status,created_at').single();if(error)throw error;
@@ -92,28 +116,28 @@ async function history(){
  }catch{if(currentMode==='history')setStatus('Could not load requests. No request status has been assumed.')}}
 function teacher(){
  if(role()!=='teacher')return;
- open('Student privacy and storage','Manage records responsibly in your assigned classes.',
- '<div class="ms-privacy-note">Review assessed solution photos before archiving. Existing cleanup permanently removes student solution photos when it succeeds. Answers, scores, feedback and teacher attachments remain. Confirm preservation obligations before archiving or deleting evidence.</div>'+
- row('Student solution photos','Review and delete eligible photos.','photos','Review')+row('Archived activities','View retained assessment records.','archive','Open')+row('Profile photo','Manage your own profile image.','profile','Manage')+row('Privacy requests','Review your requests; refer student requests through the approved school procedure.','history','View')+'<a target="_blank" rel="noopener" href="./privacy.html#retention">Retention guidance</a><button type="button" data-privacy-action="center">Back</button>','teacher')
+ open('Student privacy and storage','Manage student records responsibly in your assigned classes.',
+ '<div class="ms-privacy-note">Review assessed solution photos before archiving. Existing cleanup permanently removes student solution photos when it succeeds. Archiving an activity removes response records and feedback, while preserving recorded Class Record scores and statuses and teacher attachments. Confirm preservation obligations before archiving or deleting evidence.</div>'+
+ row('Student solution photos','Review and delete eligible photos.','photos','Review')+row('Archived activities','View retained assessment records.','archive','Open')+row('Profile photo','Manage your own profile image.','profile','Manage')+row('Privacy requests','Review your requests; refer student requests through the appropriate privacy support process.','history','View')+'<a target="_blank" rel="noopener" href="./privacy.html#retention">Retention guidance</a><button type="button" data-privacy-action="center">Back</button>','teacher')
 }
 async function checkNotice(){
  const uid=identity(),r=role();if(!uid||!r||uid===lastIdentity)return;
  lastIdentity=uid;await getPolicy();if(identity()!==uid)return;
- if(!ready()){if(document.querySelector('dialog[open]')){lastIdentity='';setTimeout(checkNotice,1600);return}const student=r==='student';let seen=false;const key='mathside_notice_v88_'+uid;try{seen=localStorage.getItem(key)==='1'}catch{}if(seen)return;open(student?'Your information at school':'Privacy & terms',student?'Mathside helps you do school activities and see feedback.':'Read the platform privacy notice and terms.','<p>'+(student?'Mathside uses your school account, class, answers and scores so your authorized teachers can review your work. Ask your teacher or parent if you need help.':'Read how Mathside uses information and how to contact privacy support. School-specific approval and formal acceptance remain separate.')+'</p><p class="ms-policy-links">'+routes+'</p><button type="button" class="ms-primary" id="msPrivacyRead">Got it</button>','notice-info');by('msPrivacyRead').onclick=()=>{if(identity()===uid){try{localStorage.setItem(key,'1')}catch{}dialog.close()}};return;}
+ if(!ready()){if(document.querySelector('dialog[open]')){lastIdentity='';setTimeout(checkNotice,1600);return}const student=r==='student';let seen=false;const key='mathside_notice_v88_'+uid;try{seen=localStorage.getItem(key)==='1'}catch{}if(seen)return;open(student?'Your privacy at Mathside':'Privacy & terms',student?'Here is what you need to know as a learner.':'Read the platform privacy notice and terms.',(student?studentNoticeContent():'<p>Read how Mathside uses information and how to contact privacy support. Formal agreement and optional permissions are separate.</p><p class="ms-policy-links">'+routes+'</p>')+'<button type="button" class="ms-primary" id="msPrivacyRead">Got it</button>','notice-info');by('msPrivacyRead').onclick=()=>{if(identity()===uid){try{localStorage.setItem(key,'1')}catch{}dialog.close()}};return;}
  try{
  const {data,error}=await client().from('mathside_privacy_acknowledgments').select('id').eq('user_id',uid).eq('policy_version',policy.policy_version).eq('notice_kind',r==='teacher'?'teacher_agreement':'student_notice').maybeSingle();
  if(error){lastIdentity='';return}if(data||identity()!==uid)return;
  if(document.querySelector('dialog[open]')){lastIdentity='';setTimeout(checkNotice,1600);return}
  const student=r==='student';
- open(student?'Your information at school':'Terms and privacy notice',student?'Mathside helps you do school activities and see feedback.':'Review the current policies for your teaching account.',
- student?'<div class="ms-privacy-row"><div><strong>What we use</strong><p>Your school account, class, answers and scores.</p></div></div><div class="ms-privacy-row"><div><strong>Who can see it</strong><p>Your authorized teacher and staff who need it. Your work and scores are not public.</p></div></div><p>Ask your teacher or parent if you need help. This acknowledgment is not guardian consent.</p><p class="ms-policy-links">'+routes+'</p><button class="ms-primary" type="button" id="msPrivacyAcknowledge">I understand</button>':'<p><label class="ms-policy-agreement"><input type="checkbox" id="msTermsAck"> I have read and agree to the Terms &amp; Conditions.</label></p><p><label class="ms-policy-agreement"><input type="checkbox" id="msNoticeAck"> I have read the Privacy Notice and understand how my information is used.</label></p><p class="ms-policy-links">'+routes+'</p><button class="ms-primary" type="button" id="msPrivacyAcknowledge">Save acknowledgment</button>','notice');
+ open(student?'Your privacy at Mathside':'Terms and privacy notice',student?'Here is what you need to know as a learner.':'Review the current policies for your teaching account.',
+ student?studentNoticeContent()+'<p class="ms-settings-hint">This acknowledgment is not guardian consent.</p><button class="ms-primary" type="button" id="msPrivacyAcknowledge">I understand</button>':'<p><label class="ms-policy-agreement"><input type="checkbox" id="msTermsAck"> I have read and agree to the Terms &amp; Conditions.</label></p><p><label class="ms-policy-agreement"><input type="checkbox" id="msNoticeAck"> I have read the Privacy Notice and understand how my information is used.</label></p><p class="ms-policy-links">'+routes+'</p><button class="ms-primary" type="button" id="msPrivacyAcknowledge">Save acknowledgment</button>','notice');
  by('msPrivacyAcknowledge').onclick=async()=>{const b=by('msPrivacyAcknowledge');if(!student&&(!by('msTermsAck').checked||!by('msNoticeAck').checked)){setStatus('Please review both statements.');return}b.disabled=true;try{
  const {error}=await client().from('mathside_privacy_acknowledgments').insert({policy_version:policy.policy_version,notice_kind:student?'student_notice':'teacher_agreement'});if(error&&error.code!=='23505')throw error;if(uid===identity()&&currentMode==='notice')dialog.close();
  }catch{if(currentMode==='notice'){setStatus('Not recorded. Please try again.');b.disabled=false;lastIdentity=''}}};
  }catch{lastIdentity=''}
 }
 dialog.addEventListener('click',e=>{const b=e.target.closest('[data-privacy-action]');if(!b)return;switch(b.dataset.privacyAction){
- case 'policy':showPolicy('privacy',b);break;case 'cookies':showCookieSettings(b);break;case 'center':showCenter();break;case 'permissions':showPermissions();break;case 'requests':requests();break;case 'deletion':requests(true);break;case 'history':history();break;case 'teacher':teacher();break;
+ case 'policy':showPolicy('privacy',b);break;case 'terms':showPolicy('terms',b);break;case 'contact':showPolicy('contact',b);break;case 'storage':showPolicy('storage',b);break;case 'deletionPolicy':showPolicy('deletion',b);break;case 'cookies':showSettingsCookies();break;case 'cookieDialog':showCookieSettings(b);break;case 'center':showCenter();break;case 'notifications':showPermissions();break;case 'permissions':showDevicePermissions();break;case 'legal':showLegal();break;case 'requests':requests();break;case 'deletion':requests(true);break;case 'history':history();break;case 'teacher':teacher();break;
  case 'photos':dialog.close();if(role()==='teacher'){showTeacherView('submissions');by('view-submissions')?.querySelector('.ms82-launch')?.click()}break;
  case 'archive':dialog.close();if(role()==='teacher')showTeacherView('archive');break;
  case 'profile':dialog.close();by('teacherPhoto')?.click();break;
@@ -153,7 +177,7 @@ function saveCookiePreference(){
 function presentPolicy(title,mode,trigger){
  if(!policyDialog||!policyBody||!policyScroll)return false;
  if(!policyDialog.open)policyTrigger=trigger||document.activeElement;
- policyMode=mode;by('msPolicyTitle').textContent=title;policyBody.replaceChildren();
+ policyMode=mode;by('msPolicyTitle').textContent=title;policyBody.replaceChildren();const nav=by('msPolicyNav');if(nav)nav.hidden=mode!=='policy';
  return true;
 }
 function openPolicyDialog(){
@@ -169,7 +193,7 @@ function showPolicy(section,trigger){
  copy.removeAttribute('id');copy.querySelector('h2')?.remove();
  if(section==='retention'){const heading=copy.querySelector('#retention');if(heading){while(copy.firstChild&&copy.firstChild!==heading)copy.firstChild.remove();heading.remove()}}
  const stamp=policyTemplate.content.querySelector('[data-policy-publication]');if(stamp)policyBody.append(stamp.cloneNode(true));
- policyBody.append(copy);openPolicyDialog();return true;
+ policyBody.append(copy);const nav=by('msPolicyNav');if(nav?.querySelectorAll)nav.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href').endsWith('#'+section))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});openPolicyDialog();return true;
 }
 function showCookieSettings(trigger){
  if(!presentPolicy('Cookie preferences','cookies',trigger))return false;
