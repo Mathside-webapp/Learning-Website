@@ -1,0 +1,12 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p,'utf8'),html=read('index.html'),css=read('css/popups-v119.css'),site=read('js/site-dialogs-v105.js'),student=read('js/student-popups.js');
+const msg=html.match(/<dialog[^>]+id="messageDialog"[\s\S]*?<\/dialog>/)[0];
+assert.equal((msg.match(/id="messageCloseBtn"/g)||[]).length,1);
+assert(msg.indexOf('id="messageCloseBtn"')<msg.indexOf('id="messageTitle"'));
+assert(!msg.includes('modal-actions'));
+assert(css.includes('position:static!important')&&css.includes('min-width:44px!important')&&css.includes('justify-content:space-between!important'));
+assert(site.includes("accept.hidden=mode==='notice'"));
+assert(student.includes('buttons ? "close" : "done"')&&student.includes('d.querySelector(".sp-actions").replaceChildren()'));
+assert(student.includes('button("cancel", "Cancel", null, "muted") + button("submit", "Submit", "check")'));
+for(const p of ['index.html','service-worker.js'])for(const a of ['css/popups-v119.css?v=119','js/site-dialogs-v105.js?v=119','js/student-popups.js?v=119'])assert(read(p).includes(a));
+console.log('PASS V119 single upper-right notice close in reserved header, student confirmation and upload behavior maintained.');

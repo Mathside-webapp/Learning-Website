@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v118-flat-actions';
+const CACHE_NAME = 'mathside-pwa-v119-popup-close';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -12,6 +12,7 @@ const APP_SHELL = [
   "./css/forms-v113.css?v=113",
   "./css/refinements-v117.css?v=117",
   "./css/actions-v118.css?v=118",
+  "./css/popups-v119.css?v=119",
   "./css/privacy-v88.css",
   "./js/privacy-v88.js?v=113",
   "./js/privacy-public-v88.js",
@@ -24,11 +25,11 @@ const APP_SHELL = [
   "./css/notifications.css?v=66",
   "./js/scientific-calculator.js?v=65",
   "./js/answer-workspace.js?v=67",
-  "./js/student-popups.js?v=113",
+  "./js/student-popups.js?v=119",
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=116",
   "./js/student-notebook.js?v=114",
-  "./js/site-dialogs-v105.js?v=105",
+  "./js/site-dialogs-v105.js?v=119",
   "./css/site-dialogs-v105.css?v=105",
   "./js/app.js?v=118",
   "./js/motion-v110.js?v=114",

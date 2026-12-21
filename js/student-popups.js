@@ -100,7 +100,7 @@
     d.className = "sp-window sp-" + kind;
     d.setAttribute("closedby", "none");
     d.setAttribute("aria-label", title);
-    d.innerHTML = `<button type="button" class="sp-close" data-sp="close" aria-label="Close">${icon("x")}</button>
+    d.innerHTML = `<button type="button" class="sp-close" data-sp="${buttons ? "close" : "done"}" aria-label="Close" title="Close">${icon("x")}</button>
  <div class="sp-main">${art(kind, compact)}<h2>${esc(title)}</h2>${description ? `<p>${esc(description)}</p>` : ""}${body}
  <div class="sp-actions ${stack ? "sp-stack" : ""}">${buttons}</div></div>`;
     document.body.append(d);
@@ -138,7 +138,7 @@
       good ? "success" : error ? "error" : "missing",
       heading,
       safe,
-      button("done", good ? "Done" : "Close", good ? "check" : null),
+      "",
       "", false, good || error,
     );
     if (good || error) view.d.classList.add("sp-alert");
@@ -192,7 +192,7 @@
     return (await view.result) === "delete";
   }
   function success(body) {
-    return popup("success", "Submitted successfully!", body, button("done", "Done", "check")).result;
+    return popup("success", "Submitted successfully!", body, "").result;
   }
 
   // Files are kept in IndexedDB, scoped to the account, assignment and attempt.
@@ -475,7 +475,8 @@
       meter.value = 100;
       status.textContent = "Uploaded · 100%";
       d.querySelector("h2").textContent = "Upload complete";
-      d.querySelector(".sp-actions").innerHTML = button("done", "Done", "check");
+      d.querySelector(".sp-actions").replaceChildren();
+      d.querySelector(".sp-close").dataset.sp = "done";
       if (i < n) popupView.finish("next");
       await result;
       return path;

@@ -359,7 +359,7 @@ body {
 <link rel="stylesheet" href="css/action-icons-v101.css?v=115">
 <link rel="stylesheet" href="css/site-dialogs-v105.css?v=105">
 <link rel="stylesheet" href="css/motion-v110.css?v=117">
-<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"></head>
+<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"><link rel="stylesheet" href="css/popups-v119.css?v=119"></head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
 <div class="loading-card">
@@ -1397,13 +1397,13 @@ body {
 </dialog>
 <dialog class="tw-search-dialog" id="twSearchDialog" aria-label="Search Mathside"><div class="tw-search-top"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" id="twSearchInput" placeholder="Search tools, classes, or activities…" aria-label="Search teacher workspace" autocomplete="off"><button type="button" id="twSearchClose" aria-label="Close search">Esc</button></div><div id="twSearchResults" class="tw-search-results" role="listbox"></div><p class="tw-search-foot">Choose a result to open its workspace. <span>↑ ↓ to move · Enter to open</span></p></dialog>
 <!-- PERSISTENT MESSAGE POPUP: closes only when the user clicks Close -->
-<dialog class="modal message-modal" id="messageDialog" closedby="none">
+<dialog class="modal message-modal" id="messageDialog" closedby="none" aria-labelledby="messageTitle" aria-describedby="messageText">
 <div class="modal-box message-box">
-<div aria-hidden="true" class="message-icon" id="messageIcon"></div>
+<div class="ms119-message-head"><div aria-hidden="true" class="message-icon" id="messageIcon"></div><button class="ms119-popup-close" id="messageCloseBtn" type="button" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 <p class="eyebrow" id="messageEyebrow">MATHSIDE</p>
 <h2 id="messageTitle">Message</h2>
 <p class="message-text" id="messageText"></p>
-<div class="modal-actions"><button class="btn btn-orange" id="messageCloseBtn" type="button">Close</button></div>
+
 </div>
 </dialog>
 
@@ -1417,7 +1417,7 @@ body {
 
 <script src="js/student-notebook.js?v=114"></script>
 <script src="js/r2-storage.js?v=118"></script>
-<script src="js/site-dialogs-v105.js?v=105"></script>
+<script src="js/site-dialogs-v105.js?v=119"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=114"></script>
 <script src="js/app.js?v=118"></script>
@@ -1456,7 +1456,7 @@ body {
 <script src="js/photo-management-v82.js?v=118"></script>
 <script src="js/scientific-calculator.js?v=65"></script>
 <script src="js/answer-workspace.js?v=67"></script>
-<script src="js/student-popups.js?v=113"></script>
+<script src="js/student-popups.js?v=119"></script>
 <template id="msPolicyContent"><p class="ms-privacy-note" data-policy-publication>Platform privacy notice and terms of use · Updated 21 December 2026. Mathside supports teacher-managed mathematics learning and assessment.</p><article id="privacy"><h2>Privacy Policy</h2><h3>Who we are</h3><p>Mathside supports authorized mathematics assessment through the website and installed application. Responsible organization: <span data-policy-controller>The teacher or responsible education organization determines the purpose and handling of learner records according to its role and applicable requirements.</span>. Privacy contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>.</p>
 <h3>Information we process</h3><p>Teacher identity and contact details; learner identity, school (when applicable), grade, section and optional learner reference number; login/session data; answers, submissions, solution images, scores, feedback, notes, optional profile photos, notification preferences and technical information needed for operation.</p>
 <h3>Why and how we use information</h3><p>We use information to secure accounts, organize classes, assign and submit work, review assessments, communicate reminders and troubleshoot. Educational records are not intended for unrelated advertising or research. Research participation must be separately approved and voluntary. Teachers are responsible for using learner information only for authorized educational purposes and for ensuring that the applicable requirements for processing it are met. Educational records, including sensitive information, remain protected under Philippine privacy law.</p>
