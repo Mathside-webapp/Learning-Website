@@ -305,8 +305,9 @@
           by("awLength").textContent = by("awText").value.length + " / 500";
           ratings().forEach((el) => {
             const v = draft.ratings[el.dataset.participationMember];
-            if (v) el.value = v;
+            if (v && /^[1-5]$/.test(String(v))) el.value = v;
           });
+          window.MathsideParticipation?.refresh();
         } else MathsideV10.applyDraftAnswers(task, draft.answers);
         if (draft.files.length) MathsideAnswers.setFiles(d, draft.files);
         draftStatus("Draft restored on this device.", true);

@@ -14,5 +14,5 @@ for(const handler of ['confirmArchiveClassBtn','confirmArchiveAssignmentBtn']){
  const body=classes.slice(classes.indexOf("$('#"+handler+"')?.addEventListener"),classes.indexOf('\n  });',classes.indexOf("$('#"+handler+"')?.addEventListener")));
  assert(body.includes('await'));assert(!/exportClassRecord|downloadClassRecord|downloadPreparedClassRecord/.test(body));
 }
-for(const asset of ['js/app.js?v=111','js/privacy-v88.js?v=112','js/v15-performance-tasks.js?v=111','js/v12-archive-features.js?v=111']){assert(html.includes(asset));assert(sw.includes(asset));}
+for(const asset of ['js/app.js?v=111','js/privacy-v88.js?v=113','js/v15-performance-tasks.js?v=113','js/v12-archive-features.js?v=111']){assert(html.includes(asset));assert(sw.includes(asset));}
 console.log('PASS V111 registration, pair atomicity contract, shared status, safe account choice, no auto-export, and cache wiring.');

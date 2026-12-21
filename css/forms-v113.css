@@ -1,0 +1,61 @@
+/* V113: consistent native checkbox alignment and outline privacy icons. */
+body label:has(>input[type="checkbox"]):not([hidden]):not(.roster-check):not(.assignment-select-check):not(:has(>input#toggleAuthPassword)){
+ display:flex!important;align-items:flex-start!important;gap:10px!important;line-height:1.5;cursor:pointer;min-width:0
+}
+body label:has(>input[type="checkbox"]):not([hidden])>input[type="checkbox"]:not([hidden]){
+ appearance:auto!important;box-sizing:border-box!important;flex:0 0 19px!important;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;max-width:19px!important;max-height:19px!important;padding:0!important;margin:2px 0 0!important;align-self:flex-start!important;transform:none!important;accent-color:#e5650a;cursor:pointer;vertical-align:top
+}
+body label:has(>input[type="checkbox"])>span{min-width:0;overflow-wrap:anywhere}
+body label:has(>input[type="checkbox"]:disabled){cursor:default}
+body label:has(>input[type="checkbox"]:focus-visible){outline:2px solid #e5650a;outline-offset:4px;border-radius:5px}
+body label.roster-check,body label.assignment-select-check,body label.manual-answer-check{align-items:center!important}
+body label.roster-check>input[type="checkbox"],body label.assignment-select-check>input[type="checkbox"],body label.manual-answer-check>input[type="checkbox"]{margin:0!important;align-self:center!important}
+#msPrivacySignup label,.ms-privacy label.ms-policy-agreement{display:flex!important;align-items:flex-start!important;gap:10px!important;line-height:1.5!important;text-align:left}
+#msPrivacySignup label>span,.ms-privacy label.ms-policy-agreement>span{flex:1;line-height:1.5}
+.ms-privacy label.ms-policy-agreement{padding:10px 0;margin:0!important}
+.ms-settings-icon svg{display:block;width:21px;height:21px;flex:none}
+.ms-settings-chevron svg{display:block;width:18px;height:18px;stroke-width:1.7}
+.ms-settings-nav .ms-settings-icon{color:#54483c}
+.ms-settings-nav button[aria-current="page"] .ms-settings-icon{color:#b94b0a}
+.ms-settings-nav button[aria-current="page"]{box-shadow:inset 3px 0 #e66a13}
+.ms-settings-row .ms-settings-icon,.ms-settings-static .ms-settings-icon{background:#fff0df;color:#b94b0a}
+.ms-settings-list .ms-settings-row{transition:background .18s ease,box-shadow .18s ease}
+.ms-settings-list .ms-settings-row:active{background:#fff1e1}
+
+/* Participation rating: explicit levels, one choice per member, no score defaults. */
+#performanceParticipationRatings .ms113-rating-head{margin-bottom:12px}
+#performanceParticipationRatings .ms113-rating-head h3{font-size:20px;margin:0 0 6px}
+#performanceParticipationRatings .ms113-rating-head p{font-size:13px;line-height:1.5;margin:0;color:#6d6257}
+.ms113-rating-progress{display:flex;align-items:center;gap:12px;margin-top:13px}
+.ms113-rating-progress strong{font-size:13px;white-space:nowrap}
+.ms113-rating-progress progress{flex:1;width:100%;height:9px;accent-color:#e9680d}
+.ms113-rubric{border:1px solid #e8d8c6;background:#fffcf7;border-radius:12px;margin:12px 0 14px;padding:12px 13px}
+.ms113-rubric summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:700;font-size:14px}
+.ms113-rubric summary span{font-size:12px;color:#8d532c}
+.ms113-rubric-levels{display:grid;gap:0;margin-top:10px}
+.ms113-rubric-levels>div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:9px;border-top:1px solid #eee2d5;padding:9px 0}
+.ms113-level-number{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#ffecd7;color:#9b4107}
+.ms113-rubric-levels strong{display:block;font-size:13px}.ms113-rubric-levels small{display:block;font-size:12px;line-height:1.4;color:#73675e}
+.ms113-rubric p{font-size:12px;line-height:1.45;color:#6a5748;margin:9px 0 0}
+.ms113-deduction{font-size:11px;white-space:nowrap;color:#745643;font-weight:600}
+.ms113-rating-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px;margin:12px 0}
+.ms113-rating-tools input[type="search"]{flex:1 1 140px;min-width:0;min-height:40px}
+.ms113-rating-tools label{flex:none;font-size:12px}
+#performanceParticipationRatings .ms113-rating-list{display:grid!important;grid-template-columns:1fr;gap:12px!important;max-height:none!important;overflow:visible!important;padding:0!important}
+.ms113-rating-member{min-width:0;margin:0;padding:10px 12px 12px;border:1px solid #ead9c9;border-radius:12px;background:white}
+.ms113-rating-member[hidden],.ms113-rating-member select[hidden]{display:none!important}
+.ms113-rating-member legend{font-size:14px;font-weight:750;padding:0 4px;color:#362a21;max-width:100%;overflow-wrap:anywhere}
+.ms113-rating-summary{font-size:12px;font-weight:600;color:#766e65;margin:0 0 9px;min-height:18px}
+.ms113-rating-summary[data-rated=yes]{color:#9a450f}
+.ms113-rating-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#performanceParticipationRatings .ms113-choice{position:relative;display:block!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;min-width:0;text-align:center}
+.ms113-choice input[type="radio"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.ms113-choice span{display:grid;place-items:center;min-height:43px;border:1px solid #ddcbb9;border-radius:8px;background:#fff;font-size:15px;font-weight:800;color:#644b35;transition:background .15s,border-color .15s}
+.ms113-choice input:checked+span{background:#ee6d13;border-color:#ee6d13;color:white}
+.ms113-choice input:focus-visible+span{outline:3px solid #9a4710;outline-offset:2px}
+.ms113-choice input:disabled+span{opacity:.7;cursor:default}
+.ms113-rating-notice{border-radius:9px;background:#fff0df;padding:10px 12px;color:#74491f;font-size:13px;line-height:1.4;margin:10px 0}
+.ms113-rating-notice[hidden]{display:none!important}
+@media(min-width:760px){#performanceParticipationRatings .ms113-rating-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ms113-rubric{padding:9px}.ms113-rubric-levels>div{grid-template-columns:25px minmax(0,1fr) auto;gap:6px}.ms113-rating-member{padding:8px 10px 10px}.ms113-rating-choices{gap:5px}}
+@media(prefers-reduced-motion:reduce){.ms113-choice span,.ms-settings-list .ms-settings-row{transition:none}}

@@ -1726,34 +1726,76 @@
     box.innerHTML = `<div class="performance-team-builder-head"><p class="eyebrow">CREATE YOUR ${a.collaboration_mode === 'pair' ? 'PAIR' : 'GROUP'}</p><h3>Choose your teammate${a.collaboration_mode === 'pair' ? '' : 's'}</h3><p>Select ${a.collaboration_mode === 'pair' ? 'one classmate' : `up to ${need} classmates`} to form your team. Your teacher will choose the team leader after the team is created.</p></div>${peers.length ? `<div class="performance-peer-list">${peers.map(peer => `<label><input type="checkbox" name="performance_peer" value="${esc(peer.id)}"><span>${esc(peer.display_name)}</span></label>`).join('')}</div><button type="button" class="btn btn-orange" data-create-performance-team data-max-members="${maxMembers}">Create team</button>` : '<p class="muted">No classmates are currently available to form a team.</p>'}`;
   }
 
+  // Keep the existing 1–5 rubric and server payload, but explain each level.
+  const participationLevels = [
+    {value:5,title:'Full contribution',description:'Completed their agreed share reliably.',deduction:0},
+    {value:4,title:'Mostly contributed',description:'Completed most of their agreed work.',deduction:1},
+    {value:3,title:'Partial contribution',description:'Completed some work; needed reminders.',deduction:2},
+    {value:2,title:'Limited contribution',description:'Completed little of their agreed work.',deduction:3},
+    {value:1,title:'Little or no contribution',description:'Did not complete a meaningful share.',deduction:4}
+  ];
+  function refreshParticipationRatings() {
+    const box=$('#performanceParticipationRatings');if(!box||box.hidden)return;
+    const rows=$$('[data-rating-name]',box);
+    const search=String(box.querySelector('.performance-class-member-search')?.value||'').toLocaleLowerCase().trim();
+    const filter=box.querySelector('[data-unrated-only]')?.checked===true;
+    let completed=0,visible=0;
+    rows.forEach(row=>{
+      const select=row.querySelector('[data-participation-member]'),value=Number(select?.value||0);
+      const level=participationLevels.find(x=>x.value===value);
+      if(level)completed++;
+      row.querySelectorAll('[data-ms113-rating]').forEach(input=>{input.checked=Number(input.value)===value});
+      const status=row.querySelector('[data-ms113-rating-summary]');
+      if(status){status.textContent=level?`${level.title} · ${level.deduction?'-'+level.deduction+' pt'+(level.deduction===1?'':'s'):'No deduction'}`:'Not rated';status.dataset.rated=level?'yes':'no';}
+      row.hidden=Boolean((search&&!String(row.dataset.ratingName||'').includes(search))||(filter&&level));
+      if(!row.hidden)visible++;
+    });
+    const count=box.querySelector('[data-ms113-count]');if(count)count.textContent=`${completed} of ${rows.length} rated`;
+    const progress=box.querySelector('progress');if(progress){progress.max=Math.max(1,rows.length);progress.value=completed;}
+    const empty=box.querySelector('[data-ms113-empty]');if(empty){empty.hidden=visible!==0;empty.textContent=completed===rows.length?'All members rated. Clear the filter to review your choices.':'No members match the current filter.';}
+    const review=box.querySelector('[data-ms113-review]');if(review)review.hidden=completed===rows.length;
+  }
+  window.MathsideParticipation={refresh:refreshParticipationRatings};
+
   async function renderLeaderParticipationRatings(a, team) {
     const box = $('#performanceParticipationRatings');
     if (!box) return;
     const members = (team?.members || []).filter(member => member.id !== team.leader_id);
-    if (!members.length) { box.hidden = true; box.innerHTML = ''; return; }
-    let existing = [];
-    try { existing = await getPerformanceParticipationRatings(a.id, team.group?.id); } catch (_) {}
-    const byMember = new Map(existing.map(row => [row.member_id, Number(row.rating || 0)]));
-    box.hidden = false;
-    box.innerHTML = `<div class="performance-rating-head"><p class="eyebrow">${a.collaboration_mode === 'class' ? 'CLASS PARTICIPATION' : 'MEMBER PARTICIPATION'}</p><h3>Rate each member from 1 to 5</h3><p>Only you and your teacher can see these ratings. Ratings affect the final score once the teacher grades the project. Deduction: 5 = 0 pts, 4 = 1 pt, 3 = 2 pts, 2 = 3 pts, 1 = 4 pts.</p>${a.collaboration_mode === 'class' ? '<input class="performance-class-member-search" type="search" placeholder="Search classmates" aria-label="Search classmates for participation ratings">' : ''}</div><div class="performance-rating-list ${a.collaboration_mode === 'class' ? 'class-participation-list' : ''}">${members.map(member => `<label data-rating-name="${esc(String(member.display_name || '').toLowerCase())}"><span>${esc(member.display_name)}</span><select data-participation-member="${esc(member.id)}" required><option value="">Choose</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${byMember.get(member.id)===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>${a.collaboration_mode === 'class' ? '<div class="class-rating-actions"><button type="button" class="btn btn-orange" data-save-class-participation>Save participation ratings</button><small>Ratings may be saved separately from the class project. All classmates must receive a rating.</small></div>' : ''}`;
+    box.hidden=!members.length;box.innerHTML='';if(!members.length)return;
+    let existing;
+    try { existing = await getPerformanceParticipationRatings(a.id, team.group?.id); }
+    catch (_) {box.innerHTML='<p class="ms113-rating-notice" role="alert">Could not load participation ratings. Reopen the task while connected before rating classmates.</p>';return;}
+    const byMember = new Map((existing||[]).map(row => [row.member_id, Number(row.rating || 0)]));
+    const locked=a.status==='archived';
+    box.innerHTML = `<div class="performance-rating-head ms113-rating-head"><h3>Rate team participation</h3><p>Choose the level that best describes each member’s actual contribution. Only you and your teacher can see the ratings.</p><div class="ms113-rating-progress"><strong data-ms113-count aria-live="polite">0 of ${members.length} rated</strong><progress value="0" max="${members.length}" aria-label="Members rated"></progress></div></div><details class="ms113-rubric" open><summary>Rating guide <span>1–5</span></summary><div class="ms113-rubric-levels">${participationLevels.map(l=>`<div><b class="ms113-level-number">${l.value}</b><span><strong>${l.title}</strong><small>${l.description}</small></span><span class="ms113-deduction">${l.deduction?'-'+l.deduction+' pt'+(l.deduction===1?'':'s'):'No deduction'}</span></div>`).join('')}</div><p>Ratings reduce the teacher’s project score by the amount shown. If you are unsure what a classmate contributed, ask your teacher before rating.</p></details><div class="ms113-rating-tools"><input class="performance-class-member-search" type="search" placeholder="Search members" aria-label="Search members for participation ratings"><label><input type="checkbox" data-unrated-only><span>Unrated only</span></label></div><div class="performance-rating-list ms113-rating-list ${a.collaboration_mode === 'class' ? 'class-participation-list' : ''}">${members.map(member => `<fieldset class="ms113-rating-member" data-rating-name="${esc(String(member.display_name || '').toLowerCase())}"><legend>${esc(member.display_name||'Student')}</legend><p class="ms113-rating-summary" data-ms113-rating-summary>Not rated</p><div class="ms113-rating-choices">${participationLevels.map(l=>`<label class="ms113-choice"><input type="radio" name="ms113-rating-${esc(member.id)}" data-ms113-rating value="${l.value}" aria-label="${l.value}: ${l.title}" ${locked?'disabled':''}><span>${l.value}</span></label>`).join('')}</div><select data-participation-member="${esc(member.id)}" hidden tabindex="-1" aria-hidden="true"><option value="">Not rated</option>${participationLevels.map(l=>`<option value="${l.value}" ${byMember.get(member.id)===l.value?'selected':''}>${l.title}</option>`).join('')}</select></fieldset>`).join('')}</div><p data-ms113-empty hidden class="ms113-rating-notice"></p><p data-ms113-review class="ms113-rating-notice">Rate all members before submitting.</p>${a.collaboration_mode === 'class' && !locked ? '<div class="class-rating-actions"><button type="button" class="btn btn-orange" data-save-class-participation>Save participation ratings</button><small>Ratings may be saved separately from the class project.</small></div>' : ''}`;
+    refreshParticipationRatings();
   }
 
+  function participationPayload(team) {
+    const selects = $$('[data-participation-member]', $('#performanceParticipationRatings'));
+    const expected=(team?.members||[]).filter(member=>member.id!==team.leader_id).map(member=>String(member.id));
+    const ratings = selects.map(select => ({ member_id:select.dataset.participationMember, rating:Number(select.value || 0) }));
+    if(ratings.length!==expected.length||new Set(ratings.map(r=>r.member_id)).size!==expected.length||ratings.some(r=>!expected.includes(String(r.member_id))||!Number.isInteger(r.rating)||r.rating<1||r.rating>5))throw new Error('Rate every team member before submitting. Reopen the task if the team has changed.');
+    return ratings;
+  }
   async function saveLeaderParticipationRatings(a, team) {
     if ((a.collaboration_mode || 'individual') === 'individual' || !team?.is_leader || !team?.group?.id) return;
-    const selects = $$('[data-participation-member]', $('#performanceParticipationRatings'));
-    const ratings = selects.map(select => ({ member_id:select.dataset.participationMember, rating:Number(select.value || 0) }));
-    if (ratings.some(item => item.rating < 1 || item.rating > 5)) throw new Error('Rate every team member from 1 to 5 before saving.');
+    const ratings=participationPayload(team);if(!ratings.length)return;
     const result = await db.rpc('mathside_save_participation_ratings', { p_assignment_id:a.id, p_group_id:team.group.id, p_ratings:ratings });
     if (result.error) throw result.error;
   }
 
   document.addEventListener('input', event => {
-    const search = event.target.closest('.performance-class-member-search');
-    if (!search) return;
-    const query = String(search.value || '').toLocaleLowerCase().trim();
-    $$('.class-participation-list [data-rating-name]').forEach(label => {
-      label.hidden = !String(label.dataset.ratingName || '').includes(query);
-    });
+    const target=event.target;
+    if(target.closest('#performanceParticipationRatings .performance-class-member-search')) refreshParticipationRatings();
+    const radio=target.closest('#performanceParticipationRatings [data-ms113-rating]');
+    if(radio?.checked){
+      const select=radio.closest('[data-rating-name]')?.querySelector('[data-participation-member]');
+      if(select){select.value=radio.value;refreshParticipationRatings();}
+    }
+  });
+  document.addEventListener('change',event=>{
+    if(event.target.closest('#performanceParticipationRatings [data-unrated-only]'))refreshParticipationRatings();
   });
 
   document.addEventListener('click', async event => {
@@ -2041,6 +2083,10 @@
     if (studentPair && !existing && !partnerId) {
       const team = await getPerformanceTeamInfo(a.id).catch(() => null);
       if (!team?.is_leader) return toast('Choose an available partner before submitting.', 'orange');
+    }
+    if(!studentPair && (a.collaboration_mode||'individual')!=='individual'){
+      try {const team=await getPerformanceTeamInfo(a.id);if(!team?.is_leader)throw new Error('Only the assigned leader can submit this output.');participationPayload(team);}
+      catch(error){return toast(friendlyErrorMessage(error,'Complete the participation ratings before submitting.'),'orange');}
     }
     const files = [...($('#performanceOutputImages')?.files || [])];
     const classVideoUrl = a.collaboration_mode === 'class' ? String($('#performanceClassVideoUrl')?.value || '').trim() : '';
