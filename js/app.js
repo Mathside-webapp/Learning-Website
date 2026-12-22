@@ -960,27 +960,40 @@ menuToggle.addEventListener('click', () => mainNav.classList.toggle('mobile-open
 $$('.main-nav a').forEach(link => link.addEventListener('click', () => mainNav.classList.remove('mobile-open')));
 
 // ---------- AUTH ----------
-function setAuthMode(mode, requestedRole = '') {
-  authMode = mode;
-  const signup = mode === 'signup', lrn = mode === 'lrn';
-  $('#authHeading').textContent = signup ? 'Create teacher account' : lrn ? 'Find your student account' : 'Log in';
-  $('#authCopy').textContent = signup
-    ? 'Teacher registration is restricted to email addresses authorized by the Mathside administrator.'
-    : lrn ? 'Enter your registered 12-digit LRN and current password. Your account opens securely without needing your username.' : 'Teachers use email. Students use their Mathside username or registered LRN.';
-  $('#nameField').hidden = !signup;
-  $('#roleField').hidden = true;
-  $('#roleSelect').value = requestedRole || 'teacher';
-  $('#authSubmit').textContent = signup ? 'Create teacher account' : lrn ? 'Sign in with LRN' : 'Log in';
-  const login=$('#authLoginInput');
-  if(login){login.placeholder=lrn?'12-digit learner reference number':'teacher@example.com or g9.santos.j';login.inputMode=lrn?'numeric':'text';login.maxLength=lrn?12:254;login.pattern=lrn?'[0-9]{12}':'.+';login.value='';}
-  $('#authLoginLabel').textContent=lrn?'Learner reference number (LRN)':'Email or student username';
-  $('#authLrnHelp').hidden=signup||lrn;
-  clearAuthPassword();
-  const pass = $('#authPasswordInput');
-  if (pass) { pass.minLength = signup ? 12 : lrn ? 1 : 8; pass.placeholder = signup ? 'At least 12 characters' : 'Your password'; pass.autocomplete = signup ? 'new-password' : 'current-password'; }
-  $('#switchAuth').textContent = lrn ? 'Back to regular login' : signup ? 'Already have an account? Log in' : 'Teacher without an account? Sign up';
+let teacherSignupStep=0, teacherOAuth=false, googleAvailable=false;
+function authField(id, show, required=false) {
+ const el=$(id); el.hidden=!show;
+ el.querySelectorAll('input,select').forEach(x=>{x.disabled=!show;x.required=show&&required});
 }
-
+function renderAuthStep(){
+ const signup=authMode==='signup', details=signup&&teacherSignupStep===1, terms=signup&&teacherSignupStep===2, credentials=!signup||teacherSignupStep===0;
+ $('#authHeading').textContent=signup?(terms?'Terms & privacy':details?'Your teaching profile':'Create teacher account'):'Log in';
+ $('#authCopy').hidden=true;
+ $('#msAuthStep').hidden=!signup;
+ $('#msAuthStep').textContent=signup?'Step '+(teacherSignupStep+1)+' of 3':'';
+ authField('#msEmailField',credentials,true);authField('#msPasswordField',credentials,true);authField('#msConfirmField',signup&&credentials,true);
+ authField('#nameField',details,true);authField('#msSchoolField',details,true);authField('#msGradeField',details);authField('#msSubjectField',details,true);
+ $('#roleField').hidden=true;
+ window.MathsidePrivacy?.signUpMode(terms);
+ $('#msPrivacySignup').hidden=!terms;
+ $('#msPrivacySignup').querySelectorAll('input').forEach(x=>{x.required=terms;x.disabled=!terms});
+ $('#msAuthBack').hidden=!signup||teacherSignupStep===0||(teacherOAuth&&teacherSignupStep===1);
+ $('#msGoogleAuth').hidden=!googleAvailable||!credentials;
+ $('#authSubmit').textContent=signup?(terms?'Create teacher account':'Continue'):'Log in';
+ $('#switchAuth').hidden=signup&&teacherSignupStep>0;
+ $('#switchAuth').textContent=signup?'Already have an account? Log in':'Teacher without an account? Sign up';
+}
+function setAuthMode(mode, requestedRole = '') {
+ authMode=mode==='signup'?'signup':'signin';teacherSignupStep=0;teacherOAuth=false;
+ const signup=authMode==='signup';$('#authForm').reset();$('#roleSelect').value='teacher';
+ const login=$('#authLoginInput');login.placeholder=signup?'Your email address':'Email, username or LRN';login.type=signup?'email':'text';login.inputMode=signup?'email':'text';login.maxLength=254;login.removeAttribute('pattern');login.value='';
+ $('#authLoginLabel').textContent=signup?'Email address':'Email, username or LRN';
+ clearAuthPassword();$('#authPasswordInput').minLength=signup?12:1;$('#authPasswordInput').placeholder=signup?'At least 12 characters':'Your password';$('#authPasswordInput').autocomplete=signup?'new-password':'current-password';
+ $('#msConfirm').value='';renderAuthStep();
+}
+$('#msAuthBack').onclick=()=>{teacherSignupStep--;renderAuthStep()};
+$('#msGoogleAuth').onclick=async()=>{if(!db||!googleAvailable)return;const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)toast('Google sign-in could not start. Please try again or use your email.','orange')};
+if(db)fetch(config.SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY}}).then(r=>r.ok?r.json():null).then(s=>{googleAvailable=s?.external?.google===true;renderAuthStep()}).catch(()=>{});
 $$('[data-open-auth]').forEach(btn => {
   btn.addEventListener('click', () => {
     setAuthMode(btn.dataset.openAuth || 'signin', btn.dataset.role || '');
@@ -988,7 +1001,6 @@ $$('[data-open-auth]').forEach(btn => {
   });
 });
 
-$('#authLrnHelp').addEventListener('click',()=>setAuthMode('lrn','student'));
 $('#switchAuth').addEventListener('click', () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'));
 
 $('#authForm').addEventListener('submit', async event => {
@@ -1001,37 +1013,34 @@ $('#authForm').addEventListener('submit', async event => {
   const name = String(form.get('name') || '').trim();
 
   if (authMode === 'signup') {
-    await window.MathsidePrivacy?.getPolicy();
-    if (!$('#msRegistrationTerms')?.checked || !$('#msRegistrationNotice')?.checked) {
-      window.MathsidePrivacy.signUpMode(true);
-      return toast('Review and acknowledge the Terms and Privacy Notice first.', 'orange');
+    const email=$('#authLoginInput').value.trim(), pw=$('#authPasswordInput').value;
+    if(teacherSignupStep===0){
+      if(!email.includes('@')||email.toLowerCase().endsWith('@students.mathside.invalid'))return toast('Enter your own email address.','orange');
+      if(pw.length<12)return toast('Choose a password with at least 12 characters.','orange');
+      if(pw!==$('#msConfirm').value)return toast('The passwords do not match.','orange');
+      teacherSignupStep=1;renderAuthStep();return;
     }
-    if (!login.includes('@')) return toast('Teacher accounts must use an email address.', 'orange');
-    if (password.length < 12) return toast('Choose a password with at least 12 characters.', 'orange');
-    try {
-      await withLoading('Creating your account…', 'Preparing your Mathside workspace.', async () => {
-        const { data, error } = await db.auth.signUp({
-          email: login,
-          password,
-          options: { data: { display_name: name || login.split('@')[0] } }
-        });
-        if (error) throw error;
-        closeDialog('authDialog');
-        if (data.session) {
-          await routeAuthenticatedUser();
-          toast('Teacher account created.', 'success');
-        } else {
-          toast('Account created. Check your email to confirm your address before signing in.', 'orange');
+    const fullName=$('#nameField input').value.trim(),school=$('#msSchool').value.trim(),subject=$('#msSubject').value.trim(),grades=$$('#msGradeField input:checked').map(x=>x.value);
+    if(!fullName||!school||!subject||!grades.length)return toast('Enter your full name, school, subject and at least one grade level.','orange');
+    if(teacherSignupStep===1){teacherSignupStep=2;renderAuthStep();return;}
+    if(!$('#msRegistrationTerms').checked||!$('#msRegistrationNotice').checked)return toast('Review and acknowledge both documents.','orange');
+    const metadata={display_name:fullName,school_name:school,teaching_grades:grades,teaching_subject:subject,mathside_onboarding_complete:true};
+    try{
+      await withLoading('Creating your account…','Preparing your Mathside workspace.',async()=>{
+        if(teacherOAuth){
+          const {error:profileError}=await db.from('mathside_profiles').update({display_name:fullName}).eq('id',state.user.id);
+          if(profileError)throw profileError;
+          const {error}=await db.auth.updateUser({data:metadata});if(error)throw error;
+          teacherOAuth=false;closeDialog('authDialog');await routeAuthenticatedUser();return;
         }
+        if(pw.length<12||pw!==$('#msConfirm').value)throw new Error('Return to the first step and confirm your password.');
+        const {data,error}=await db.auth.signUp({email,password:pw,options:{data:metadata,emailRedirectTo:location.origin+location.pathname}});
+        if(error)throw error;
+        closeDialog('authDialog');
+        if(data.session){await routeAuthenticatedUser();toast('Teacher account created.','success');}
+        else toast('Check your email to confirm your account before signing in.','success');
       });
-    } catch (error) {
-      console.error('Mathside teacher signup failed:', error);
-      const signupError = String(error?.message || '').toLowerCase();
-      const message = signupError.includes('database error saving new user')
-        ? 'We couldn’t complete your registration. Ask your Mathside administrator to check whether your email is approved for teacher sign-up.'
-        : friendlyErrorMessage(error, 'Could not create your teacher account. Please check your email, password, and connection.');
-      toast(message, 'orange', 'Teacher registration needs attention');
-    }
+    }catch(error){console.error('Mathside signup failed',error);toast(friendlyErrorMessage(error,'Could not create your teacher account. Please try again.'),'orange');}
     return;
   }
 
@@ -1094,6 +1103,9 @@ async function loadCurrentIdentity() {
 async function routeAuthenticatedUser() {
   if (!db) return;
   await loadCurrentIdentity();
+  if(state.profile.role==='teacher'&&state.user.app_metadata?.provider==='google'&&!state.user.user_metadata?.mathside_onboarding_complete){
+    setAuthMode('signup');teacherOAuth=true;teacherSignupStep=1;$('#nameField input').value=state.user.user_metadata?.full_name||'';renderAuthStep();openDialog('authDialog');return;
+  }
   if (state.profile.role === 'teacher') {
     await loadTeacherData();
     openTeacherApp();
@@ -1782,7 +1794,7 @@ async function downloadPreparedResetExcel(exportFile){
 }
 let resetPasswordStudentIds=[];
 let latestResetPasswordExport=null;
-$('#authDialog')?.addEventListener('close',()=>{clearAuthPassword();const field=$('#authLoginInput');if(field&&(authMode==='lrn'||/^\d{12}$/.test(field.value)))field.value='';});
+$('#authDialog')?.addEventListener('close',()=>{if(teacherOAuth){teacherOAuth=false;db?.auth.signOut({scope:'local'});}$('#msConfirm').value='';clearAuthPassword();const field=$('#authLoginInput');if(field&&(authMode==='lrn'||/^\d{12}$/.test(field.value)))field.value='';});
 $('#accountsModal')?.addEventListener('close', clearGeneratedCredentials);
 $('#resetPasswordsModal')?.addEventListener('close', clearResetInput);
 $('#resetPasswordsCompleteModal')?.addEventListener('close', clearResetCredentials);

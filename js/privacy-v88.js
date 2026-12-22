@@ -238,8 +238,8 @@ document.addEventListener('click',e=>{
 if(storage){storage.hidden=!!readCookiePreference();by('msCookieGotIt').onclick=saveCookiePreference;by('msCookieSettings').onclick=()=>showCookieSettings(by('msCookieSettings'))}
 
 const auth=by('authDialog');
-new MutationObserver(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup')).observe(by('authHeading'),{childList:true,subtree:true,characterData:true});
-getPolicy().then(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup'));
+new MutationObserver(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup'&&typeof teacherSignupStep!=='undefined'&&teacherSignupStep===2)).observe(by('authHeading'),{childList:true,subtree:true,characterData:true});
+getPolicy().then(()=>signUpMode(typeof authMode!=='undefined'&&authMode==='signup'&&typeof teacherSignupStep!=='undefined'&&teacherSignupStep===2));
 for(const app of [by('teacherApp'),by('studentApp')])new MutationObserver(()=>{if(!app.hidden)setTimeout(checkNotice,900)}).observe(app,{attributes:true,attributeFilter:['hidden']});
 client()?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){lastIdentity='';if(dialog.open)dialog.close();if(policyDialog?.open)policyDialog.close()}});
 window.MathsidePrivacy={getPolicy,ready,checkNotice,signUpMode};
