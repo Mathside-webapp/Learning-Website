@@ -359,7 +359,8 @@ body {
 <link rel="stylesheet" href="css/action-icons-v101.css?v=115">
 <link rel="stylesheet" href="css/site-dialogs-v105.css?v=105">
 <link rel="stylesheet" href="css/motion-v110.css?v=117">
-<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"><link rel="stylesheet" href="css/popups-v119.css?v=119"><link rel="stylesheet" href="css/refinements-v120.css?v=120"></head>
+<style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"><link rel="stylesheet" href="css/popups-v119.css?v=119"><link rel="stylesheet" href="css/refinements-v120.css?v=120"><link rel="stylesheet" href="css/landing.css?v=125"/>
+</head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
 <div class="loading-card">
@@ -382,69 +383,40 @@ body {
 <svg aria-hidden="true" class="ui-icon" viewbox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
 </button>
 <nav class="main-nav" id="mainNav">
-<a href="#home">Home</a>
 <a href="#how">How it works</a>
 <a href="#teacher">For Teachers</a>
 </nav>
-<div class="header-actions">
-<button class="btn btn-ghost" data-open-auth="signin">Log in</button>
-<button class="btn btn-orange" data-open-auth="signup">Teacher sign-up</button>
-</div>
 </div>
 </header>
 <main>
-<section class="hero" id="home">
-<div aria-hidden="true" class="v9-formula f-one">a² + b² = c²</div><div aria-hidden="true" class="v9-formula f-two">y = mx + b</div><div aria-hidden="true" class="v9-formula f-three">x = <span>−b ± √(b² − 4ac)<br/>──────────<br/>2a</span></div><div class="hero-grid">
-<div class="hero-copy">
-<p class="eyebrow">MATHEMATICS, MADE MORE ALIVE.</p><h1>Your next great<br/><span>aha!</span> starts here.</h1>
-<p class="hero-lead">Learn a little. Practice a little. Grow a little. Mathside helps teachers organize learners while giving students a clear place to work and improve.</p>
-<div class="hero-buttons">
-<button class="btn btn-orange btn-large" data-open-auth="signup">Teacher sign-up <span aria-hidden="true">→</span></button>
-<button class="btn btn-light btn-large" data-open-auth="signin">Log in to Mathside</button>
-</div>
-</div>
-<div aria-hidden="true" class="hero-visual">
-<div class="burst burst-one"></div>
-<div class="burst burst-two"></div>
-<div class="math-board">
-<div class="board-top">MATHSIDE</div>
-<div class="equation">2x + 5 = 15</div>
-<div class="solution-line"></div>
-<div class="solution-line short"></div>
-<div class="answer-chip">x = 5</div>
-</div>
-<div class="orange-pencil"></div>
-<div class="sticker">YOU'VE<br/> GOT THIS!</div>
-</div>
-</div>
+<section id="home" class="intro">
+  <div class="intro-art" aria-hidden="true"></div>
+  <div class="intro-copy">
+    <h1>See the beauty<br/>behind every<br/><em>number.</em></h1>
+    <button class="btn btn-orange" data-open-auth="signin">Log in</button>
+  </div>
 </section>
-<section class="feature-band" id="how">
-<div class="section-heading">
-<p class="eyebrow">YOUR LEARNING LOOP</p>
-<h2>Simple enough to use.<br/>Energetic enough to enjoy.</h2>
-</div>
-<div aria-hidden="true" class="v9-hand-note">Small steps.<br/>Big progress.</div><div class="feature-grid">
-<article class="feature-card orange-card"><span>01</span><div aria-hidden="true" class="v9-card-art"><div class="v9-task-paper"><i></i><i></i><div>◒</div></div></div><h3>See the task.</h3><p>Students open assignments, pictures, and questions in one place.</p><button aria-label="Get started" class="v9-card-arrow" data-open-auth="signup">→</button></article>
-<article class="feature-card yellow-card"><span>02</span><div aria-hidden="true" class="v9-card-art"><div class="v9-answer-art"><b>x = 5</b><i>✓</i></div></div><h3>Show the answer.</h3><p>They type answers, upload work, and submit with a clear confirmation.</p><button aria-label="Get started" class="v9-card-arrow" data-open-auth="signup">→</button></article>
-<article class="feature-card pink-card"><span>03</span><div aria-hidden="true" class="v9-card-art"><div class="v9-checklist"><i>✓ <span></span></i><i>✓ <span></span></i><i></i></div></div><h3>Keep moving.</h3><p>Teachers review work while every class stays organized by its selected grade level.</p><button aria-label="Get started" class="v9-card-arrow" data-open-auth="signup">→</button></article>
-</div>
+<section id="how" class="steps">
+  <h2>How it <em>works</em></h2>
+  <ol>
+    <li><h3>Find your activity</h3><p>Log in with the details your teacher gave you and open an activity from your class.</p></li>
+    <li><h3>Work it out</h3><p>Read the instructions, solve each problem, and submit your answers.</p></li>
+    <li><h3>Check your progress</h3><p>Review your scores and see which skills to practice next.</p></li>
+  </ol>
 </section>
-<section class="teacher-teaser" id="teacher">
-<div>
-<p class="eyebrow">FOR TEACHERS</p>
-<h2>Create the classes<br/>you <em>actually teach.</em></h2>
-<p>Create a class, choose its grade level, add learners, generate student login credentials, and post Mathematics assignments in one workspace.</p>
-<button class="btn btn-dark btn-large" data-open-auth="signin" data-role="teacher">Open teacher workspace <span aria-hidden="true">→</span></button>
-</div>
-<div class="class-preview">
-<button class="preview-class-card" data-open-auth="signin" data-role="teacher" type="button"><svg class="preview-icon" viewbox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 5.5V3.5h8v2M8 10h8M8 14h5"></path></svg><div><b>Create a class</b><span>Name it and choose the grade.</span></div><span aria-hidden="true" class="v9-chevron">›</span></button>
-<button class="preview-class-card" data-open-auth="signin" data-role="teacher" type="button"><svg class="preview-icon" viewbox="0 0 24 24"><path d="M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 8h4M19 6v4"></path></svg><div><b>Add students</b><span>Generate secure student accounts.</span></div><span aria-hidden="true" class="v9-chevron">›</span></button>
-<button class="preview-class-card" data-open-auth="signin" data-role="teacher" type="button"><svg class="preview-icon" viewbox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 11h6M9 15h6"></path></svg><div><b>Post classwork</b><span>Questions, images, scores, and feedback.</span></div><span aria-hidden="true" class="v9-chevron">›</span></button>
-</div>
+<section id="teacher" class="teach">
+  <div class="intro-art" aria-hidden="true"></div>
+  <div class="intro-copy">
+    <strong>For Teachers</strong>
+    <h2>Your math class, in one place.</h2>
+    <p>Create classes, assign activities, and track progress.</p>
+    <button class="btn btn-orange" data-open-auth="signin" data-role="teacher">Log in</button>
+    <button class="teacher-login" data-open-auth="signup">Create a teacher account</button>
+  </div>
 </section>
 </main>
 <section class="ms-cookie-note ms-privacy" id="msCookieNote" aria-label="Cookie and storage preferences" hidden><div class="ms-cookie-copy"><strong>Your privacy matters</strong><p>Mathside uses essential cookies and device storage to keep you signed in and make the app work. We do not use optional advertising or analytics cookies.</p><a href="./privacy.html#storage">Read our storage notice</a></div><div class="ms-cookie-buttons"><button type="button" id="msCookieSettings">Cookie settings</button><button type="button" class="ms-primary" id="msCookieGotIt">Accept essentials</button></div></section>
-<footer class="ms-privacy-footer ms-privacy"><strong>Mathside</strong><nav aria-label="Privacy policies"><a href="./privacy.html#privacy">Privacy Policy</a><a href="./privacy.html#terms">Terms &amp; Conditions</a><a href="./privacy.html#storage">Storage &amp; Cookies</a><button type="button" class="ms-cookie-footer-link" data-cookie-settings>Cookie Preferences</button><a href="./privacy.html#contact">Privacy Contact</a><a href="./privacy.html#deletion">Account Deletion Request</a></nav></footer>
+<footer class="ms-privacy-footer ms-privacy"><strong>© Mathside</strong><nav aria-label="Privacy policies"><a href="mailto:learningmathside@gmail.com">Email developer</a><a href="./privacy.html#privacy">Privacy Policy</a><a href="./privacy.html#terms">Terms &amp; Conditions</a><a href="./privacy.html#storage">Storage &amp; Cookies</a><button type="button" class="ms-cookie-footer-link" data-cookie-settings>Cookie Preferences</button><a href="./privacy.html#contact">Privacy Contact</a><a href="./privacy.html#deletion">Account Deletion Request</a></nav></footer>
 </section>
 <!-- AUTH -->
 <dialog class="modal auth-modal" id="authDialog" aria-labelledby="authHeading">
@@ -1533,7 +1505,7 @@ html:has(#msExiChat[open]),body:has(#msExiChat[open]){overflow:hidden!important}
   <div class="ms-exi-scroll" id="msExiScroll"><div id="msExiMessages" role="log" aria-live="polite"></div><div class="ms-exi-options" id="msExiOptions"></div>
 
   </div>
-  <form class="ms-exi-compose" id="msExiCompose"><input id="msExiInput" type="text" maxlength="500" autocomplete="off" placeholder="Type a message..." aria-label="Message Mathside Help" required><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><div class="ms-exi-foot">Keep personal details out of chat. Use your LRN only in Find my account. English • Filipino</div>
+  <form class="ms-exi-compose" id="msExiCompose"><input id="msExiInput" type="text" maxlength="500" autocomplete="off" placeholder="Type a message..." aria-label="Message Mathside Help" required><button type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form><div class="ms-exi-foot"><a href="mailto:learningmathside@gmail.com">Email developer</a> · Keep personal details out of chat. Use your LRN only in Find my account. English • Filipino</div>
 </dialog>
 <script id="msExiLauncherScript">
 (()=>{
