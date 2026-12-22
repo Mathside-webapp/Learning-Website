@@ -965,19 +965,37 @@ function authField(id, show, required=false) {
  const el=$(id); el.hidden=!show;
  el.querySelectorAll('input,select').forEach(x=>{x.disabled=!show;x.required=show&&required});
 }
+function syncSignupPassword(){
+ const pw=$('#authPasswordInput'), confirm=$('#msConfirm'), status=$('#msConfirmStatus');
+ const show=authMode==='signup'&&teacherSignupStep===0&&pw.value.length>0;
+ authField('#msConfirmField',show,true);
+ if(!show){
+   if(authMode!=='signup'||teacherSignupStep===0)confirm.value='';
+   confirm.setCustomValidity('');confirm.removeAttribute('aria-invalid');
+   status.textContent='';status.removeAttribute('data-state');return;
+ }
+ const typed=confirm.value.length>0, match=typed&&confirm.value===pw.value;
+ const mismatch=typed&&!match;
+ confirm.setCustomValidity(mismatch?'Passwords do not match.':'');
+ if(mismatch)confirm.setAttribute('aria-invalid','true');else confirm.removeAttribute('aria-invalid');
+ if(mismatch){status.dataset.state='mismatch';status.textContent='Passwords do not match.'}
+ else if(match&&pw.value.length>=12){status.dataset.state='match';status.textContent='Passwords match.'}
+ else{status.removeAttribute('data-state');status.textContent=match?'Use at least 12 characters.':'Enter your password again to confirm it.'}
+}
 function renderAuthStep(){
  const signup=authMode==='signup', details=signup&&teacherSignupStep===1, terms=signup&&teacherSignupStep===2, credentials=!signup||teacherSignupStep===0;
- $('#authHeading').textContent=signup?(terms?'Terms & privacy':details?'Your teaching profile':'Create teacher account'):'Log in';
+ $('#authHeading').textContent=signup?(terms?'You’re almost ready!':details?'Tell us about yourself':'Create your account'):'Log in';
  $('#authCopy').hidden=true;
- $('#msAuthStep').hidden=!signup;
- $('#msAuthStep').textContent=signup?'Step '+(teacherSignupStep+1)+' of 3':'';
- authField('#msEmailField',credentials,true);authField('#msPasswordField',credentials,true);authField('#msConfirmField',signup&&credentials,true);
+ $('#msAuthCopy').hidden=!signup||credentials;
+ $('#msAuthCopy').textContent=signup?(terms?'Review the Terms & Conditions and Privacy Notice to finish creating your account.':details?'Set up your teaching profile.':''):'';
+ authField('#msEmailField',credentials,true);authField('#msPasswordField',credentials,true);syncSignupPassword();
  authField('#nameField',details,true);authField('#msSchoolField',details,true);authField('#msGradeField',details);authField('#msSubjectField',details,true);
  $('#roleField').hidden=true;
  window.MathsidePrivacy?.signUpMode(terms);
  $('#msPrivacySignup').hidden=!terms;
  $('#msPrivacySignup').querySelectorAll('input').forEach(x=>{x.required=terms;x.disabled=!terms});
  $('#msAuthBack').hidden=!signup||teacherSignupStep===0||(teacherOAuth&&teacherSignupStep===1);
+ $('#msGoogleOptions').hidden=!googleAvailable||!credentials;
  $('#msGoogleAuth').hidden=!googleAvailable||!credentials;
  $('#authSubmit').textContent=signup?(terms?'Create teacher account':'Continue'):'Log in';
  $('#switchAuth').hidden=signup&&teacherSignupStep>0;
@@ -991,6 +1009,8 @@ function setAuthMode(mode, requestedRole = '') {
  clearAuthPassword();$('#authPasswordInput').minLength=signup?12:1;$('#authPasswordInput').placeholder=signup?'At least 12 characters':'Your password';$('#authPasswordInput').autocomplete=signup?'new-password':'current-password';
  $('#msConfirm').value='';renderAuthStep();
 }
+$('#authPasswordInput').addEventListener('input',syncSignupPassword);
+$('#msConfirm').addEventListener('input',syncSignupPassword);
 $('#msAuthBack').onclick=()=>{teacherSignupStep--;renderAuthStep()};
 $('#msGoogleAuth').onclick=async()=>{if(!db||!googleAvailable)return;const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)toast('Google sign-in could not start. Please try again or use your email.','orange')};
 if(db)fetch(config.SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY}}).then(r=>r.ok?r.json():null).then(s=>{googleAvailable=s?.external?.google===true;renderAuthStep()}).catch(()=>{});

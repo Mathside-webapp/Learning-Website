@@ -362,12 +362,25 @@ body {
 <style>#msPrivacySignup label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:start!important;gap:10px;text-align:left;min-height:44px}#msPrivacySignup input[type=checkbox]{appearance:auto!important;accent-color:#f76b0c;width:20px!important;height:20px!important;margin:2px 0 0!important;cursor:pointer;pointer-events:auto!important}#msPrivacySignup label span{line-height:1.5}.ms111-delete-choice{display:grid;gap:12px;border:1px solid #e5d6c8;border-radius:12px;padding:12px;margin:14px 0}.ms111-delete-choice label{display:flex;gap:8px;align-items:flex-start}.ms111-delete-choice input{flex:none;accent-color:#e87515;width:18px;height:18px}</style><link rel="stylesheet" href="css/forms-v113.css?v=113"><link rel="stylesheet" href="css/refinements-v117.css?v=117"><link rel="stylesheet" href="css/actions-v118.css?v=118"><link rel="stylesheet" href="css/popups-v119.css?v=119"><link rel="stylesheet" href="css/refinements-v120.css?v=120">
 <style>
 #authDialog [hidden]{display:none!important}
-#authDialog #msAuthStep{font-size:12px;font-weight:700;color:#a64b08;letter-spacing:.02em;margin:0 0 8px}
+#authDialog #msAuthCopy{font-size:14px;line-height:1.45;color:#705849;margin:0 0 12px}
+#authDialog #msConfirmField:not([hidden]){animation:ms-confirm-reveal 160ms ease-out both}
+#authDialog #msConfirmStatus{display:block;font-size:12px;line-height:1.4;margin-top:5px;font-weight:500;color:#705849}
+#authDialog #msConfirmStatus[data-state="match"]{color:#287047}
+#authDialog #msConfirmStatus[data-state="mismatch"]{color:#a52e37}
+#authDialog #msConfirm[aria-invalid="true"]{border-color:#b02e3b}
+@keyframes ms-confirm-reveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#authDialog #msConfirmField:not([hidden]){animation:none}}
 #authDialog .ms-grade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #authDialog .ms-grade-grid label{display:flex!important;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:8px;border:1px solid #e8d5c3;border-radius:8px}
 #authDialog .ms-grade-grid input{appearance:auto;width:18px!important;height:18px!important;min-height:0!important;margin:0;accent-color:#e87515;flex:none}
 #authDialog #msGradeField{min-width:0;border:0;padding:0;margin:0}#authDialog #msGradeField legend{font-weight:700;font-size:14px;margin-bottom:7px}
-#authDialog #msGoogleAuth{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #ded3c4;background:white;color:#33251d;margin:12px 0}#authDialog #msGoogleAuth span{font-weight:800;color:#4285f4}
+#authDialog #msGoogleOptions{display:grid;gap:10px;margin:14px 0 8px}
+#authDialog .ms-auth-divider{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:500;color:#74685d}
+#authDialog .ms-auth-divider::before,#authDialog .ms-auth-divider::after{content:"";height:1px;background:#e3d9ce;flex:1}
+#authDialog #msGoogleAuth{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #747775;background:#fff;color:#1f1f1f;font-family:"Google Sans",Arial,sans-serif;font-size:14px;font-weight:500;line-height:20px;min-height:44px;padding:10px 12px;margin:0;box-shadow:none;text-transform:none}
+#authDialog #msGoogleAuth img{display:block;width:20px;height:20px;object-fit:contain;flex:0 0 20px}
+#authDialog #msGoogleAuth:hover{background:#f7f8f8}
+#authDialog #msGoogleAuth:focus-visible{outline:2px solid #a64b08;outline-offset:3px}
 #authDialog #msAuthBack{background:#fff;border:1px solid #e4d8ca}
 #publicSite .ms127-footer{display:grid!important;grid-template-columns:1.25fr 1fr 1.2fr;gap:30px;align-items:start;padding:40px max(6%,calc((100% - 1220px)/2)) 85px;text-align:left;color:#39291d}
 #publicSite .ms127-footer>div{display:flex;flex-direction:column;gap:9px;min-width:0}#publicSite .ms127-footer h3{font-size:15px;margin:0 0 4px}#publicSite .ms127-footer a,#publicSite .ms127-footer button{font-size:14px;text-align:left;align-self:flex-start;color:#874009;text-decoration:none;white-space:normal}#publicSite .ms127-footer a:hover,#publicSite .ms127-footer button:hover{text-decoration:underline}#publicSite .ms127-footer small{overflow-wrap:anywhere;font-size:12px;color:#705849}#publicSite .ms127-footer p{margin:0;font-size:14px}#publicSite .ms127-mail{display:flex;align-items:center;gap:8px}#publicSite .ms127-mail svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
@@ -463,12 +476,12 @@ body {
 <div class="auth-logo"><img alt="" aria-hidden="true" class="cap-logo" src="assets/mathside-icon.svg?v=12.3"/><span>Mathside</span></div>
 <p class="eyebrow">WELCOME TO MATHSIDE</p>
 <h2 id="authHeading">Log in</h2>
-<p class="muted" id="authCopy" hidden></p><p id="msAuthStep" hidden></p><button type="button" class="btn btn-full ms-google" id="msGoogleAuth" hidden><span aria-hidden="true">G</span> Continue with Google</button>
+<p class="muted" id="authCopy" hidden></p><p id="msAuthCopy" hidden></p>
 <form class="form-stack" id="authForm">
 <label hidden id="nameField">Full name<input name="name" autocomplete="name" placeholder="First name and last name" maxlength="150" type="text"/></label><label hidden id="msSchoolField">School<input id="msSchool" autocomplete="organization" maxlength="180" placeholder="School name"/></label><fieldset id="msGradeField" hidden><legend>Grade levels you teach</legend><div class="ms-grade-grid"><label><input type="checkbox" value="1">Grade 1</label><label><input type="checkbox" value="2">Grade 2</label><label><input type="checkbox" value="3">Grade 3</label><label><input type="checkbox" value="4">Grade 4</label><label><input type="checkbox" value="5">Grade 5</label><label><input type="checkbox" value="6">Grade 6</label><label><input type="checkbox" value="7">Grade 7</label><label><input type="checkbox" value="8">Grade 8</label><label><input type="checkbox" value="9">Grade 9</label><label><input type="checkbox" value="10">Grade 10</label><label><input type="checkbox" value="11">Grade 11</label><label><input type="checkbox" value="12">Grade 12</label><label><input type="checkbox" value="Other">Other</label></div></fieldset><label id="msSubjectField" hidden>Subject / learning area<input id="msSubject" maxlength="100" value="Mathematics"/></label>
 <label id="msEmailField"><span id="authLoginLabel">Email or student username</span><input id="authLoginInput" name="email" placeholder="teacher@example.com or g9.santos.j" required="" type="text" autocomplete="username"/></label>
 <label id="msPasswordField">Password<div class="password-input-wrap"><input id="authPasswordInput" minlength="8" name="password" placeholder="At least 8 characters" required="" type="password"/><button aria-label="Show password" aria-pressed="false" class="password-eye-btn" id="toggleAuthPassword" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></label>
-<label id="msConfirmField" hidden>Confirm password<input id="msConfirm" type="password" autocomplete="new-password" placeholder="Re-enter password" minlength="12"/></label><label hidden="" id="roleField">Account type
+<label id="msConfirmField" hidden>Confirm password<input id="msConfirm" type="password" autocomplete="new-password" placeholder="Re-enter password" minlength="12" aria-describedby="msConfirmStatus" disabled/><span id="msConfirmStatus" aria-live="polite"></span></label><label hidden="" id="roleField">Account type
           <select id="roleSelect" name="role">
 <option value="teacher">Teacher</option>
 <option value="student">Student</option>
@@ -477,7 +490,7 @@ body {
 <div class="ms-privacy-signup ms-privacy" id="msPrivacySignup" hidden><label><input type="checkbox" id="msRegistrationTerms"><span>I have read the <a href="./privacy.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label><label><input type="checkbox" id="msRegistrationNotice"><span>I have read the <a href="./privacy.html#privacy" target="_blank" rel="noopener">Privacy Notice</a> and understand how my account information is used.</span></label><small id="msPrivacySignupNote">Draft policies are available for review.</small></div>
 <button class="btn btn-full" id="msAuthBack" type="button" hidden>Back</button><button class="btn btn-orange btn-full" id="authSubmit" type="submit">Log in</button>
 </form>
-
+<div id="msGoogleOptions" hidden><div class="ms-auth-divider"><span>or</span></div><button type="button" class="btn btn-full ms-google" id="msGoogleAuth" hidden><img src="assets/google-g-official.png" alt="" width="20" height="20"/> Continue with Google</button></div>
 <button class="link-button" id="switchAuth">Teacher without an account? Sign up</button>
 
 </div>
@@ -1430,7 +1443,7 @@ body {
 <script src="js/site-dialogs-v105.js?v=119"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=114"></script>
-<script src="js/app.js?v=127"></script>
+<script src="js/app.js?v=128"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
