@@ -384,6 +384,24 @@ body {
 #authDialog #msAuthBack{background:#fff;border:1px solid #e4d8ca}
 #publicSite .ms127-footer{display:grid!important;grid-template-columns:1.25fr 1fr 1.2fr;gap:24px;align-items:start;padding:22px max(6%,calc((100% - 1220px)/2)) 24px;text-align:left;color:#39291d}
 #publicSite .ms127-footer>div{display:flex;flex-direction:column;gap:5px;min-width:0}#publicSite .ms127-footer h3{font-size:15px;margin:0 0 2px}#publicSite .ms127-footer a,#publicSite .ms127-footer button{font-size:14px;text-align:left;align-self:flex-start;color:#874009;text-decoration:none;white-space:normal}#publicSite .ms127-footer a:hover,#publicSite .ms127-footer button:hover{text-decoration:underline}#publicSite .ms127-footer small{overflow-wrap:anywhere;font-size:12px;color:#705849}#publicSite .ms127-footer p{margin:0;font-size:14px}#publicSite .ms127-mail{display:flex;align-items:center;gap:8px}#publicSite .ms127-mail svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
+#publicSite .ms127-contact-trigger{padding:0;background:none;border:0;box-shadow:none;font-family:inherit;font-size:14px;font-weight:400;line-height:1.5;cursor:pointer;min-height:0}
+#developerContactDialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(440px,calc(100% - 32px))!important;max-width:none!important;height:fit-content!important;max-height:calc(100dvh - 32px)!important;padding:0!important;background:transparent!important;border:0!important;overflow:auto!important;border-radius:18px}
+#developerContactDialog:not([open]){display:none!important}
+#developerContactDialog::backdrop{background:rgba(45,34,25,.54);backdrop-filter:blur(3px)}
+#developerContactDialog .ms130-contact-box{box-sizing:border-box;width:100%!important;max-width:none!important;max-height:none!important;padding:22px!important;border-radius:18px;background:#fffdf9;color:#39291d;overflow:visible!important;box-shadow:none!important}
+#developerContactDialog .ms130-contact-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#developerContactDialog .ms130-contact-head h2{padding:0!important;margin:0;font-size:22px;line-height:1.2;min-width:0}
+#developerContactDialog .modal-close{position:static!important;flex:0 0 40px;width:40px!important;height:40px!important;margin:0!important;display:grid!important;place-items:center;border:1px solid #e4d8ca!important;background:#fff!important;color:#694530!important;border-radius:10px;box-shadow:none!important}
+#developerContactDialog .ms130-contact-description{font-size:14px;line-height:1.5;color:#705849;margin:0 0 18px}
+#developerContactDialog .ms130-email-label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+#developerContactDialog .ms130-email-row{display:flex;align-items:stretch;gap:7px}
+#developerContactDialog .ms130-email-row input{width:0;flex:1;min-width:0;min-height:44px;border:1px solid #ded3c4;border-radius:9px;padding:9px 10px;background:white;color:#39291d;font-size:13px}
+#developerContactDialog #developerContactCopy{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px 10px;flex-shrink:0;font-size:13px;box-shadow:none!important}
+#developerContactDialog #developerContactCopy svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#developerContactDialog #developerContactStatus{font-size:12px;color:#287047;min-height:18px;margin:5px 0 8px}
+#developerContactDialog .ms130-contact-actions{display:grid;gap:9px}
+#developerContactDialog .ms130-contact-actions a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;text-decoration:none;font-size:14px;box-shadow:none!important}
+@media(max-width:360px){#developerContactDialog .ms130-contact-box{padding:16px!important}#developerContactDialog .ms130-contact-head h2{font-size:20px}#developerContactDialog #developerContactCopy span{display:none}}
 @media(min-width:721px) and (max-width:1100px){#publicSite .ms127-footer{padding-right:88px}}@media(max-width:720px){#publicSite .ms127-footer{grid-template-columns:1fr 1fr;padding:20px max(5%,16px) calc(64px + env(safe-area-inset-bottom,0px));gap:16px}#publicSite .ms127-brand{grid-column:1/-1}}@media(max-width:420px){#authDialog .ms-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#publicSite .ms127-footer{grid-template-columns:1fr}}
 </style></head>
 <body>
@@ -467,8 +485,27 @@ body {
 </section>
 </main>
 <section class="ms-cookie-note ms-privacy" id="msCookieNote" aria-label="Cookie and storage preferences" hidden><div class="ms-cookie-copy"><strong>Your privacy matters</strong><p>Mathside uses essential cookies and device storage to keep you signed in and make the app work. We do not use optional advertising or analytics cookies.</p><a href="./privacy.html#storage">Read our storage notice</a></div><div class="ms-cookie-buttons"><button type="button" id="msCookieSettings">Cookie settings</button><button type="button" class="ms-primary" id="msCookieGotIt">Accept essentials</button></div></section>
-<footer class="ms-privacy-footer ms-privacy ms127-footer"><div class="ms127-brand"><strong>Mathside</strong><p>Mathematics, made more alive.</p><small>© 2026 Mathside · Simon Gruba Jr.</small></div><div><h3>Legal</h3><a href="./privacy.html#privacy">Privacy policy</a><a href="./privacy.html#terms">Terms &amp; conditions</a><a href="./privacy.html#storage">Storage &amp; cookies</a><button type="button" class="ms-cookie-footer-link" data-cookie-settings>Cookie preferences</button></div><div><h3>Support</h3><a href="./privacy.html#contact">Privacy contact</a><a href="./privacy.html#deletion">Account deletion &amp; data requests</a><a class="ms127-mail" href="mailto:learningmathside@gmail.com?subject=Mathside%20support"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Contact the developer</a><small>learningmathside@gmail.com</small></div></footer>
+<footer class="ms-privacy-footer ms-privacy ms127-footer"><div class="ms127-brand"><strong>Mathside</strong><p>Mathematics, made more alive.</p><small>© 2026 Mathside · Simon Gruba Jr.</small></div><div><h3>Legal</h3><a href="./privacy.html#privacy">Privacy policy</a><a href="./privacy.html#terms">Terms &amp; conditions</a><a href="./privacy.html#storage">Storage &amp; cookies</a><button type="button" class="ms-cookie-footer-link" data-cookie-settings>Cookie preferences</button></div><div><h3>Support</h3><a href="./privacy.html#contact">Privacy contact</a><a href="./privacy.html#deletion">Account deletion &amp; data requests</a><button class="ms127-mail ms130-contact-trigger" type="button" id="developerContactOpen" aria-haspopup="dialog" aria-controls="developerContactDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Contact the developer</button><small>learningmathside@gmail.com</small></div></footer>
 </section>
+<dialog class="modal" id="developerContactDialog" aria-labelledby="developerContactHeading">
+  <div class="modal-box ms130-contact-box">
+    <div class="ms130-contact-head">
+      <h2 id="developerContactHeading">Contact the developer</h2>
+      <button type="button" class="modal-close" data-close="developerContactDialog" aria-label="Close contact dialog" autofocus>×</button>
+    </div>
+    <p class="ms130-contact-description">Choose how you’d like to email Mathside’s developer.</p>
+    <label class="ms130-email-label" for="developerContactEmail">Email address</label>
+    <div class="ms130-email-row">
+      <input id="developerContactEmail" type="text" value="learningmathside@gmail.com" readonly spellcheck="false"/>
+      <button type="button" id="developerContactCopy" class="btn btn-light" aria-label="Copy email address"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span></button>
+    </div>
+    <p id="developerContactStatus" aria-live="polite" role="status"></p>
+    <div class="ms130-contact-actions">
+      <a class="btn btn-orange btn-full" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=learningmathside%40gmail.com&amp;su=Mathside%20support" target="_blank" rel="noopener noreferrer">Open Gmail <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-light btn-full" href="mailto:learningmathside@gmail.com?subject=Mathside%20support">Open preferred email app</a>
+    </div>
+  </div>
+</dialog>
 <!-- AUTH -->
 <dialog class="modal auth-modal" id="authDialog" aria-labelledby="authHeading">
 <div class="modal-box auth-box">
@@ -1443,7 +1480,7 @@ body {
 <script src="js/site-dialogs-v105.js?v=119"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=114"></script>
-<script src="js/app.js?v=128"></script>
+<script src="js/app.js?v=130"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">

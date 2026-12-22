@@ -1103,6 +1103,20 @@ $$('[data-close]').forEach(btn => btn.addEventListener('click', () => {
   if ((id === 'answerModal' || id === 'performanceSubmitModal') && window.StudentUI) return StudentUI.exit(document.getElementById(id));
   closeDialog(id, id === 'authDialog');
 }));
+$('#developerContactOpen')?.addEventListener('click',()=>{
+ const status=$('#developerContactStatus');status.textContent='';
+ openDialog('developerContactDialog');
+});
+$('#developerContactCopy')?.addEventListener('click',async()=>{
+ const input=$('#developerContactEmail'),status=$('#developerContactStatus'),dialog=$('#developerContactDialog');
+ try{
+  await navigator.clipboard.writeText(input.value);
+  if(dialog.open)status.textContent='Email address copied.';
+ }catch{
+  if(dialog.open){input.focus();input.select();input.setSelectionRange(0,input.value.length);status.textContent='Email selected. Copy it using your device.';}
+ }
+});
+$('#developerContactDialog')?.addEventListener('close',()=>{$('#developerContactStatus').textContent='';});
 // Dialogs no longer close when the user clicks the shaded backdrop.
 // Action dialogs close only through their explicit X/Cancel/Done controls,
 // while notification popups close only through their Close button.
