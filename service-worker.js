@@ -3,14 +3,12 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v125-landing';
+const CACHE_NAME = 'mathside-pwa-v126-pencil';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
-  "./css/landing.css?v=125",
-  "./assets/math-board.webp",
-  "./assets/teacher-desk.webp",
-  "./assets/learning-steps.webp",
+  "./assets/cartoon-pencil.png",
+  "./assets/formulas-v9.svg",
   "./privacy.html",
   "./css/privacy-v88.css?v=112",
   "./css/forms-v113.css?v=113",
