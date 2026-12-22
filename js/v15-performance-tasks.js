@@ -1714,7 +1714,7 @@
       const result = await db.rpc('mathside_pair_candidates', {p_assignment_id:a.id});
       if (result.error) throw result.error;
       const peers = Array.isArray(result.data) ? result.data : [];
-      box.innerHTML = `<div class="performance-team-builder-head"><h3>Choose your partner</h3><p>Choose one classmate. Submitting your output marks both of you as submitted.</p></div><div class="performance-peer-list">${peers.length ? peers.map(peer => `<label><input type="radio" name="performance_pair_partner" value="${esc(peer.id)}"><span>${esc(peer.display_name)}</span></label>`).join('') : '<p class="muted">No unsubmitted classmates are available. Contact your teacher if you need a partner.</p>'}</div>`;
+      box.innerHTML = `<div class="performance-team-builder-head"><h3>Choose your partner</h3><p>Choose one classmate. Submitting your output marks both of you as submitted.</p></div><div class="performance-peer-list">${peers.length ? peers.map(peer => `<label><input type="radio" name="performance_pair_partner" value="${esc(peer.id)}"><span>${esc(String(peer.display_name || "").replace(/,\s*/g, ", "))}</span></label>`).join('') : '<p class="muted">No unsubmitted classmates are available. Contact your teacher if you need a partner.</p>'}</div>`;
       return;
     }
     const result = await db.rpc('mathside_get_available_groupmates', { p_assignment_id:a.id });
@@ -1723,7 +1723,7 @@
     const peers = Array.isArray(data.students) ? data.students : [];
     const maxMembers = Number(data.max_members || (a.collaboration_mode === 'pair' ? 2 : 4));
     const need = a.collaboration_mode === 'pair' ? 1 : Math.max(1, maxMembers - 1);
-    box.innerHTML = `<div class="performance-team-builder-head"><p class="eyebrow">CREATE YOUR ${a.collaboration_mode === 'pair' ? 'PAIR' : 'GROUP'}</p><h3>Choose your teammate${a.collaboration_mode === 'pair' ? '' : 's'}</h3><p>Select ${a.collaboration_mode === 'pair' ? 'one classmate' : `up to ${need} classmates`} to form your team. Your teacher will choose the team leader after the team is created.</p></div>${peers.length ? `<div class="performance-peer-list">${peers.map(peer => `<label><input type="checkbox" name="performance_peer" value="${esc(peer.id)}"><span>${esc(peer.display_name)}</span></label>`).join('')}</div><button type="button" class="btn btn-orange" data-create-performance-team data-max-members="${maxMembers}">Create team</button>` : '<p class="muted">No classmates are currently available to form a team.</p>'}`;
+    box.innerHTML = `<div class="performance-team-builder-head"><p class="eyebrow">CREATE YOUR ${a.collaboration_mode === 'pair' ? 'PAIR' : 'GROUP'}</p><h3>Choose your teammate${a.collaboration_mode === 'pair' ? '' : 's'}</h3><p>Select ${a.collaboration_mode === 'pair' ? 'one classmate' : `up to ${need} classmates`} to form your team. Your teacher will choose the team leader after the team is created.</p></div>${peers.length ? `<div class="performance-peer-list">${peers.map(peer => `<label><input type="checkbox" name="performance_peer" value="${esc(peer.id)}"><span>${esc(String(peer.display_name || "").replace(/,\s*/g, ", "))}</span></label>`).join('')}</div><button type="button" class="btn btn-orange" data-create-performance-team data-max-members="${maxMembers}">Create team</button>` : '<p class="muted">No classmates are currently available to form a team.</p>'}`;
   }
 
   // Keep the existing 1–5 rubric and server payload, but explain each level.

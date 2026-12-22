@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v130-contact';
+const CACHE_NAME = 'mathside-pwa-v131-peer-controls';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -44,7 +44,7 @@ const APP_SHELL = [
   "./css/action-icons-v101.css?v=115",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
-  "./js/v15-performance-tasks.js?v=113",
+  "./js/v15-performance-tasks.js?v=131",
   "./js/v10-features.js?v=117",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
