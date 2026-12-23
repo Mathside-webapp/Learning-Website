@@ -7,6 +7,16 @@ const src=p=>fs.readFileSync(p,'utf8');
 async function testWorker(){
  const events={},put=[],notices=[],requests=[];
  const origin='https://mathside-webapp.pages.dev';
+ // Read the public app script URL independently from the actual HTML entry
+ // point so release bumps cannot leave this regression test on an old version.
+ const appScripts=[...src('index.html').matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)]
+  .map(match=>new URL(match[1],origin+'/'))
+  .filter(url=>url.origin===origin && url.pathname==='/js/app.js');
+ assert.equal(appScripts.length,1,'Expected exactly one same-origin app.js script in index.html');
+ const appScript=appScripts[0].pathname+appScripts[0].search;
+ const unlistedAppScript=new URL(appScripts[0]);
+ unlistedAppScript.searchParams.set('security-regression-test','unlisted');
+
  const self={location:{origin},registration:{scope:origin+'/',showNotification:async(title,options)=>notices.push({title,options})},addEventListener:(name,fn)=>events[name]=fn,clients:{matchAll:async()=>[],openWindow:async()=>{}}};
  let fetchResponse;
  const ctx={self,URL,URLSearchParams,Request,Response,Date,Set,AbortController,setTimeout,clearTimeout,caches:{open:async()=>({put:async(r)=>put.push(r.url)}),match:async()=>new Response('offline')},fetch:async r=>{requests.push(r.url);return fetchResponse||new Response('public')}};
@@ -16,11 +26,13 @@ async function testWorker(){
   let response;events.fetch({request:req,respondWith:p=>response=p});
   return response?await response:null;
  }
- assert(await request('/js/app.js?v=118'));assert.equal(put.length,1);
+ assert(await request(appScript));assert.equal(put.length,1);
  assert.equal(await request('/unknown?token=test'),null);
+ assert.equal(await request(unlistedAppScript.pathname+unlistedAppScript.search),null);
+ assert.equal(await request(appScript,{headers:{Range:'bytes=0-9'}}),null);
  assert.equal(await request('/downloads/Mathside.apk'),null);
- assert.equal(await request('/js/app.js?v=118',{headers:{Authorization:'Bearer fake'}}),null);
- fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request('/js/app.js?v=118');assert.equal(put.length,1);
+ assert.equal(await request(appScript,{headers:{Authorization:'Bearer fake'}}),null);
+ fetchResponse=new Response('private',{headers:{'Cache-Control':'private,no-store'}});await request(appScript);assert.equal(put.length,1);
  await request('/?push_notification=private-test',{navigate:true});assert.equal(put.length,1);
  fetchResponse=new Response('server error',{status:503});
  assert.equal(await (await request('/',{navigate:true})).text(),'offline');
