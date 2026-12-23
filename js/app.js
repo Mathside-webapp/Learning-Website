@@ -2861,7 +2861,6 @@ $('#questionBuilder').addEventListener('click', async event => {
     const notice = block.querySelector('.mathside-choice-result');
     if (!result?.ok) {
       if (notice) notice.textContent = result?.reason || 'Choice suggestions are unavailable.';
-      toast(result?.reason || 'Enter the question and answer first.', 'orange');
       return;
     }
     const optionInputs = [...block.querySelectorAll('.q-option')];
