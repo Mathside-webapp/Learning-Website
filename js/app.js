@@ -2664,11 +2664,10 @@ function questionBlock(number) {
     <label>Question<div class="math-entry-wrap"><input class="q-text" placeholder="e.g. Solve 2x + 5 = 15"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Question ${number}">∑ Math Keyboard</button></div></label>
     <div class="question-type-row"><label>Type<select class="q-type"><option value="short">Short answer</option><option value="mcq">Multiple choice</option></select></label><label>Correct answer <small class="field-optional">Optional</small><div class="math-entry-wrap"><input class="q-answer" placeholder="Add now or later for auto-checking"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Correct answer">∑ Math Keyboard</button></div></label><label>Points<input class="q-points" type="number" min="0" step="0.25" value="1"></label></div>
     <div class="option-list" hidden>
-      <div class="mathside-choice-helper"><button type="button" class="btn btn-light q-auto-choices">✨ Suggest 3 incorrect choices</button><small>Mathside suggests three wrong choices (A–C); your answer fills D in the editor. Students see A–D shuffled separately for each question. Review before posting.</small><p class="mathside-choice-result" role="status" aria-live="polite"></p></div>
       <div class="option-row"><div class="math-entry-wrap"><input class="q-option" placeholder="Option A"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Option A">∑ Math Keyboard</button></div><span></span></div>
       <div class="option-row"><div class="math-entry-wrap"><input class="q-option" placeholder="Option B"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Option B">∑ Math Keyboard</button></div><span></span></div>
       <div class="option-row"><div class="math-entry-wrap"><input class="q-option" placeholder="Option C"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Option C">∑ Math Keyboard</button></div><span></span></div>
-      <div class="option-row"><div class="math-entry-wrap"><input class="q-option" placeholder="Option D — teacher correct answer"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Option D">∑ Math Keyboard</button></div><span></span></div>
+      <div class="option-row"><div class="math-entry-wrap"><input class="q-option" placeholder="Option D"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Option D">∑ Math Keyboard</button></div><span></span></div>
     </div>
   </article>`;
 }
@@ -2854,33 +2853,6 @@ $('#questionBuilder').addEventListener('change', event => {
   block.querySelector('.option-list').hidden = event.target.value !== 'mcq';
 });
 $('#questionBuilder').addEventListener('click', async event => {
-  const suggestButton = event.target.closest('.q-auto-choices');
-  if (suggestButton) {
-    const block = suggestButton.closest('[data-question-block]');
-    const result = window.MathsideQuestionTools?.buildSuggestion(block.querySelector('.q-text').value, block.querySelector('.q-answer').value);
-    const notice = block.querySelector('.mathside-choice-result');
-    if (!result?.ok) {
-      if (notice) notice.textContent = result?.reason || 'Choice suggestions are unavailable.';
-      return;
-    }
-    const optionInputs = [...block.querySelectorAll('.q-option')];
-    const teacherAnswer = block.querySelector('.q-answer').value.trim();
-    if (!Array.isArray(result.distractors) || result.distractors.length !== 3 ||
-        result.distractors.some(value => value.trim().toLowerCase() === teacherAnswer.toLowerCase())) {
-      if (notice) notice.textContent = 'Could not suggest three distinct incorrect choices. Enter them manually.';
-      return;
-    }
-    const owner=state.user?.id, originalQuestion=block.querySelector('.q-text').value, originalChoices=optionInputs.map(input=>input.value);
-    if (optionInputs.some(input => input.value.trim()) && !await window.MathsideDialog.ask({title:'Replace answer choices?',message:'Mathside will suggest three incorrect answers (A–C) and use your entered correct answer as option D.',acceptLabel:'Replace choices'})) return;
-    if(state.user?.id!==owner||!block.isConnected||block.querySelector('.q-text').value!==originalQuestion||block.querySelector('.q-answer').value.trim()!==teacherAnswer||optionInputs.some((input,i)=>input.value!==originalChoices[i]))return;
-    optionInputs.forEach((input, index) => {
-      input.value = index === 3 ? teacherAnswer : result.distractors[index];
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    if (notice) notice.textContent = result.draft?result.reason:`Three incorrect choices suggested (${result.reason}). Option D uses your teacher-entered correct answer. Review before posting.`;
-    toast(result.draft?'Draft choices generated. Verify your answer key before posting.':'Three incorrect choices suggested. Option D is your entered answer.', 'success');
-    return;
-  }
   if (!event.target.classList.contains('question-remove')) return;
   const blocks = $$('[data-question-block]', $('#questionBuilder'));
   if (blocks.length === 1) return toast('Keep at least one question.', 'orange');
