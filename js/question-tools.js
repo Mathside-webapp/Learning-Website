@@ -199,6 +199,7 @@
   }
   function canonical(raw){
     const s=normalizedMath(raw).replace(/^x\s*=\s*/i,'').replace(/\s+/g,'');
+    if(/^(?:norealsolutions?|norealroots?|nosolution|nosolutions|∅|\\\\emptyset)$/.test(s.toLowerCase()))return 'no-real-solution';
     const n=exactArithmetic(s);if(n)return 'n:'+show(n);
     const r=radical(s);if(r)return r.key;
     const p=poly(s);if(p){const t=polyText(p);return /[a-z]/i.test(t)?'p:'+t:'n:'+t;}
@@ -212,6 +213,8 @@
     let f=s.replace(/\s+/g,'');
     const number=exactArithmetic(f);if(number&&/[+*/^−-]/.test(f.replace(/^[+-]/,'')))return {type:'arithmetic',expr:f,answer:show(number),reason:'Arithmetic operation and sign errors'};
     const rad=radical(f);if(rad&&/^√(?:\d+|\(\d+\))$/.test(f))return {type:'radical',radicand:Number(f.match(/\d+\)?$/)[0].replace(/\)/g,'')),answer:rad.text,reason:'Common square-factor errors'};
+    const q=f.replace(/^solve(?:forx)?(?:intherealnumbersystem|overthereals)?:?/,'').match(/^x\^2([+-]\d+)=0$/);
+    if(q&&Number.isSafeInteger(+q[1])&&Math.abs(+q[1])<=10000&&+q[1]>0)return {type:'quadratic-no-real',c:+q[1],answer:'No real solution'};
     const eq=f.replace(/^solve(?:forx)?:?/,'').match(/^([+-]?\d*)x([+-]\d+)?=([+-]?\d+)$/);
     if(eq){const a=eq[1]==='-'?-1:eq[1]==='+'||!eq[1]?1:+eq[1],b=+(eq[2]||0),c=+eq[3];try{if(a)return {type:'linear',a,b,c,answer:show(rational(c-b,a)),reason:'Sign and division errors'}}catch{}return null}
     const exp=f.match(/^([a-z])\^(\d+)([*/])\1\^(\d+)$/);
@@ -290,6 +293,7 @@
           const newTerms=terms.map(t=>{const [e,c]=[...t.map][0];return {e,c:(c[0]<0?-1:1)*random(2,9)}});
           const v=model.p.variable;prompt='Simplify '+newTerms.map(({e,c},k)=>(c<0?'-':k?'+':'')+Math.abs(c)+(e?v+(e===1?'':'^'+e):'')).join(' ');break;
         }
+        case 'quadratic-no-real':{const c=x*x;prompt='Solve for x in the real number system: x^2 + '+c+' = 0';solution='x² = −'+c+'. A real square cannot be negative, so there is no real solution.';break}
         case 'linear':{const a=random(2,8),b=model.b<0?-z:z,c=a*y+b;prompt='Solve for x: '+a+'x '+(b<0?'- '+(-b):'+ '+b)+' = '+c;solution=a+'x = '+(c-b)+'. Divide both sides by '+a+': x = '+y+'.';break}
         case 'radical':{const n=[2,3,5,6,7][random(0,4)];prompt='Simplify √'+x*x*n;solution='√'+x*x*n+' = √('+x*x+' × '+n+') = '+x+'√'+n+'.';break}
         case 'exponent':{const a=random(3,6),b=model.op==='/'?random(1,a):random(1,6);prompt='Simplify '+model.v+'^'+a+' '+model.op+' '+model.v+'^'+b;solution='For the same base, '+(model.op==='*'?'add':'subtract')+' the exponents: '+a+(model.op==='*'?' + ':' − ')+b+' = '+(model.op==='*'?a+b:a-b)+'.';break}
