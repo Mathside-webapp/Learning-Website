@@ -1,0 +1,15 @@
+alter table public.mathside_questions add column if not exists question_image text check(length(question_image)<=180000 and question_image like 'data:image/jpeg;base64,%');
+create table public.mathside_calendar_items(id uuid primary key default gen_random_uuid(),owner_id uuid not null default auth.uid() references public.mathside_profiles(id) on delete cascade,section_ids uuid[] not null default '{}',starts_at timestamptz not null,recurring boolean not null default false,body jsonb not null check(octet_length(body::text)<64000));
+create index mathside_ci_owner on public.mathside_calendar_items(owner_id,starts_at);
+create index mathside_ci_sections on public.mathside_calendar_items using gin(section_ids);
+alter table public.mathside_calendar_items enable row level security;
+revoke all on public.mathside_calendar_items from public,anon,authenticated;
+grant select,insert,update,delete on public.mathside_calendar_items to authenticated;
+create policy ci_manage on public.mathside_calendar_items for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid() and (cardinality(section_ids)=0 or (body->>'k' in ('2','3','4') and not exists(select 1 from unnest(section_ids) x where not exists(select 1 from public.mathside_sections s where s.id=x and s.teacher_id=auth.uid() and s.archived_at is null)))));
+create policy ci_read on public.mathside_calendar_items for select to authenticated using(exists(select 1 from public.mathside_section_members sm join public.mathside_sections s on s.id=sm.section_id where sm.student_id=auth.uid() and sm.section_id=any(section_ids) and s.teacher_id=owner_id and s.archived_at is null));
+create table public.mathside_review_marks(submission_id uuid references public.mathside_submissions(id) on delete cascade,attempt integer, page integer,marks jsonb not null check(octet_length(marks::text)<1500000),primary key(submission_id,attempt,page));
+alter table public.mathside_review_marks enable row level security;
+revoke all on public.mathside_review_marks from public,anon,authenticated;
+grant select,insert,update,delete on public.mathside_review_marks to authenticated;
+create policy marks_teacher on public.mathside_review_marks for all to authenticated using(exists(select 1 from public.mathside_submissions s join public.mathside_assignments a on a.id=s.assignment_id where s.id=submission_id and a.teacher_id=auth.uid() and s.attempt_count=attempt));
+create policy marks_student on public.mathside_review_marks for select to authenticated using(exists(select 1 from public.mathside_submissions s where s.id=submission_id and s.student_id=auth.uid() and s.status='graded' and s.attempt_count=attempt));

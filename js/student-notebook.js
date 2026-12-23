@@ -709,7 +709,7 @@ function createStudyWorkspace(){
       alt="${title}" width="1308" height="218" fetchpriority="high"></h1>`;
     if(page==='overview')view.innerHTML=header+home(assignments,records);
     if(page==='activities')view.innerHTML=header+tasks(assignments,records);
-    if(page==='calendar')view.innerHTML=header+calendar(assignments,records);
+    if(page==='calendar'){view.innerHTML=header+'<div id="smart133"></div>';window.Mathside133.mount(get('smart133'),selected)}
     if(page==='account'){view.innerHTML=header;renderStudentAccount();}
     if(page==='grades'){view.innerHTML=header+progress(records);window.MathsideCompetencies?.renderStudent();}
     return page;

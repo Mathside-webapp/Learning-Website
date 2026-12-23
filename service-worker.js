@@ -3,10 +3,11 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v132-shared-work';
+const CACHE_NAME = 'mathside-pwa-v133-calendar';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
+  "./js/academic-v133.js?v=133",
   "./assets/cartoon-pencil.png",
   "./assets/formulas-v9.svg",
   "./privacy.html",
@@ -28,14 +29,14 @@ const APP_SHELL = [
   "./css/scientific-calculator.css?v=66",
   "./css/notifications.css?v=66",
   "./js/scientific-calculator.js?v=65",
-  "./js/answer-workspace.js?v=132",
+  "./js/answer-workspace.js?v=133",
   "./js/student-popups.js?v=120",
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=116",
-  "./js/student-notebook.js?v=114",
+  "./js/student-notebook.js?v=133",
   "./js/site-dialogs-v105.js?v=119",
   "./css/site-dialogs-v105.css?v=105",
-  "./js/app.js?v=130",
+  "./js/app.js?v=133",
   "./assets/google-g-official.png",
   "./js/motion-v110.js?v=114",
   "./css/motion-v110.css?v=117",
@@ -91,7 +92,7 @@ const APP_SHELL = [
   "./css/teacher-records-v41.css?v=41.0",
   "./assets/teacher-records-v41/class-record-header.png",
   "./css/teacher-submissions-v39.css?v=97-grade-icons",
-  "./js/teacher-submissions-v39.js?v=132",
+  "./js/teacher-submissions-v39.js?v=133",
   "./",
   "./index.html",
   "./css/teacher-pixelmatch-v27.css?v=93-account",

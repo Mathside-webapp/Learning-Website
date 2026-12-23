@@ -1485,6 +1485,7 @@ function showTeacherView(view) {
   $$('.side-link[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
   const titleMap = { dashboard: 'Dashboard', classes: 'Classes', assignments: 'Assignments', submissions: 'Submissions', competencies: 'Competency Tracker' };
   $('#teacherPageTitle').textContent = titleMap[view] || 'Mathside';
+  if(view==='calendar'){document.getElementById('teacherPageTitle').textContent='Calendar';window.Mathside133.mount(document.getElementById('view-calendar'))}
   if (view === 'classes') renderClasses();
   if (view === 'assignments') renderAssignments();
   if (view === 'submissions') renderSubmissions();
@@ -2659,7 +2660,7 @@ $('#saveStudentsBtn').addEventListener('click', async () => {
 // ---------- ASSIGNMENTS ----------
 function questionBlock(number) {
   return `<article class="question-block" data-question-block>
-    <div class="question-top"><strong>Question ${number}</strong><button type="button" class="question-remove">Remove</button></div>
+    <div class="question-top"><strong>Question ${number}</strong><button type="button" class="attach133" title="Attach or remove question image" aria-label="Attach or remove question image"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11L11 20A6 6 0 0 1 3 12L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button><button type="button" class="question-remove">Remove</button></div><div class="pic133"></div>
     <label>Question<div class="math-entry-wrap"><input class="q-text" placeholder="e.g. Solve 2x + 5 = 15"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Question ${number}">∑ Math Keyboard</button></div></label>
     <div class="question-type-row"><label>Type<select class="q-type"><option value="short">Short answer</option><option value="mcq">Multiple choice</option></select></label><label>Correct answer <small class="field-optional">Optional</small><div class="math-entry-wrap"><input class="q-answer" placeholder="Add now or later for auto-checking"><button type="button" class="math-keyboard-btn" data-math-keyboard data-math-label="Correct answer">∑ Math Keyboard</button></div></label><label>Points<input class="q-points" type="number" min="0" step="0.25" value="1"></label></div>
     <div class="option-list" hidden>
@@ -3283,6 +3284,7 @@ function loadAssignmentQuestions(assignmentId) {
     addQuestion();
     const block = $$('[data-question-block]', $('#questionBuilder')).at(-1);
     block.querySelector('.q-text').value = question.question_text || '';
+    if(question.question_image){block.dataset.pic=question.question_image;block.querySelector('.pic133').innerHTML=Mathside133.image(question)}
     block.querySelector('.q-type').value = question.question_type || 'short';
     block.querySelector('.q-answer').value = keyFor(question.id)?.correct_answer || '';
     block.querySelector('.q-points').value = Number(question.max_points ?? 1);
@@ -3462,7 +3464,7 @@ async function saveQuestionsForAssignment(assignmentId, questions) {
     const payload = {
       assignment_id: assignmentId,
       position: question.position,
-      question_text: question.text,
+      question_image:question.image133||null,question_text: question.text,
       question_type: question.type,
       options: question.type === 'mcq' ? question.options : null,
       max_points: question.points
@@ -3610,6 +3612,7 @@ $('#assignmentForm').addEventListener('submit', async event => {
   const questions = blocks.map((block, index) => ({
     position: index + 1,
     text: block.querySelector('.q-text').value.trim(),
+    image133:block.dataset.pic||null,
     type: block.querySelector('.q-type').value,
     correctAnswer: block.querySelector('.q-answer').value.trim(),
     points: Math.max(0, Number(block.querySelector('.q-points')?.value || 1)),
@@ -3777,7 +3780,7 @@ $('#assignmentForm').addEventListener('submit', async event => {
           const questionPayload = questions.map(question => ({
             assignment_id: assignment.id,
             position: question.position,
-            question_text: question.text,
+            question_image:question.image133||null,question_text: question.text,
             question_type: question.type,
             options: question.type === 'mcq' ? question.options : null,
             max_points: question.points
@@ -4255,7 +4258,7 @@ async function openStudentResponsePreview(submissionId) {
     const resultText = effectiveCorrect === true ? 'Correct' : effectiveCorrect === false ? (hasManual ? 'Wrong' : 'Needs review') : 'Recorded';
     const pointLabel = hasManual ? 'Teacher points' : 'Auto points';
     const teacherComment = String(answer?.teacher_comment || '').trim();
-    return `<article class="answer-question student-preview-answer ${effectiveCorrect === true ? 'correct' : effectiveCorrect === false ? 'needs-review' : ''}"><div class="student-preview-question-head"><h3>${i + 1}. ${richMath(q.question_text)}</h3><span>${esc(resultText)}</span></div><p><b>Your answer:</b> <span class="math-content">${richStudentAnswer(answer?.answer_text || '')}</span></p><p><b>${pointLabel}:</b> ${shownPoints}/${Number(q.max_points || 0)}</p>${teacherComment ? `<p><b>Teacher comment:</b> ${esc(teacherComment)}</p>` : ''}</article>`;
+    return `<article class="answer-question student-preview-answer ${effectiveCorrect === true ? 'correct' : effectiveCorrect === false ? 'needs-review' : ''}"><div class="student-preview-question-head"><h3>${i + 1}. ${richMath(q.question_text)}${Mathside133.image(q)}</h3><span>${esc(resultText)}</span></div><p><b>Your answer:</b> <span class="math-content">${richStudentAnswer(answer?.answer_text || '')}</span></p><p><b>${pointLabel}:</b> ${shownPoints}/${Number(q.max_points || 0)}</p>${teacherComment ? `<p><b>Teacher comment:</b> ${esc(teacherComment)}</p>` : ''}</article>`;
   }).join('') || '<div class="assignment-empty">No answer details are available for this submission.</div>';
   const proofWrap = $('#studentResponseProofWrap');
   const proofPaths = submissionProofPaths(submission);
@@ -4267,6 +4270,7 @@ async function openStudentResponsePreview(submissionId) {
   const proofLinksBox = $('#studentResponseProofLinks');
   if (proofLinksBox) proofLinksBox.innerHTML = proofLinks.length ? proofLinks.map((url, index) => `<a class="btn btn-light" href="${esc(url)}" target="_blank" rel="noopener">Open solution ${index + 1}</a>`).join('') : '<p class="muted">No solution photos attached (optional for this activity).</p>';
   if ($('#studentResponseProofLabel')) $('#studentResponseProofLabel').textContent = proofLinks.length > 1 ? 'MY SOLUTION PICTURES' : 'MY SOLUTION PICTURE';
+  if(proofLinksBox)Mathside133.student(submission,proofLinks,proofLinksBox);
   proofWrap.hidden = !proofLinks.length && assignment.require_solution_photo !== false;
   const feedback = $('#studentResponseFeedback');
   if (submission.feedback) {
@@ -4538,7 +4542,7 @@ async function openSubmissionReview(submissionId) {
         const autoPoints = Number(answer?.awarded_points || 0);
         const maxPoints = Number(q.max_points || 0);
         return `<article class="answer-question review-answer ${effectiveCorrect ? 'correct' : 'needs-review'}" data-review-question="${q.id}">
-          <div class="review-answer-heading"><h3>${i+1}. ${richMath(q.question_text)}</h3><label class="manual-answer-check"><input type="checkbox" data-manual-correct data-question-id="${q.id}" data-max-points="${maxPoints}" data-auto-correct="${autoCorrect ? 'true' : 'false'}" data-manual-existing="${hasManual ? 'true' : 'false'}" ${effectiveCorrect ? 'checked' : ''}><span>Correct</span></label></div>
+          <div class="review-answer-heading"><h3>${i+1}. ${richMath(q.question_text)}${Mathside133.image(q)}</h3><label class="manual-answer-check"><input type="checkbox" data-manual-correct data-question-id="${q.id}" data-max-points="${maxPoints}" data-auto-correct="${autoCorrect ? 'true' : 'false'}" data-manual-existing="${hasManual ? 'true' : 'false'}" ${effectiveCorrect ? 'checked' : ''}><span>Correct</span></label></div>
           <p><b>Student:</b> <span class="math-content">${richStudentAnswer(answer?.answer_text || '')}</span></p>
           <p><b>Answer key:</b> <span class="math-content">${richMath(key?.correct_answer || '—')}</span></p>
           <div class="review-answer-points"><span><b>Auto points:</b> ${autoPoints}/${maxPoints}</span><span class="manual-review-source" data-manual-status>${hasManual ? `Manual check: ${effectiveCorrect ? 'Correct' : 'Wrong'}` : `Auto-check: ${autoCorrect ? 'Correct' : 'Wrong'}`}</span></div>
@@ -4708,6 +4712,7 @@ $('#confirmAllowResubmissionBtn')?.addEventListener('click', async () => {
 $('#gradeForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!activeSubmissionId) return;
+  const advance=window.Mathside133.advance===activeSubmissionId;window.Mathside133.advance=null;
   const form = new FormData(event.currentTarget);
   const scoreRaw = String(form.get('teacher_score') ?? '').trim();
   const score = scoreRaw === '' ? null : Number(scoreRaw);
@@ -4720,6 +4725,7 @@ $('#gradeForm').addEventListener('submit', async event => {
   if (effectiveScore != null && (!Number.isFinite(effectiveScore) || effectiveScore < 0 || effectiveScore > total)) return toast(`Enter a score from 0 to ${total}, or leave it blank to use the auto-check score.`, 'orange');
   try {
     await withLoading('Saving grade…', hasManualAnswerReview ? 'Saving manual answer checks, recomputing the score, and retaining solution pictures.' : 'Updating the student score and feedback. Solution pictures will be retained.', async () => {
+      const pendingInk=document.querySelector('.bar133[data-unsaved=yes]');if(pendingInk)await pendingInk.save133();
       const { data: reviewResult, error } = await db.rpc('mathside_save_submission_review', {
         p_submission_id: activeSubmissionId,
         p_teacher_score: hasManualAnswerReview ? null : score,
@@ -4755,6 +4761,7 @@ $('#gradeForm').addEventListener('submit', async event => {
       // Grading never deletes submitted evidence or clears its file references.
       closeDialog('reviewSubmissionModal');
       showTeacherView('submissions');
+      if(advance){const next=state.submissions.find(x=>x.assignment_id===submission.assignment_id&&x.id!==submission.id&&!x.is_class_mirror&&x.status==='submitted');if(next)setTimeout(()=>openSubmissionReview(next.id),150)}
     });
     toast('Grade, manual checks, and feedback saved. Solution pictures retained.', 'success');
   } catch (error) {

@@ -333,7 +333,7 @@
       card.className = "answer-question aw-card";
       const point = Number(q.max_points ?? q.points ?? 1);
       card.innerHTML = `<div class="aw-meta"><b>Question ${String(i + 1).padStart(2, "0")} of ${items.length}</b><span>${point} point${point === 1 ? "" : "s"}</span></div>
-    <div class="aw-prompt"><h3 class="math-content">${richMath(q.question_text)}</h3><button type="button" data-aw="mark" aria-label="Bookmark question" aria-pressed="false">${icon("bookmark")}</button></div>`;
+    <div class="aw-prompt"><h3 class="math-content">${richMath(q.question_text)}${Mathside133.image(q)}</h3><button type="button" data-aw="mark" aria-label="Bookmark question" aria-pressed="false">${icon("bookmark")}</button></div>`;
       const prompt = query(card, "h3"),
         tail = prompt.lastElementChild;
       if (tail?.matches("math-span") && tail === prompt.lastChild) {

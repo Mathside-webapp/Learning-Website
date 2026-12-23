@@ -81,6 +81,7 @@
   }
   function applyQuestionFilter() {
     const value = by('ms39Question').value;
+    dialog.querySelectorAll('[data-resp133]').forEach(el=>el.hidden=value!=='all'&&el.dataset.resp133!==value);
     dialog.querySelectorAll('[data-review-question]').forEach(el => {el.hidden = value !== 'all' && el.dataset.reviewQuestion !== value; if(value!=='all'&&!el.hidden) {const detail=el.querySelector('.ms39-question-detail');if(detail){detail.hidden=false;el.querySelector('.ms39-question-toggle')?.setAttribute('aria-expanded','true');}}});
   }
   by('ms39Question').addEventListener('change', ()=>{applyQuestionFilter();if(by('ms39Question').value==='all'){dialog.querySelectorAll('.ms39-question-detail').forEach(el=>{el.hidden=true;el.parentElement.querySelector('.ms39-question-toggle')?.setAttribute('aria-expanded','false');});by('reviewSubmissionAnswers').scrollTop=0;}});
@@ -113,6 +114,7 @@
     by('ms39Close').addEventListener('click',async()=>{if(await allowDiscard())closeDialog('reviewSubmissionModal');});
     layout.addEventListener('click', e=>{
       const tab=e.target.closest('[data-ms39-tab]');if(tab){switchTab(tab.dataset.ms39Tab);return;}
+      if(e.target.closest('[data-ms39-image],#ms39ImagePrev,#ms39ImageNext')&&dialog.querySelector('.bar133[data-unsaved=yes]')&&!confirm('Discard the unsaved annotations on this image?'))return;
       const thumb=e.target.closest('[data-ms39-image]');if(thumb){imageIndex=Number(thumb.dataset.ms39Image);zoom=1;renderMedia();return;}
       if(e.target.closest('#ms39ImagePrev')){imageIndex=Math.max(0,imageIndex-1);zoom=1;renderMedia();}
       if(e.target.closest('#ms39ImageNext')){imageIndex=Math.min(gallery.length-1,imageIndex+1);zoom=1;renderMedia();}
@@ -121,7 +123,7 @@
     layout.addEventListener('input',e=>{if(e.target.matches('input,textarea,select')){dirty=true;updateScore();}});
     layout.addEventListener('change',e=>{if(e.target.matches('input,textarea,select')){dirty=true;updateScore();}});
   }
-  function applyZoom() {const img=by('ms39Media')?.querySelector('img'); if(img){img.style.width=`${zoom*100}%`;img.style.maxWidth='none';} if(by('ms39Zoom'))by('ms39Zoom').textContent=`${Math.round(zoom*100)}%`;}
+  function applyZoom() {const img=by('ms39Media')?.querySelector('img'); if(img){(img.closest('.zoom133')||img).style.width=`${zoom*100}%`;img.style.maxWidth='none';} if(by('ms39Zoom'))by('ms39Zoom').textContent=`${Math.round(zoom*100)}%`;}
   function renderMedia() {
     const current=gallery[imageIndex], area=by('ms39Media'), external=by('ms39External'); if(!area||!external)return;
     area.replaceChildren();
@@ -132,6 +134,7 @@
     }
     by('ms39ImagePrev').disabled=imageIndex===0;by('ms39ImageNext').disabled=imageIndex>=gallery.length-1;
     by('ms39Thumbs').innerHTML=gallery.map((g,i)=>`<button type="button" data-ms39-image="${i}" aria-label="Open file ${i+1}" class="${i===imageIndex?'active':''}">${g.pdf?'PDF':`<img alt="" src="${safe(g.href)}">`}<span>${i+1}</span></button>`).join('')+(gallery.length?`<small>${gallery.length} file${gallery.length===1?'':'s'}</small>`:'');applyZoom();
+    window.Mathside133.studio(state.submissions.find(s=>s.id===selected),current&&!current.pdf?area.querySelector('img'):null,imageIndex);
     window.MathsidePhotoManagement?.renderReviewControl(by('ms82PhotoAction'),current,state.submissions.find(s=>s.id===selected));
   }
   function compactQuestions() {
@@ -157,7 +160,7 @@
   function switchTab(tab) {
     if(!layout)return;layout.dataset.tab=tab;layout.querySelectorAll('[data-ms39-tab]').forEach(b=>b.classList.toggle('active',b.dataset.ms39Tab===tab));
     const viewer=by('ms39Viewer'), thumbs=by('ms39Thumbs'), detail=layout.querySelector('.ms39-detail');
-    viewer.hidden=tab==='history';thumbs.hidden=tab==='history';detail.hidden=tab!=='history';
+    viewer.hidden=tab==='history'||!!layout.querySelector('.tools133>div:not([hidden]):not(.bar133)');thumbs.hidden=tab==='history';detail.hidden=tab!=='history';
     if(tab==='history'){
       const s=state.submissions.find(s=>s.id===selected);if(s){detail.innerHTML=`<h3>Submission details</h3><p><b>Submitted:</b> ${safe(formatStudentDate(s.submitted_at)||'—')}</p><p><b>Attempt:</b> ${Number(s.attempt_count||1)}</p><p><b>Last graded:</b> ${safe(formatStudentDate(s.graded_at)||'Not graded')}</p><p><b>Resubmission:</b> ${s.resubmit_allowed?'Allowed':'Not currently allowed'}</p>${s.feedback?`<p><b>Saved feedback:</b> ${safe(s.feedback)}</p>`:''}`;}
     }
@@ -196,6 +199,7 @@
   openSubmissionReview=async function(id){
     if(opening)return;
     if(isInline()&&selected===id&&dialog.open)return;
+    if(isInline()&&dialog.querySelector('.bar133[data-unsaved=yes]')&&!confirm('Discard unsaved annotations?'))return;
     if(isInline()&&dirty&&!await allowDiscard('Your checking changes have not been saved. Discard them and open another submission?'))return;
     if(isInline())closeDialog('reviewSubmissionModal');
     opening=true;

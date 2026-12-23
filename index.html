@@ -426,6 +426,11 @@ body {
 .ms113-rating-choices>label{min-width:0!important;width:auto!important}
 .ms132-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;text-align:left}
 #ms39Media .ms132-text{padding:20px;background:white;width:100%;box-sizing:border-box;color:#32231a}
+</style><style>
+#assignmentModal .assignment-form-actions [data-close],#performanceTaskModal .assignment-form-actions [data-close]{display:none!important}
+#assignmentModal .assignment-form-actions [data-close]:only-child,#performanceTaskModal .assignment-form-actions [data-close]:only-child{display:inline-flex!important}
+.math-entry-wrap:has(.math133){position:relative}.math133{position:absolute;left:10px;right:54px;top:50%;transform:translateY(-50%);pointer-events:none;overflow:hidden;white-space:nowrap;z-index:2}.question-block input.formatted133{color:transparent!important;-webkit-text-fill-color:transparent!important}
+.attach133,.bar133 button,.tools133>button{padding:8px!important;min-height:38px;background:#fff6ed;border:1px solid #f4dac3;border-radius:9px;color:#8c410b;cursor:pointer}.attach133{margin-left:auto}.bar133:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:7px 0}.bar133 button.active{background:#ff7917;color:#291807}.bar133 input[type=color]{width:40px!important;padding:3px!important}.bar133 input[type=range]{width:90px!important}.pic133 img{max-height:150px!important}.tools133{padding:6px}.zoom133 canvas{z-index:1}
 </style></head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
@@ -571,7 +576,7 @@ body {
 <button type="button" class="side-link" data-view="classes"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/02-classes.png" alt="" aria-hidden="true"><span>Classes</span></button>
 <button type="button" class="side-link" data-view="assignments"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/03-activities.png" alt="" aria-hidden="true"><span>Activities</span></button>
 <button type="button" class="side-link" data-view="performance"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/04-performance-tasks.png" alt="" aria-hidden="true"><span>Performance Tasks</span></button>
-<button type="button" class="side-link" data-view="submissions"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/05-submissions.png" alt="" aria-hidden="true"><span>Submissions</span><span id="pmSidebarPending" class="pm-nav-count" hidden>0</span></button>
+<button type="button" class="side-link" data-view="calendar"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6"/></svg><span>Calendar</span></button><button type="button" class="side-link" data-view="submissions"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/05-submissions.png" alt="" aria-hidden="true"><span>Submissions</span><span id="pmSidebarPending" class="pm-nav-count" hidden>0</span></button>
 <button type="button" class="side-link" data-view="records"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/06-class-records.png" alt="" aria-hidden="true"><span>Class Records</span></button>
 <button type="button" class="side-link" data-view="competencies" id="ctTeacherOpen"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/07-competencies.png" alt="" aria-hidden="true"><span>Competencies</span></button>
 <button type="button" class="side-link" data-view="archive"><img class="pm-nav-icon" src="assets/teacher-pixelmatch/icons/white/08-archive.png" alt="" aria-hidden="true"><span>Archive</span></button>
@@ -711,7 +716,7 @@ body {
 <div class="ms43-warning" role="note"><img alt="" src="assets/teacher-pixelmatch/icons/orange/alert.png"><span><strong>Recorded scores are retained in Class Records.</strong> Deleted submission files cannot be restored.</span></div>
 <div class="archive-center-list" id="archiveList"></div>
 </section>
-<section class="app-view" id="view-submissions">
+<section class="app-view" id="view-calendar"></section><section class="app-view" id="view-submissions">
 <div class="ms39-hero"><div class="ms39-hero-copy"><img src="assets/teacher-pixelmatch/icons/orange/file.png" alt=""><div><h2>Submissions</h2><p>Review, check, and manage student outputs.</p></div></div></div>
 <div class="ms39-metrics" id="ms39Metrics"></div>
 <div class="ms39-top-controls"><div class="ms-submission-live-bar"><span id="msSubmissionSyncStatus" class="ms-submission-live-status" role="status" aria-live="polite">Updates automatically</span><button type="button" class="btn btn-light ms-submission-refresh" id="msSubmissionRefreshBtn" aria-label="Refresh submissions without reloading the page"><span aria-hidden="true">↻</span> Refresh</button></div><button type="button" id="submissionFilterBtn" aria-controls="submissionFilterPanel" hidden>Filter <span id="submissionFilterBadge" hidden>0</span></button></div>
@@ -1498,12 +1503,13 @@ body {
 <script defer="" id="mathliveScript" src="https://cdn.jsdelivr.net/npm/mathlive@0.110.0"></script>
 <script src="js/question-tools.js?v=96-answer-drafts"></script>
 
-<script src="js/student-notebook.js?v=114"></script>
+<script src="js/student-notebook.js?v=133"></script>
 <script src="js/r2-storage.js?v=118"></script>
 <script src="js/site-dialogs-v105.js?v=119"></script>
 <script src="js/recovery-v109.js"></script>
 <script src="js/motion-v110.js?v=114"></script>
-<script src="js/app.js?v=130"></script>
+<script src="js/app.js?v=133"></script>
+<script src="js/academic-v133.js?v=133"></script>
 <script src="js/profile-photo.js?v=83-cleanup"></script>
 <dialog id="ctCreateOverlay" class="ct-create-overlay" aria-labelledby="ctCreateTitle"><section class="ct-create-modal"><button id="ctCreateClose" type="button" class="ct-create-x" aria-label="Close">&times;</button><div class="ct-create-icon">+</div><h2 id="ctCreateTitle">Create New Competency</h2><p>Enter the name of the learning competency.</p><form id="ctCreateForm"><label for="ctCreateName">Competency name</label><input id="ctCreateName" maxlength="180" autocomplete="off" placeholder="e.g., Simplifying Radical Expressions" required><div id="ctCreateError" class="ct-create-error" role="alert" hidden></div><div class="ct-create-actions"><button id="ctCreateCancel" type="button" class="ct-create-cancel">Cancel</button><button id="ctCreateSubmit" type="submit" class="ct-create-submit">Add Competency</button></div></form></section></dialog>
 <dialog id="ctDeleteDialog" class="ct-delete-dialog" aria-labelledby="ctDeleteTitle" aria-describedby="ctDeleteDescription">
@@ -1535,10 +1541,10 @@ body {
 <script src="js/teacher-live-submissions-v30.js?v=70"></script>
 <script src="js/teacher-classes-design-a-v32.js?v=44.0"></script>
 <script src="js/teacher-activities-design-b-v35.js?v=40.0"></script>
-<script src="js/teacher-submissions-v39.js?v=132"></script>
+<script src="js/teacher-submissions-v39.js?v=133"></script>
 <script src="js/photo-management-v82.js?v=118"></script>
 <script src="js/scientific-calculator.js?v=65"></script>
-<script src="js/answer-workspace.js?v=132"></script>
+<script src="js/answer-workspace.js?v=133"></script>
 <script src="js/student-popups.js?v=120"></script>
 <template id="msPolicyContent"><p class="ms-privacy-note" data-policy-publication>Platform privacy notice and terms of use · Updated 21 December 2026. Mathside supports teacher-managed mathematics learning and assessment.</p><article id="privacy"><h2>Privacy Policy</h2><h3>Who we are</h3><p>Mathside supports authorized mathematics assessment through the website and installed application. Responsible organization: <span data-policy-controller>The teacher or responsible education organization determines the purpose and handling of learner records according to its role and applicable requirements.</span>. Privacy contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>.</p>
 <h3>Information we process</h3><p>Teacher identity and contact details; learner identity, school (when applicable), grade, section and optional learner reference number; login/session data; answers, submissions, solution images, scores, feedback, notes, optional profile photos, notification preferences and technical information needed for operation.</p>
