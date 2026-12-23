@@ -393,7 +393,7 @@
         summary.append(row);
       });
     } else {
-      if (!by("performanceSubmitForm").reportValidity()) return;
+      if(by("performanceClassLinks").querySelector("input:invalid")){by("performanceClassLinks").hidden=false;act(d,"links").setAttribute("aria-expanded","true");} if (!by("performanceSubmitForm").reportValidity()) return;
       if (!text.value.trim() && !by("performanceOutputImages").files.length) {
         StudentUI.missing([],false,true);
         return;
@@ -474,7 +474,7 @@
       el.hidden = disabled;
     if (!disabled)
       by("performanceOutputHint").textContent =
-        "Add photos, a written output, or both. Up to 10 images including your written output.";
+        "Add photos, a written output, or both. Up to 10 images.";
   }
   text.addEventListener("input", () => (by("awLength").textContent = text.value.length + " / 500"));
   // Preserve compatibility with the existing image-only performance submission RPC.
@@ -552,11 +552,11 @@
         case "camera":
           camera.click();
           break;
-        case "gallery":
+        case "attach": case "gallery":
           saved = [...file.files];
           file.click();
           break;
-        case "mark":
+        case "links": {const el=by("performanceClassLinks");el.hidden=!el.hidden;b.setAttribute("aria-expanded",String(!el.hidden));if(!el.hidden)el.querySelector("input").focus();break;} case "mark":
           b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
           break;
         case "prev":

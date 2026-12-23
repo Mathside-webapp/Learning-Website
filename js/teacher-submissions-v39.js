@@ -125,7 +125,7 @@
   function renderMedia() {
     const current=gallery[imageIndex], area=by('ms39Media'), external=by('ms39External'); if(!area||!external)return;
     area.replaceChildren();
-    if(!current){area.innerHTML='<div class="ms39-no-media"><img src="'+iconBase+'orange/file.png" alt=""><b>No uploaded picture available</b><small>Check the submitted answers or existing score on the right.</small></div>';external.hidden=true;}
+    const tools=external.closest('.ms39-viewer-tools');if(tools)tools.style.display=current?'':'none';if(!current){const output=state.submissions.find(s=>s.id===selected)?.written_output;if(output){const el=document.createElement('article');el.className='ms132-text';el.textContent=output;area.append(el);}else area.innerHTML='<div class="ms39-no-media"><img src="'+iconBase+'orange/file.png" alt=""><b>No uploaded picture available</b><small>Check the submitted answers or existing score on the right.</small></div>';external.hidden=true;}
     else {external.hidden=false;external.href=current.href;
       if(current.pdf){const frame=document.createElement('iframe');frame.src=current.href;frame.title='Submitted PDF';area.append(frame);}
       else {const img=document.createElement('img');img.src=current.href;img.alt=`Submitted work ${imageIndex+1}`;img.onerror=()=>{area.textContent='Preview unavailable. Use the open-file action to access the original.';};area.append(img);}

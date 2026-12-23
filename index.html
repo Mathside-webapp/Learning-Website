@@ -416,6 +416,16 @@ body {
 #performanceSubmitModal .aw-pickers[hidden],#answerModal .aw-pickers[hidden]{display:none!important}
 #performanceSubmitModal .aw-pickers>button,#answerModal .aw-pickers>button{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0!important;font-size:0!important;gap:0!important}
 #performanceSubmitModal .aw-pickers>button svg,#answerModal .aw-pickers>button svg{width:20px!important;height:20px!important;flex:none}
+</style><style id="ms132">
+#performanceSubmitModal .aw-pickers>button[hidden],#performanceClassLinks[hidden],#performanceParticipationRatings .ms113-rating-member[hidden]{display:none!important}
+#performanceClassLinks{margin-top:12px}
+#performanceParticipationRatings .ms113-rating-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))!important;align-items:stretch!important}
+#performanceParticipationRatings .ms113-rating-member:not([hidden]){display:flex!important;flex-direction:column;min-width:0!important;gap:8px;padding:12px!important;margin:0!important}
+.ms132-name{white-space:normal;overflow-wrap:anywhere;line-height:1.35;min-height:2.7em}
+.ms113-rating-member .ms113-rating-choices{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;margin-top:auto}
+.ms113-rating-choices>label{min-width:0!important;width:auto!important}
+.ms132-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;text-align:left}
+#ms39Media .ms132-text{padding:20px;background:white;width:100%;box-sizing:border-box;color:#32231a}
 </style></head>
 <body>
 <dialog class="app-loading" hidden="" id="appLoading" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
@@ -1292,12 +1302,12 @@ body {
  <div class="assignment-meta" id="performanceStudentMeta"></div><div class="performance-preview-images" id="performanceStudentPictures"></div><div class="performance-student-rubric" id="performanceStudentRubric"></div>
 <section class="performance-team-panel" hidden="" id="performanceTeamPanel"></section>
 <section class="performance-team-builder" hidden="" id="performanceStudentTeamBuilder"></section>
-<form class="form-stack" id="performanceSubmitForm"><div class="performance-class-links" id="performanceClassLinks" hidden><label>Video documentation URL (optional)<input id="performanceClassVideoUrl" type="url" maxlength="2048" placeholder="https://... (video of the class playing or presenting)"/></label><label>Digital game / project URL (optional)<input id="performanceClassProjectUrl" type="url" maxlength="2048" placeholder="https://... (playable class project)"/></label><p class="muted">Upload pictures of the class project and optionally link a video or playable game. Only the class representative submits.</p></div>
+<form class="form-stack" id="performanceSubmitForm">
  <div class="aw-written">
  <label for="awText" class="aw-label"><i data-icon="pen"></i>Your output</label>
  <textarea id="awText" maxlength="500" placeholder="Write your explanation here…" rows="4"></textarea>
  <div class="aw-tools"><button type="button" class="aw-btn" data-aw="keys" aria-label="Math keyboard" title="Math keyboard"><i data-icon="keyboard"></i></button><button type="button" class="aw-btn" data-aw="calc" aria-label="Open calculator" title="Open calculator"><i data-icon="calc"></i></button><small id="awLength">0 / 500</small></div>
- <small>Written output is submitted as an image.</small>
+ 
  </div>
  <p id="ptDraftStatus" role="status"></p>
  <section class="performance-participation-ratings" hidden id="performanceParticipationRatings"></section>
@@ -1310,7 +1320,7 @@ body {
  <div class="aw-pickers">
  <button type="button" data-aw="camera" aria-label="Take photo" title="Take photo"><i data-icon="camera"></i>Take photo</button>
  <button type="button" data-aw="gallery" aria-label="Choose from gallery" title="Choose from gallery"><i data-icon="photo"></i>Choose from gallery</button>
- </div><small id="performanceOutputHint"></small>
+<button type="button" data-aw="attach" title="Attach image files" aria-label="Attach image files"><i data-icon="clip"></i></button><button type="button" data-aw="links" hidden aria-controls="performanceClassLinks" aria-expanded="false" title="Add project links" aria-label="Add project links"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M10 13a4 4 0 0 0 6 .4l4-4a4 4 0 0 0-5.7-5.7L12 6M14 11a4 4 0 0 0-6-.4l-4 4a4 4 0 0 0 5.7 5.7L12 18"/></svg></button></div><div class="performance-class-links" id="performanceClassLinks" hidden><label>Video documentation URL (optional)<input id="performanceClassVideoUrl" type="url" maxlength="2048" placeholder="https://... (video of the class playing or presenting)"/></label><label>Digital game / project URL (optional)<input id="performanceClassProjectUrl" type="url" maxlength="2048" placeholder="https://... (playable class project)"/></label></div><small id="performanceOutputHint"></small>
 </section>
  <button class="aw-review-btn" type="button" data-aw="review"><i data-icon="review"></i>Review &amp; submit</button>
 <div class="aw-confirm" hidden><button type="button" data-aw="edit">Back to edit</button><button class="aw-primary" type="submit">Submit performance task</button></div>
@@ -1512,7 +1522,7 @@ body {
 <script src="js/pwa.js?v=105"></script>
 <script src="js/push-notifications.js?v=104"></script>
 <script src="js/v12-archive-features.js?v=111"></script>
-<script src="js/v15-performance-tasks.js?v=131"></script>
+<script src="js/v15-performance-tasks.js?v=132"></script>
 <script src="js/friendly-editors.js?v=1"></script>
 <script src="js/orange-exact-forms.js?v=3"></script>
 <script src="js/teacher-preview-match-v24.31.js?v=41.0"></script>
@@ -1525,10 +1535,10 @@ body {
 <script src="js/teacher-live-submissions-v30.js?v=70"></script>
 <script src="js/teacher-classes-design-a-v32.js?v=44.0"></script>
 <script src="js/teacher-activities-design-b-v35.js?v=40.0"></script>
-<script src="js/teacher-submissions-v39.js?v=105"></script>
+<script src="js/teacher-submissions-v39.js?v=132"></script>
 <script src="js/photo-management-v82.js?v=118"></script>
 <script src="js/scientific-calculator.js?v=65"></script>
-<script src="js/answer-workspace.js?v=67"></script>
+<script src="js/answer-workspace.js?v=132"></script>
 <script src="js/student-popups.js?v=120"></script>
 <template id="msPolicyContent"><p class="ms-privacy-note" data-policy-publication>Platform privacy notice and terms of use · Updated 21 December 2026. Mathside supports teacher-managed mathematics learning and assessment.</p><article id="privacy"><h2>Privacy Policy</h2><h3>Who we are</h3><p>Mathside supports authorized mathematics assessment through the website and installed application. Responsible organization: <span data-policy-controller>The teacher or responsible education organization determines the purpose and handling of learner records according to its role and applicable requirements.</span>. Privacy contact: <span data-policy-contact><a href="mailto:learningmathside@gmail.com">learningmathside@gmail.com</a></span>.</p>
 <h3>Information we process</h3><p>Teacher identity and contact details; learner identity, school (when applicable), grade, section and optional learner reference number; login/session data; answers, submissions, solution images, scores, feedback, notes, optional profile photos, notification preferences and technical information needed for operation.</p>

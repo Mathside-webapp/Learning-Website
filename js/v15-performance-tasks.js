@@ -1723,7 +1723,7 @@
     const peers = Array.isArray(data.students) ? data.students : [];
     const maxMembers = Number(data.max_members || (a.collaboration_mode === 'pair' ? 2 : 4));
     const need = a.collaboration_mode === 'pair' ? 1 : Math.max(1, maxMembers - 1);
-    box.innerHTML = `<div class="performance-team-builder-head"><p class="eyebrow">CREATE YOUR ${a.collaboration_mode === 'pair' ? 'PAIR' : 'GROUP'}</p><h3>Choose your teammate${a.collaboration_mode === 'pair' ? '' : 's'}</h3><p>Select ${a.collaboration_mode === 'pair' ? 'one classmate' : `up to ${need} classmates`} to form your team. Your teacher will choose the team leader after the team is created.</p></div>${peers.length ? `<div class="performance-peer-list">${peers.map(peer => `<label><input type="checkbox" name="performance_peer" value="${esc(peer.id)}"><span>${esc(String(peer.display_name || "").replace(/,\s*/g, ", "))}</span></label>`).join('')}</div><button type="button" class="btn btn-orange" data-create-performance-team data-max-members="${maxMembers}">Create team</button>` : '<p class="muted">No classmates are currently available to form a team.</p>'}`;
+    box.innerHTML = `<div class="performance-team-builder-head"><p class="eyebrow">CREATE YOUR ${a.collaboration_mode === 'pair' ? 'PAIR' : 'GROUP'}</p><h3>Choose your teammate${a.collaboration_mode === 'pair' ? '' : 's'}</h3><p>Select ${a.collaboration_mode === 'pair' ? 'one classmate' : `up to ${need} classmates`} to form your team. Submit once for everyone. All members receive the same grade.</p></div>${peers.length ? `<div class="performance-peer-list">${peers.map(peer => `<label><input type="checkbox" name="performance_peer" value="${esc(peer.id)}"><span>${esc(String(peer.display_name || "").replace(/,\s*/g, ", "))}</span></label>`).join('')}</div><span hidden data-max-members="${maxMembers}"></span>` : '<p class="muted">No classmates are currently available to form a team.</p>'}`;
   }
 
   // Keep the existing 1–5 rubric and server payload, but explain each level.
@@ -1767,7 +1767,7 @@
     catch (_) {box.innerHTML='<p class="ms113-rating-notice" role="alert">Could not load participation ratings. Reopen the task while connected before rating classmates.</p>';return;}
     const byMember = new Map((existing||[]).map(row => [row.member_id, Number(row.rating || 0)]));
     const locked=a.status==='archived';
-    box.innerHTML = `<div class="performance-rating-head ms113-rating-head"><h3>Rate team participation</h3><p>Choose the level that best describes each member’s actual contribution. Only you and your teacher can see the ratings.</p><div class="ms113-rating-progress"><strong data-ms113-count aria-live="polite">0 of ${members.length} rated</strong><progress value="0" max="${members.length}" aria-label="Members rated"></progress></div></div><details class="ms113-rubric" open><summary>Rating guide <span>1–5</span></summary><div class="ms113-rubric-levels">${participationLevels.map(l=>`<div><b class="ms113-level-number">${l.value}</b><span><strong>${l.title}</strong><small>${l.description}</small></span><span class="ms113-deduction">${l.deduction?'-'+l.deduction+' pt'+(l.deduction===1?'':'s'):'No deduction'}</span></div>`).join('')}</div><p>Ratings reduce the teacher’s project score by the amount shown. If you are unsure what a classmate contributed, ask your teacher before rating.</p></details><div class="ms113-rating-tools"><input class="performance-class-member-search" type="search" placeholder="Search members" aria-label="Search members for participation ratings"><label><input type="checkbox" data-unrated-only><span>Unrated only</span></label></div><div class="performance-rating-list ms113-rating-list ${a.collaboration_mode === 'class' ? 'class-participation-list' : ''}">${members.map(member => `<fieldset class="ms113-rating-member" data-rating-name="${esc(String(member.display_name || '').toLowerCase())}"><legend>${esc(member.display_name||'Student')}</legend><p class="ms113-rating-summary" data-ms113-rating-summary>Not rated</p><div class="ms113-rating-choices">${participationLevels.map(l=>`<label class="ms113-choice"><input type="radio" name="ms113-rating-${esc(member.id)}" data-ms113-rating value="${l.value}" aria-label="${l.value}: ${l.title}" ${locked?'disabled':''}><span>${l.value}</span></label>`).join('')}</div><select data-participation-member="${esc(member.id)}" hidden tabindex="-1" aria-hidden="true"><option value="">Not rated</option>${participationLevels.map(l=>`<option value="${l.value}" ${byMember.get(member.id)===l.value?'selected':''}>${l.title}</option>`).join('')}</select></fieldset>`).join('')}</div><p data-ms113-empty hidden class="ms113-rating-notice"></p><p data-ms113-review class="ms113-rating-notice">Rate all members before submitting.</p>${a.collaboration_mode === 'class' && !locked ? '<div class="class-rating-actions"><button type="button" class="btn btn-orange" data-save-class-participation>Save participation ratings</button><small>Ratings may be saved separately from the class project.</small></div>' : ''}`;
+    box.innerHTML = `<div class="performance-rating-head ms113-rating-head"><h3>Rate team participation</h3><p>Choose the level that best describes each member’s actual contribution. Only you and your teacher can see the ratings.</p><div class="ms113-rating-progress"><strong data-ms113-count aria-live="polite">0 of ${members.length} rated</strong><progress value="0" max="${members.length}" aria-label="Members rated"></progress></div></div><details class="ms113-rubric" open><summary>Rating guide <span>1–5</span></summary><div class="ms113-rubric-levels">${participationLevels.map(l=>`<div><b class="ms113-level-number">${l.value}</b><span><strong>${l.title}</strong><small>${l.description}</small></span><span class="ms113-deduction">${l.deduction?'-'+l.deduction+' pt'+(l.deduction===1?'':'s'):'No deduction'}</span></div>`).join('')}</div><p>Ratings reduce the teacher’s project score by the amount shown. If you are unsure what a classmate contributed, ask your teacher before rating.</p></details><div class="ms113-rating-tools"><input class="performance-class-member-search" type="search" placeholder="Search members" aria-label="Search members for participation ratings"><label><input type="checkbox" data-unrated-only><span>Unrated only</span></label></div><div class="performance-rating-list ms113-rating-list ${a.collaboration_mode === 'class' ? 'class-participation-list' : ''}">${members.map(member => `<div role="group" class="ms113-rating-member" data-rating-name="${esc(String(member.display_name || '').toLowerCase())}"><strong class="ms132-name">${esc(String(member.display_name||'Student').replace(/,\s*/g, ', '))}</strong><p class="ms113-rating-summary" data-ms113-rating-summary>Not rated</p><div class="ms113-rating-choices">${participationLevels.map(l=>`<label class="ms113-choice"><input type="radio" name="ms113-rating-${esc(member.id)}" data-ms113-rating value="${l.value}" aria-label="${l.value}: ${l.title}" ${locked?'disabled':''}><span>${l.value}</span></label>`).join('')}</div><select data-participation-member="${esc(member.id)}" hidden tabindex="-1" aria-hidden="true"><option value="">Not rated</option>${participationLevels.map(l=>`<option value="${l.value}" ${byMember.get(member.id)===l.value?'selected':''}>${l.title}</option>`).join('')}</select></div>`).join('')}</div><p data-ms113-empty hidden class="ms113-rating-notice"></p><p data-ms113-review class="ms113-rating-notice">Rate all members before submitting.</p>${a.collaboration_mode === 'class' && !locked ? '<div class="class-rating-actions"><button type="button" class="btn btn-orange" data-save-class-participation>Save participation ratings</button><small>Ratings may be saved separately from the class project.</small></div>' : ''}`;
     refreshParticipationRatings();
   }
 
@@ -1822,7 +1822,7 @@
     if (!input) return;
     const a = assignmentById(activePerformanceTaskId);
     const checked = $$('input[name="performance_peer"]:checked', $('#performanceStudentTeamBuilder'));
-    const max = Number($('#performanceStudentTeamBuilder [data-create-performance-team]')?.dataset.maxMembers || 2) - 1;
+    const max = Number($('#performanceStudentTeamBuilder [data-max-members]')?.dataset.maxMembers || 2) - 1;
     if (a?.collaboration_mode === 'pair' && checked.length > 1) checked.slice(0,-1).forEach(x => { x.checked = false; });
     else if (checked.length > max) { input.checked = false; toast(`Choose up to ${max} teammate${max===1?'':'s'}.`, 'orange'); }
   });
@@ -1928,7 +1928,7 @@
       if ($('#reviewSubmissionStudentName')) $('#reviewSubmissionStudentName').textContent = student?.display_name || 'Student';
       const lateSubmission = isLateSubmission(submission, a);
       $('#reviewSubmissionMeta').textContent = `${sectionLabel(sectionById(a.section_id))} · Performance Task · Submitted ${formatStudentDate(submission.submitted_at)||''}${lateSubmission ? ' · LATE SUBMISSION' : ''}`;
-      $('#reviewSubmissionAnswers').innerHTML = `<article class="answer-question review-answer"><p class="eyebrow">TASK INSTRUCTIONS</p><p>${esc(a.instructions||'No additional instructions.')}</p></article>`;
+      $('#reviewSubmissionAnswers').innerHTML = `<article class="answer-question review-answer"><p class="eyebrow">TASK INSTRUCTIONS</p><p>${esc(a.instructions||'No additional instructions.')}</p></article>${submission.written_output?`<article class="ms132-text"><b>Written output</b><p>${esc(submission.written_output)}</p></article>`:""}`;
       const teamBox = $('#reviewPerformanceTeamInfo');
       if (teamBox) { teamBox.hidden = true; teamBox.innerHTML = ''; }
       const classGrades = $('#reviewClassScoring');
@@ -1936,12 +1936,12 @@
       if ((a.collaboration_mode || 'individual') !== 'individual' && teamBox) {
         try {
           const team = await getPerformanceTeamInfo(a.id, submission.student_id);
-          const ratings = team?.group?.id ? await getPerformanceParticipationRatings(a.id, team.group.id) : [];
+          const shared=team?.group?.shared_grade||(a.collaboration_mode==='pair'&&a.grouping_creator==='students');const ratings = !shared&&team?.group?.id ? await getPerformanceParticipationRatings(a.id, team.group.id) : [];
           const ratingMap = new Map(ratings.map(row => [row.member_id, Number(row.rating || 0)]));
           teamBox.hidden = false;
           teamBox.innerHTML = a.collaboration_mode === 'class'
             ? `<p class="eyebrow">CLASS SUBMISSION</p><h3>${esc(sectionById(a.section_id)?.name || 'Whole class')}</h3><p>Representative: <b>${esc(student?.display_name || 'Student')}</b> · One submission for the class</p><p class="muted">Private 1–5 ratings are used for classmates' participation deductions. Only the teacher and the representative can view these.</p><div class="review-team-member-list class-review-member-list">${(team?.members || []).map(member => `<div><span>${esc(member.display_name || 'Student')}${member.id === team.leader_id ? ' · Representative' : ''}</span><b>${member.id === team.leader_id ? '—' : (ratingMap.get(member.id) ? `${ratingMap.get(member.id)}/5` : 'Not rated')}</b></div>`).join('')}</div>`
-            : `<p class="eyebrow">PRIVATE TEAM INFORMATION</p><h3>${esc(team?.group?.name || collaborationLabel(a))}</h3><p class="muted">Participation ratings are visible only to the teacher and team leader.</p><div class="review-team-member-list">${(team.members || []).map(member => `<div><span>${esc(member.display_name || 'Student')}${member.id===team.leader_id?' · Leader':''}</span><b>${member.id===team.leader_id?'—':(ratingMap.get(member.id) ? `${ratingMap.get(member.id)}/5` : 'Not rated')}</b></div>`).join('')}</div>`;
+            : shared ? `<h3>Shared team grade</h3><p>${(team.members||[]).map(m=>esc(m.display_name)).join(" · ")}</p>` : `<p class="eyebrow">PRIVATE TEAM INFORMATION</p><h3>${esc(team?.group?.name || collaborationLabel(a))}</h3><p class="muted">Participation ratings are visible only to the teacher and team leader.</p><div class="review-team-member-list">${(team.members || []).map(member => `<div><span>${esc(member.display_name || 'Student')}${member.id===team.leader_id?' · Leader':''}</span><b>${member.id===team.leader_id?'—':(ratingMap.get(member.id) ? `${ratingMap.get(member.id)}/5` : 'Not rated')}</b></div>`).join('')}</div>`;
         } catch (error) { console.warn('Could not load private team details', error); }
       }
       $('#manualReviewSummary').hidden = true;
@@ -2003,7 +2003,7 @@
     const upload = form?.querySelector('.performance-output-upload');
     const ratingsBox = $('#performanceParticipationRatings');
     const classLinks = $('#performanceClassLinks');
-    if (classLinks) classLinks.hidden = a.collaboration_mode !== 'class';
+    classLinks.hidden=true;classLinks.querySelectorAll('input').forEach(i=>i.disabled=a.collaboration_mode!=='class');const toggle=form.querySelector('[data-aw="links"]');toggle.hidden=a.collaboration_mode!=='class';toggle.setAttribute('aria-expanded','false');
     if ($('#performanceClassVideoUrl')) $('#performanceClassVideoUrl').value = submissionFor(a.id)?.class_video_url || '';
     if ($('#performanceClassProjectUrl')) $('#performanceClassProjectUrl').value = submissionFor(a.id)?.class_project_url || '';
     if (teamPanel) { teamPanel.hidden = true; teamPanel.innerHTML = ''; }
@@ -2014,7 +2014,7 @@
 
     let team = null;
     const mode = a.collaboration_mode || 'individual';
-    const studentPair = mode === 'pair' && a.grouping_creator === 'students';
+    const studentPair = ['pair','group'].includes(mode) && a.grouping_creator === 'students';
     if (mode !== 'individual') {
       try { team = await getPerformanceTeamInfo(a.id); }
       catch (error) { return toast(friendlyErrorMessage(error, 'Could not load your team.'), 'orange'); }
@@ -2033,13 +2033,13 @@
         if (teamPanel) {
           teamPanel.hidden = false;
           const leaderMessage = !team.leader_id
-            ? '<p class="team-member-note waiting-leader-note">Your teacher has not chosen the class representative or team leader yet. You can still view this task and its resources.</p>'
+            ? studentPair ? '<p>One member can submit for everyone.</p>' : '<p class="team-member-note waiting-leader-note">Your teacher has not chosen the class representative or team leader yet. You can still view this task and its resources.</p>'
             : team.is_leader
               ? `<p class="team-leader-note">${mode === 'class' ? 'You are the class representative. Submit one project for the entire class.' : 'You are the leader. Only you can submit the team output.'}</p>`
               : `<p class="team-member-note">${mode === 'class' ? 'Your class representative will submit for everyone. Your grade and task status will update automatically.' : 'Your team leader will submit the final output. You can still view this task and its resources.'}</p>`;
           teamPanel.innerHTML = `<p class="eyebrow">${mode === 'class' ? 'YOUR CLASS PROJECT' : 'YOUR TEAM'}</p><h3>${esc(team.group.name || collaborationLabel(a))}</h3><ul class="performance-team-member-list">${renderTeamMembers(team)}</ul>${leaderMessage}`;
         }
-        if (!team.is_leader && form) form.hidden = true;
+        if (!team.is_leader && !(studentPair&&mode==="group"&&!team.leader_id) && form) form.hidden = true;
         if (team.is_leader && !studentPair) await renderLeaderParticipationRatings(a, team);
       }
     }
@@ -2047,7 +2047,7 @@
     const existing = submissionFor(a.id), oldPaths = submissionOutputPaths(existing);
     $('#performanceOutputImages').value = '';
     const submitBtn = $('#performanceSubmitForm button[type="submit"]');
-    const allowed = a.status !== 'archived' && (!existing || existing.resubmit_allowed) && (mode === 'individual' || Boolean(team?.is_leader) || (studentPair && !team?.group && Boolean($('input[name="performance_pair_partner"]'))));
+    const allowed = a.status !== 'archived' && (!existing || existing.resubmit_allowed) && (mode === 'individual' || Boolean(team?.is_leader) || (studentPair && !team?.group && Boolean($('input[name="performance_pair_partner"],input[name="performance_peer"]'))) || (studentPair&&mode==='group'&&team?.group&&!team.leader_id));
     if (submitBtn) {
       submitBtn.disabled = !allowed;
       submitBtn.textContent = a.status === 'archived' ? 'Archived' : existing && !existing.resubmit_allowed ? 'Waiting for teacher approval' : 'Submit performance task';
@@ -2078,11 +2078,12 @@
     const existing = submissionFor(a.id);
     if (a.status === 'archived') return toast('This performance task has been archived.', 'orange');
     if (existing && !existing.resubmit_allowed) return toast('Your teacher must allow another attempt before you can resubmit.', 'orange');
-    const studentPair = a.collaboration_mode === 'pair' && a.grouping_creator === 'students';
+    const studentPair = ['pair','group'].includes(a.collaboration_mode) && a.grouping_creator==='students';
+    const memberIds=Array.from(document.querySelectorAll('#performanceStudentTeamBuilder input:checked'),i=>i.value);
     const partnerId = $('input[name="performance_pair_partner"]:checked')?.value || null;
-    if (studentPair && !existing && !partnerId) {
+    if (studentPair && !existing && !memberIds.length) {
       const team = await getPerformanceTeamInfo(a.id).catch(() => null);
-      if (!team?.is_leader) return toast('Choose an available partner before submitting.', 'orange');
+      if (!team?.is_leader && !(a.collaboration_mode==='group'&&team?.group&&!team.leader_id)) return toast('Choose your classmates before submitting.', 'orange');
     }
     if(!studentPair && (a.collaboration_mode||'individual')!=='individual'){
       try {const team=await getPerformanceTeamInfo(a.id);if(!team?.is_leader)throw new Error('Only the assigned leader can submit this output.');participationPayload(team);}
@@ -2094,14 +2095,14 @@
     if ([classVideoUrl,classProjectUrl].some(link => link && (!/^https:\/\/[^\s/]+/i.test(link) || link.length > 2048))) return toast('Video and project links must be valid HTTPS URLs.', 'orange');
     const explanation = $('#awText').value.trim();
     if (!files.length && !explanation) return StudentUI.missing([],false,true);
-    if (files.length + Number(Boolean(explanation)) > 10) return toast('Your written output counts as one of the 10 pictures.', 'orange');
+    if (files.length > 10) return toast('Choose up to 10 images.', 'orange');
     if (files.some(f => !String(f.type||'').startsWith('image/') && !isHeicImage(f))) return toast('Performance task outputs must be image files.', 'orange');
 
     const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
     if (!await StudentUI.confirmSubmit() || !window.MathsideActionButton.start(submitBtn,'Submitting…')) return;
     let submittedToServer = false, classLinksWarning = false;
     try {
-      if (explanation) files.unshift(await window.MathsideAnswers.outputImage(explanation));
+      
       const newPaths = await StudentUI.submitFiles(files);
       await withLoading('Submitting performance task…','Saving your output.', async () => {
         if (!studentPair && (a.collaboration_mode || 'individual') !== 'individual') {
@@ -2110,7 +2111,7 @@
           await saveLeaderParticipationRatings(a, team);
         }
         StudentUI.pendingRecord();
-        const { error } = studentPair ? await db.rpc('mathside_submit_pair', {p_assignment_id:a.id,p_partner_id:partnerId,p_proof_paths:newPaths}) : await db.rpc('mathside_submit_work', { p_assignment_id:a.id, p_answers:[], p_proof_paths:newPaths });
+        const { error } = studentPair ? await db.rpc('mathside_submit_self_team',{p_assignment_id:a.id,p_member_ids:memberIds,p_written_output:explanation||null,p_proof_paths:newPaths}) : await db.rpc('mathside_submit_work', { p_assignment_id:a.id, p_answers:[{written_output:explanation||null}], p_proof_paths:newPaths });
         if (error) {StudentUI.rejected(error);throw error;}
         submittedToServer = true;
         await StudentUI.recorded();
@@ -2126,7 +2127,7 @@
       window.MathsideActionButton.reset(submitBtn);
     }
     closeDialog('performanceSubmitModal');
-    StudentUI.success(classLinksWarning ? 'Your project was submitted. Optional links could not be confirmed. Please contact your teacher.' : studentPair ? 'Your pair output was submitted for both partners.' : 'Your performance task has been submitted.');
+    StudentUI.success(classLinksWarning ? 'Your project was submitted. Optional links could not be confirmed. Please contact your teacher.' : studentPair ? 'Your output was submitted for everyone.' : 'Your performance task has been submitted.');
     // Previous attempts remain retained in private storage.
     refreshStudent().then(()=>showStudentPanel('performance')).catch(()=>toast('Your project was recorded. Refresh to see its status.','orange','Refresh needed'));
   });
@@ -2140,7 +2141,7 @@
     const responseWasLate = isLateSubmission(submission, a);
     $('#studentResponseMeta').textContent = `${sectionLabel(sectionById(a.section_id))} · Performance Task · Submitted ${formatStudentDate(submission.submitted_at)||''}${responseWasLate ? ' · LATE SUBMISSION' : ''} · Attempt ${Number(submission.attempt_count||1)}`;
     $('#studentResponseScore').innerHTML = `<div><span>${graded?'Teacher score':'Status'}</span><b>${graded?`${score}<small>/ ${total}</small>`:'Awaiting review'}</b></div><span class="student-status ${graded?'status-graded':'status-submitted'}">${graded?'Graded':'Submitted'}</span>`;
-    $('#studentResponseAnswers').innerHTML = `<article class="answer-question student-preview-answer"><p class="eyebrow">PERFORMANCE TASK</p><p>${esc(a.instructions||'')}</p></article>`;
+    $('#studentResponseAnswers').innerHTML = `<article class="answer-question student-preview-answer"><p class="eyebrow">PERFORMANCE TASK</p><p>${esc(a.instructions||'')}</p></article>${submission.written_output?`<article class="ms132-text"><b>Written output</b><p>${esc(submission.written_output)}</p></article>`:""}`;
     const links = await signedLinks('mathside-submission-proofs', submissionOutputPaths(submission), 1800);
     $('#studentResponseProofLabel').textContent = 'MY OUTPUT PICTURES';
     $('#studentResponseProofLinks').innerHTML = links.map((x,i)=>`<a class="btn btn-light" href="${esc(x.url)}" target="_blank" rel="noopener">Open output picture ${i+1}</a>`).join('') + performanceClassResourceLinks(submission);

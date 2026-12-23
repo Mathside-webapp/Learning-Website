@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v131-peer-controls';
+const CACHE_NAME = 'mathside-pwa-v132-shared-work';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -28,7 +28,7 @@ const APP_SHELL = [
   "./css/scientific-calculator.css?v=66",
   "./css/notifications.css?v=66",
   "./js/scientific-calculator.js?v=65",
-  "./js/answer-workspace.js?v=67",
+  "./js/answer-workspace.js?v=132",
   "./js/student-popups.js?v=120",
   "./css/student-popups.css?v=79-note-feedback",
   "./css/student-notebook.css?v=116",
@@ -44,7 +44,7 @@ const APP_SHELL = [
   "./css/action-icons-v101.css?v=115",
   "./vendor/sheetjs-0.20.3.js",
   "./js/competency-tracker.js?v=105",
-  "./js/v15-performance-tasks.js?v=131",
+  "./js/v15-performance-tasks.js?v=132",
   "./js/v10-features.js?v=117",
   "./assets/portal/ui.png",
   "./assets/portal/work-icons.webp",
@@ -91,7 +91,7 @@ const APP_SHELL = [
   "./css/teacher-records-v41.css?v=41.0",
   "./assets/teacher-records-v41/class-record-header.png",
   "./css/teacher-submissions-v39.css?v=97-grade-icons",
-  "./js/teacher-submissions-v39.js?v=105",
+  "./js/teacher-submissions-v39.js?v=132",
   "./",
   "./index.html",
   "./css/teacher-pixelmatch-v27.css?v=93-account",
