@@ -3,7 +3,7 @@
    Provides app-shell caching, a graceful offline fallback, and controlled updates. */
 
 // Prior deployment caches: mathside-pwa-v47.1-missing-only-restore and mathside-pwa-v46-create-class-theme.
-const CACHE_NAME = 'mathside-pwa-v133-calendar';
+const CACHE_NAME = 'mathside-pwa-v134-recovery-art';
 const CACHE_PREFIX = 'mathside-pwa-';
 
 const APP_SHELL = [
@@ -252,6 +252,9 @@ const APP_SHELL = [
   "./offline.html",
   "./js/recovery-v109.js",
   "./assets/exi-recovery-v109.webp",
+  "./assets/exi-offline-v134.webp",
+  "./assets/exi-server-recovery-v134.webp",
+  "./assets/exi-restored-v134.webp",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

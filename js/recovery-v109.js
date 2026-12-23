@@ -14,8 +14,21 @@
   if (!document.body?.hasAttribute('data-mathside-recovery')) return;
   let busy = false, timer, delay = 10000;
   const config = window.MATHSIDE_CONFIG || {};
+  const artwork = {
+    offline: ['exi-offline-v134.webp', 'Exi, wearing his Mathside helmet, holding a disconnected network cable.'],
+    server: ['exi-server-recovery-v134.webp', 'Exi, wearing his Mathside helmet, checking a server.'],
+    restored: ['exi-restored-v134.webp', 'Exi, wearing his Mathside helmet, celebrating a restored connection.']
+  };
+  function showArtwork(state) {
+    const image = $('recovery-art');
+    if (!image || image.dataset.recoveryState === state) return;
+    image.dataset.recoveryState = state;
+    image.alt = artwork[state][1];
+    image.src = './assets/' + artwork[state][0];
+  }
   function updateCopy() {
     const offline = navigator.onLine === false;
+    showArtwork(offline ? 'offline' : 'server');
     $('connection-label').textContent = offline ? 'You’re offline' : 'Connection interrupted';
     $('headline').firstChild.textContent = offline ? 'No internet? ' : 'We’ll be back ';
     $('headline').querySelector('em').textContent = offline ? 'No worries.' : 'in a moment.';
@@ -62,18 +75,33 @@
     $('hint').textContent = 'Checking your connection…';
     $('device-status').textContent = 'Network available';
     $('website-status').textContent = $('account-status').textContent = 'Checking…';
+    let reopening = false;
     try {
       const [website, account] = await Promise.all([checkWebsite(), checkAccount()]);
       $('website-status').textContent = website ? 'Reachable' : 'Not reachable';
       $('account-status').textContent = account === true ? 'Reachable' : account === false ? 'Not reachable' : 'Could not verify';
       if (retry && website && account !== false && navigator.onLine !== false) {
+        showArtwork('restored');
+        $('connection-label').textContent = 'Connection restored';
+        $('headline').firstChild.textContent = 'You’re back ';
+        $('headline').querySelector('em').textContent = 'online!';
+        $('description').textContent = 'Mathside is reachable again. Exi is getting things ready for you.';
         $('hint').textContent = 'Reopening Mathside…';
-        location.replace(new URL('./', location.href)); return;
+        // Briefly show the success illustration; never force navigation if the network drops again.
+        await new Promise(resolve => setTimeout(resolve, 900));
+        if (navigator.onLine !== false) {
+          reopening = true;
+          location.replace(new URL('./', location.href));
+          return;
+        }
+        updateCopy();
+        $('hint').textContent = 'Waiting for your internet connection.';
+        return;
       }
       $('hint').textContent = website && account !== false ? 'You can try reopening Mathside.' : 'Still having trouble. We’ll check again shortly.';
-    } finally { busy = false; $('retry').disabled = $('check').disabled = false; schedule(); }
+    } finally { busy = false; if (!reopening) { $('retry').disabled = $('check').disabled = false; schedule(); } }
   }
-  $('retry').addEventListener('click', () => { delay = 10000; run(true); });
+  $('retry').addEventListener('click', () => { delay = 10000; return run(true); });
   $('check').addEventListener('click', () => {
     const status = $('status'); status.hidden = !status.hidden;
     $('check').setAttribute('aria-expanded', String(!status.hidden));

@@ -37,6 +37,11 @@ async function testWorker(){
  fetchResponse=new Response('server error',{status:503});
  assert.equal(await (await request('/',{navigate:true})).text(),'offline');
  assert.equal(await (await request('/assets/exi-recovery-v109.webp')).text(),'offline');
+ for(const asset of ['exi-offline-v134.webp','exi-server-recovery-v134.webp','exi-restored-v134.webp']){
+  assert(fs.existsSync('assets/'+asset),'Missing recovery asset '+asset);
+  assert.equal(await (await request('/assets/'+asset)).text(),'offline');
+  assert.equal(await request('/assets/'+asset+'?private=1'),null);
+ }
  assert.equal(await request('/health-v109.json?t=1'),null);
  fetchResponse=new Response('not found',{status:404});
  assert.equal((await request('/not-found',{navigate:true})).status,404);
@@ -50,6 +55,29 @@ async function testWorker(){
  assert(!JSON.stringify(notices[1]).includes('Synthetic'));
  assert.equal(notices[0].title,'Mathside');assert(!JSON.stringify(notices).includes('Synthetic'));assert(!JSON.stringify(notices).includes('secret'));assert.equal(notices[0].options.data.notificationId,'11111111-1111-1111-1111-111111111111');
  console.log('PASS worker: public asset allowlist, no private/query cache, APK bypass, privacy-safe lock screen');
+}
+async function testRecoveryArt(){
+ const nodes=new Map(),events={},clicks={},headline={firstChild:{textContent:''},querySelector:()=>headline.em,em:{textContent:''}};
+ for(const id of ['recovery-art','connection-label','description','device-status','website-status','account-status','hint','retry','check','status']){
+  nodes.set(id,{dataset:{},textContent:'',addEventListener:(_,fn)=>clicks[id]=fn});
+ }
+ nodes.set('headline',headline);
+ const navigator={onLine:false},navigations=[];
+ let reachable=false;
+ const location={href:'https://mathside-webapp.pages.dev/offline.html',replace:url=>navigations.push(url.href)};
+ const window={addEventListener:(name,fn)=>events[name]=fn};
+ const ctx={window,navigator,location,document:{body:{hasAttribute:()=>true},getElementById:id=>nodes.get(id)},
+  URL,Date,AbortController,clearTimeout:()=>{},setTimeout:(fn,ms)=>{if(ms===900)fn();return 1},
+  fetch:async()=>({ok:reachable,json:async()=>({mathside:'ready'})})};
+ vm.runInNewContext(src('js/recovery-v109.js'),ctx);
+ assert.equal(nodes.get('recovery-art').src,'./assets/exi-offline-v134.webp');
+ await clicks.retry();assert.equal(navigations.length,0);
+ navigator.onLine=true;
+ await clicks.retry();assert.equal(nodes.get('recovery-art').src,'./assets/exi-server-recovery-v134.webp');assert.equal(navigations.length,0);
+ reachable=true;
+ await clicks.retry();assert.equal(nodes.get('recovery-art').src,'./assets/exi-restored-v134.webp');
+ assert.equal(navigations[0],'https://mathside-webapp.pages.dev/');
+ console.log('PASS recovery art: offline, failed service, verified reconnect and automatic return');
 }
 async function testStorage(){
  let calls=0,signed='https://files.example.test/a';
@@ -146,7 +174,7 @@ async function testNotificationRace(){
  api.resetNotifications();assert(!nodes.get('v10NotificationList').innerHTML.includes('B only'));
  console.log('PASS bell: stale response cannot overwrite new account; reset clears old notifications');
 }
-(async()=>{await testWorker();await testStorage();await testPush();await testPushOffer();await testNotificationRace()})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{await testWorker();await testRecoveryArt();await testStorage();await testPush();await testPushOffer();await testNotificationRace()})().catch(e=>{console.error(e);process.exitCode=1});
 
 
 require("./lrn-v95.cjs");
