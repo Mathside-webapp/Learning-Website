@@ -155,10 +155,13 @@
   function normalizedMath(raw) {
     let s=String(raw??'').trim().replace(/\\\(|\\\)|\\\[|\\\]|\\left|\\right|\\,/g,'')
       .replace(/\\(?:cdot|times)|[×·]/g,'*').replace(/\\div|÷/g,'/').replace(/[−–]/g,'-')
-      .replace(/²/g,'^2').replace(/³/g,'^3').replace(/\\sqrt\s*\{(\d+)\}/g,'√$1')
+      .replace(/\\sqrt\s*\{(\d+)\}/g,'√$1')
       .replace(/\\(?:dfrac|tfrac|frac)\s*\{([+-]?\d+)\}\s*\{([+-]?\d+)\}/g,'($1/$2)')
       .replace(/\^\{([+-]?\d+)\}/g,'^$1');
-    return s;
+    return s.replace(/\$|\\(?:;|!|quad\b|displaystyle\b)/g,'')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,t=>'^'+[...t].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''))
+      .replace(/\\(?:dfrac|tfrac|frac)\s*\{([a-z]\^\d+)\}\s*\{([a-z]\^\d+)\}/gi,'$1/$2')
+      .replace(/√\s*(?=\d)/g,'√');
   }
   const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
   function rational(n,d=1){if(!Number.isSafeInteger(n)||!Number.isSafeInteger(d)||d===0||Math.abs(n)>1e10||Math.abs(d)>1e10)throw Error('Outside supported exact range');if(d<0){n=-n;d=-d}const g=gcd(n,d);return [n/g,d/g]}
@@ -171,7 +174,7 @@
     if(!s||s.length>120||!/^[0-9.+*/^()-]+$/.test(s))return null;
     let k=0,depth=0;
     const atom=()=>{if(s[k]==='('){if(++depth>12)throw Error('depth');k++;const v=expr();if(s[k++]!==')')throw Error('parenthesis');depth--;return v}const m=s.slice(k).match(/^(?:\d+(?:\.\d+)?|\.\d+)/);if(!m)throw Error('number');k+=m[0].length;return decimal(m[0])};
-    const power=()=>{let a=atom();if(s[k]==='^'){k++;let b=unary();if(b[1]!==1||Math.abs(b[0])>10)throw Error('exponent');let ans=[1,1];for(let n=0;n<Math.abs(b[0]);n++)ans=times(ans,a);if(b[0]<0)ans=divide([1,1],ans);return ans;}return a};
+    const power=()=>{let a=atom();if(s[k]==='^'){k++;let b=unary();if((!a[0]&&!b[0])||b[1]!==1||Math.abs(b[0])>10)throw Error('exponent');let ans=[1,1];for(let n=0;n<Math.abs(b[0]);n++)ans=times(ans,a);if(b[0]<0)ans=divide([1,1],ans);return ans;}return a};
     const unary=()=>{if(s[k]==='+'){k++;return unary()}if(s[k]==='-'){k++;return neg(unary())}return power()};
     const term=()=>{let a=unary();while(s[k]==='*'||s[k]==='/'){const op=s[k++],b=unary();a=op==='*'?times(a,b):divide(a,b)}return a};
     const expr=()=>{let a=term();while(s[k]==='+'||s[k]==='-'){const op=s[k++],b=term();a=op==='+'?plus(a,b):minus(a,b)}return a};
@@ -197,9 +200,58 @@
     if(!n||!a)return {key:'n:0',text:'0'};for(let k=Math.floor(Math.sqrt(n));k>1;k--){if(n%(k*k)===0){a*=k;n/=k*k;break}}
     return n===1?{key:'n:'+a,text:String(a)}:{key:'r:'+a+':'+n,text:(a===1?'':a===-1?'-':a)+'√'+n};
   }
+  // Compare unordered real roots while keeping single-answer checks strict.
+  function rootKey(raw){
+    let t=normalizedMath(raw).trim().toLowerCase().replace(/\\pm|\+\/-/g,'±')
+      .replace(/sqrt\s*\((\d+)\)/g,'√$1').replace(/sqrt(?=\d)/g,'√')
+      .replace(/^x\s*=\s*/,'').replace(/^\\?\{(.*)\\?\}$/,'$1').replace(/\\$/,'');
+    const pm=t.match(/^(.*?)±\s*(.+)$/);
+    const parts=pm?[pm[1]+'+'+pm[2],pm[1]+'-'+pm[2]]:t.split(/\s*(?:[,;]|\bor\b|\band\b)\s*/);
+    if(parts.length!==2)return null;
+    const keys=parts.map(a=>{
+      const v=a.replace(/^x\s*=\s*/,'').replace(/\s+/g,'');
+      const n=exactArithmetic(v);
+      if(n)return 'n:'+show(n);
+      const r=radical(v);
+      if(r)return r.key;
+      const pair=v.match(/^([+-]?\d+)([+-]\d*√\d+)$/);
+      if(!pair)return null;
+      const term=radical(pair[2]);
+      return term?.key.startsWith('r:')?Number(pair[1])+'|'+term.key:null;
+    });
+    return keys.every(Boolean)?'roots:'+keys.sort().join(';'):null;
+  }
+  function equationModel(f){
+    const body=f.replace(/^(?:solve(?:forx)?|find(?:the)?(?:real)?(?:roots|solutions)(?:of|for)?|find(?:the)?valueofx)(?:intherealnumbersystem|overthereals|inr)?:?/,'');
+    if(!body.includes('=')||body.split('=').length!==2)return null;
+    if(/x\^0/.test(body))return null;
+    const [left,right]=body.split('=').map(poly);
+    if(!left||!right||[left,right].some(p=>p.variable&&p.variable!=='x'||[...p.map.keys()].some(k=>k>2)))return null;
+    const [a,b,c]=[2,1,0].map(k=>{
+      const [n,d]=minus(left.map.get(k)||[0,1],right.map.get(k)||[0,1]);
+      if(d!==1||Math.abs(n)>400)throw Error('Outside template');
+      return n;
+    });
+    if(!a)return b&&right.variable&&left.variable?{type:'both-sides',b,c,answer:show(rational(-c,b))}:null;
+    const D=b*b-4*a*c,base={a,b,c};
+    if(D<0)return {...base,type:'negative-discriminant',answer:'No real solution'};
+    const d=Math.sqrt(D);
+    if(!d)return {...base,type:'double-root',answer:show(rational(-b,2*a))};
+    if(Number.isInteger(d)){
+      const roots=[-d,d].map(v=>show(rational(-b+v,2*a)));
+      return {...base,type:b?'two-roots':'square-roots',answer:roots.join(', ')};
+    }
+    // Keep the same real-root category when the source has irrational roots.
+    const center=show(rational(-b,2*a)),den=2*Math.abs(a);
+    const offset=D/(den*den);
+    const answer=Number.isInteger(offset)&&!center.includes('/')?(+center?center+' ':'')+'± '+radical('√'+offset).text:
+      '('+(-b)+' ± √'+D+')/('+(2*a)+')';
+    return {...base,type:'surd-roots',answer};
+  }
   function canonical(raw){
-    const s=normalizedMath(raw).replace(/^x\s*=\s*/i,'').replace(/\s+/g,'');
-    if(/^(?:norealsolutions?|norealroots?|nosolution|nosolutions|∅|\\\\emptyset)$/.test(s.toLowerCase()))return 'no-real-solution';
+    const roots=rootKey(raw);if(roots)return roots;
+    const s=normalizedMath(raw).trim().replace(/^x\s*=\s*/i,'').replace(/\s+/g,'');
+    if(/^(?:norealsolutions?|norealroots?|nosolution|nosolutions|∅|\\emptyset|\\varnothing)$/.test(s.toLowerCase()))return 'no-real-solution';
     const n=exactArithmetic(s);if(n)return 'n:'+show(n);
     const r=radical(s);if(r)return r.key;
     const p=poly(s);if(p){const t=polyText(p);return /[a-z]/i.test(t)?'p:'+t:'n:'+t;}
@@ -210,13 +262,27 @@
   function analyzeInternal(raw){
     let s=normalizedMath(raw).toLowerCase().trim().replace(/[?!.]+$/,'').trim();
     s=s.replace(/^(?:what is|calculate|compute|evaluate|simplify(?: the (?:following )?(?:radical|expression))?|combine(?: the)? like terms|add(?: the)? polynomials|subtract(?: the)? polynomials)\s*[: ]\s*/,'').trim();
-    let f=s.replace(/\s+/g,'');
+    let f=s.replace(/\s+/g,'').replace(/^(\w+)\^(\d+)(?=[a-z]\^)/,'$1^$2*')
+      .replace(/^sqrt\((\d+)\)$/,'√$1').replace(/^sqrt(\d+)$/,'√$1');
+    const pow=f.match(/^\(([a-z])\^(\d+)\)\^(\d+)$/);
+    if(pow&&+pow[2]>0&&+pow[3]>0&&pow[2]*pow[3]<=12)
+      return {type:'power-of-power',v:pow[1],a:+pow[2],b:+pow[3],answer:pow[1]+'^'+pow[2]*pow[3]};
+    const sum=f.match(/^(\d*)√(\d+)([+-])(\d*)√(\d+)$/);
+    if(sum){
+      const terms=[sum[1]+'√'+sum[2],sum[3]+sum[4]+'√'+sum[5]].map(t=>radical(t)?.key.split(':'));
+      if(terms.every(t=>t?.[0]==='r')&&terms[0][2]===terms[1][2]){
+        const k=+terms[0][1]+Number(terms[1][1]);
+        return {type:'like-radicals',expr:f,op:sum[3],answer:radical(k+'√'+terms[0][2]).text};
+      }
+    }
+    f=f.replace(/^solvethe(?:quadratic)?equation:?/,'').replace(/^findthe(?:real)?rootsofthe(?:quadratic)?equation:?/,'');
     const number=exactArithmetic(f);if(number&&/[+*/^−-]/.test(f.replace(/^[+-]/,'')))return {type:'arithmetic',expr:f,answer:show(number),reason:'Arithmetic operation and sign errors'};
     const rad=radical(f);if(rad&&/^√(?:\d+|\(\d+\))$/.test(f))return {type:'radical',radicand:Number(f.match(/\d+\)?$/)[0].replace(/\)/g,'')),answer:rad.text,reason:'Common square-factor errors'};
     const q=f.replace(/^solve(?:forx)?(?:intherealnumbersystem|overthereals)?:?/,'').match(/^x\^2([+-]\d+)=0$/);
     if(q&&Number.isSafeInteger(+q[1])&&Math.abs(+q[1])<=10000&&+q[1]>0)return {type:'quadratic-no-real',c:+q[1],answer:'No real solution'};
     const eq=f.replace(/^solve(?:forx)?:?/,'').match(/^([+-]?\d*)x([+-]\d+)?=([+-]?\d+)$/);
     if(eq){const a=eq[1]==='-'?-1:eq[1]==='+'||!eq[1]?1:+eq[1],b=+(eq[2]||0),c=+eq[3];try{if(a)return {type:'linear',a,b,c,answer:show(rational(c-b,a)),reason:'Sign and division errors'}}catch{}return null}
+    const equation=equationModel(f);if(equation)return equation;
     const exp=f.match(/^([a-z])\^(\d+)([*/])\1\^(\d+)$/);
     if(exp&&+exp[2]<=12&&+exp[4]<=12){const a=+exp[2],b=+exp[4],power=exp[3]==='*'?a+b:a-b;if(power>=0&&power<=12)return {type:'exponent',v:exp[1],a,b,op:exp[3],answer:power===0?'1':exp[1]+(power===1?'':'^'+power),reason:'Adding, subtracting or multiplying exponents'};}
     const polynomial=poly(f);if(polynomial&&polynomial.variable&&/[+-]/.test(f.slice(1))){const terms=f.match(/[+-]?[^+-]+/g);return {type:'polynomial',p:polynomial,expr:f,terms,answer:polyText(polynomial),reason:'Combining coefficients and powers incorrectly'};}
@@ -294,6 +360,35 @@
           const v=model.p.variable;prompt='Simplify '+newTerms.map(({e,c},k)=>(c<0?'-':k?'+':'')+Math.abs(c)+(e?v+(e===1?'':'^'+e):'')).join(' ');break;
         }
         case 'quadratic-no-real':{const c=x*x;prompt='Solve for x in the real number system: x^2 + '+c+' = 0';solution='x² = −'+c+'. A real square cannot be negative, so there is no real solution.';break}
+        case 'both-sides':{
+          const c=x*y+z;
+          prompt='Solve for x: '+(x+z)+'x + '+z+' = '+z+'x + '+c;
+          solution='Subtract '+z+'x and '+z+' from both sides. Then '+x+'x = '+x*y+', so x = '+y+'.';break;
+        }
+        case 'power-of-power':{
+          const a=random(2,4),b=random(2,3);
+          prompt='Simplify ('+model.v+'^'+a+')^'+b;
+          solution='Multiply the exponents. '+a+' × '+b+' = '+a*b+', giving '+model.v+'^'+(a*b)+'.';break;
+        }
+        case 'like-radicals':{
+          const n=[2,3,5,7][random(0,3)],a=x+y,b=y,k=model.op==='+'?a+b:a-b;
+          prompt='Simplify √'+(a*a*n)+' '+model.op+' √'+(b*b*n);
+          solution='Extract square factors. '+a+'√'+n+' '+model.op+' '+b+'√'+n+' = '+k+'√'+n+'.';break;
+        }
+        case 'negative-discriminant':case 'double-root':case 'two-roots':case 'square-roots':case 'surd-roots':{
+          const center=model.type==='square-roots'||(model.type==='surd-roots'&&!model.b)?0:(random(0,1)?x:-x);
+          const delta=model.type==='negative-discriminant'?-z:model.type==='double-root'?0:
+            model.type==='surd-roots'?[2,3,5,6,7][random(0,4)]:y*y;
+          const signed=k=>k<0?' - '+(-k):' + '+k;
+          const b=-2*center,c=center*center-delta;
+          prompt='Solve for x over the reals: x^2'+(b?signed(b)+'x':'')+(c?signed(c):'')+' = 0';
+          const square=center?'(x'+signed(-center)+')²':'x²';
+          solution=(center?'Complete the square. ':'Isolate x². ')+square+' = '+delta+'. ';
+          if(delta<0)solution+='A real square cannot be negative. No real solution.';
+          else if(!delta)solution+='The only root is x = '+center+'.';
+          else solution+='Take both square roots. x = '+(center?center+' ':'')+'± '+radical('√'+delta).text+'.';
+          break;
+        }
         case 'linear':{const a=random(2,8),b=model.b<0?-z:z,c=a*y+b;prompt='Solve for x: '+a+'x '+(b<0?'- '+(-b):'+ '+b)+' = '+c;solution=a+'x = '+(c-b)+'. Divide both sides by '+a+': x = '+y+'.';break}
         case 'radical':{const n=[2,3,5,6,7][random(0,4)];prompt='Simplify √'+x*x*n;solution='√'+x*x*n+' = √('+x*x+' × '+n+') = '+x+'√'+n+'.';break}
         case 'exponent':{const a=random(3,6),b=model.op==='/'?random(1,a):random(1,6);prompt='Simplify '+model.v+'^'+a+' '+model.op+' '+model.v+'^'+b;solution='For the same base, '+(model.op==='*'?'add':'subtract')+' the exponents: '+a+(model.op==='*'?' + ':' − ')+b+' = '+(model.op==='*'?a+b:a-b)+'.';break}
@@ -306,6 +401,7 @@
       const signature=a=>a.expr||[a.type,a.a,a.b,a.c,a.d,a.radicand,a.op,a.v].join('|');
       if(signature(verified)===signature(model))continue;
       const prior=analyze(previous);if(prior&&signature(verified)===signature(prior))continue;
+      if(['two-roots','square-roots'].includes(model.type))solution+=' The roots are '+verified.answer+'.';
       if(model.type==='polynomial')solution='Group like terms by power of '+model.p.variable+', then add their coefficients: '+verified.expr+' = '+verified.answer+'.';
       if(model.type==='arithmetic')solution='Apply the indicated operation using exact arithmetic: '+verified.expr+' = '+verified.answer+'.';
       return {prompt,answer:verified.answer,solution:solution||('Simplify to '+verified.answer+'.')};
